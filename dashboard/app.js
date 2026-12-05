@@ -101,7 +101,7 @@ function authView() {
     <div class="logo"><i>${shield}</i>PerisaiKids</div>
     <h1 style="margin:8px 0 0;font-size:26px;font-weight:800">${title}</h1>
     ${m === 'register' ? '<div class="info">Kata laluan yang anda cipta di sini ialah <b>kata laluan utama</b>. Ia diperlukan untuk buka tetapan PerisaiKids dan buang app dari telefon anak. Jangan beri kepada anak.</div>' : ''}
-    ${m === 'reset' ? '<div class="info">Kami akan hantar pautan untuk set kata laluan baru ke emel anda.</div>' : ''}
+    ${m === 'reset' ? '<div class="info">Kami akan hantar pautan untuk set kata laluan baru ke emel anda. Semak juga folder <b>Spam</b>. Pautan membawa anda terus ke dashboard.</div>' : ''}
     ${S.authErr ? `<div class="err">${esc(S.authErr)}</div>` : ''}
     <form id="authform" style="display:flex;flex-direction:column;gap:14px">
       <div class="field"><label for="em">Emel</label><input id="em" type="email" autocomplete="email" required></div>
@@ -137,11 +137,18 @@ async function submitAuth() {
 
 // The master password is the account password. Phones get only a hash of it, so they can check
 // it offline. After a password reset by email, the next login refreshes that hash.
+function maskEmail(e) {
+  const [u, d] = String(e || '').split('@');
+  if (!d) return '';
+  return (u.length <= 2 ? u[0] + '*' : u.slice(0, 2) + '***' + u.slice(-1)) + '@' + d;
+}
 async function syncMaster(user, pw, isNew) {
   const fref = doc(db, 'families', user.uid);
   const lref = doc(db, 'families', user.uid, 'meta', 'lock');
   if (isNew) await setDoc(fref, { email: user.email, createdAt: serverTimestamp() }, { merge: true });
   const lock = (await getDoc(lref)).data() || {};
+  // Shown on the child's phone under "Forgot the master password?" so the parent knows which email to use.
+  if (lock.emailHint !== maskEmail(user.email)) await setDoc(lref, { emailHint: maskEmail(user.email) }, { merge: true });
   if (!lock.masterSalt || (await pbkdf2(pw, lock.masterSalt)) !== lock.masterHash) {
     const h = await hashNew(pw);
     await setDoc(lref, { masterSalt: h.salt, masterHash: h.hash, masterAt: Date.now() }, { merge: true });
@@ -345,7 +352,13 @@ function acc() {
     <div class="card" style="background:#EEF2FF"><b style="font-size:16px">Kata laluan utama</b><span style="font-size:13px;line-height:1.5;color:#3730A3">Kata laluan akaun ini. Diperlukan untuk <b>buka tetapan PerisaiKids, OFF dan buang app</b> pada telefon anak. Jangan beri kepada anak.</span>
       <button class="sec" style="border:0;background:#4338CA;color:#fff" data-modal="master">Tukar kata laluan utama</button>
       <button class="sec" style="border:0;background:none;color:#4338CA;height:44px" data-resetpw>Lupa? Hantar pautan reset ke emel</button></div>
-    <p style="font-size:12px;line-height:1.5;color:#64748B;margin:0 4px">Selepas reset kata laluan melalui emel, log masuk sekali di sini supaya semua telefon menerima kata laluan utama yang baru.</p>
+    <div class="card"><b style="font-size:16px">Elak terkunci</b>
+      <div style="font-size:14px;line-height:1.6;color:#334155">
+      • <b>Lupa PIN?</b> Lihat di atas (Tunjuk). Tukar bila-bila masa.<br>
+      • <b>Lupa kata laluan utama?</b> Tekan "Lupa? Hantar pautan reset ke emel". Selepas set kata laluan baru, semua telefon menerimanya dalam 1 minit.<br>
+      • <b>Telefon terkunci?</b> Buka telefon itu di Utama dan tekan <b>Buka kunci sekarang</b>. Kunci juga tamat sendiri bila cukup masa.<br>
+      • Pastikan anda sentiasa boleh buka emel <b>${esc(S.user.email)}</b>. Benarkan browser <b>simpan kata laluan</b> ini.<br>
+      • Jangan pasang PerisaiKids pada telefon anda sendiri.</div></div>
     <div class="list"><a class="li" href="/privacy/"><span class="t"><b>Dasar Privasi</b></span></a><button class="li" data-logout><span class="t"><b style="color:#B91C1C">Log keluar</b></span></button></div>
   </div>`;
 }
