@@ -71,7 +71,7 @@ function devState(d) {
   return { st, seen, online, webOff, locked, protectedOk: st.protected !== false && !webOff };
 }
 function seenText(ms) {
-  if (!ms) return 'Belum pernah dilihat';
+  if (!ms) return 'Belum bersambung · buka PerisaiKids di telefon anak (perlu internet)';
   const m = Math.round((Date.now() - ms) / 60000);
   if (m < 2) return 'Dilihat sekarang';
   if (m < 60) return `Dilihat ${m} min lalu`;
@@ -290,7 +290,7 @@ function kid() {
   const until = st.pausedUntil && st.pausedUntil < 4e12 ? new Date(st.pausedUntil).toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' }) : null;
   return `<div class="bar"><button class="back" aria-label="Kembali" data-tab="home">${back}</button><div class="grow"><h1>${esc(d.name)}</h1><small>${seenText(seen)}${st.battery != null ? ' · bateri ' + st.battery + '%' : ''}${st.appVersion ? ' · v' + esc(st.appVersion) : ''}</small></div></div>
   <div class="body">
-    ${!seen ? '<div class="info">Menunggu telefon ini bersambung. Pastikan telefon anak ada internet dan PerisaiKids dibuka sekali.</div>' : ''}
+    ${!seen ? '<div class="info"><b>Menunggu telefon ini bersambung.</b><br>1. Pastikan telefon anak ada internet.<br>2. Buka app PerisaiKids pada telefon anak sekali.<br>Telefon akan muncul di sini dalam 1 minit. Jika masih menunggu selepas 5 minit, tekan <b>Putuskan dari dashboard</b> di bawah dan sambung semula dengan kod baru.</div>' : ''}
     ${devState(d).locked ? `<div class="hero" style="background:#1E1B4B"><div><b>Telefon dikunci</b><br><span>${st.lockedUntil ? 'Semua app dibuka semula pada ' + new Date(st.lockedUntil).toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' }) : 'Sehingga anda buka kunci'} · panggilan &amp; app "Sentiasa dibenarkan" masih boleh</span></div><button style="color:#1E1B4B" data-cmd="unlock">Buka kunci sekarang</button></div>` : ''}
     ${paused ? `<div class="hero" style="background:#B45309"><div><b>Sekatan aplikasi dibuka</b><br><span>${until ? 'ON semula secara automatik pada ' + until : 'Dibuka sehingga dihidupkan semula'} · penapis laman lucah kekal ON</span></div><button style="color:#B45309" data-cmd="resume">ON sekarang</button></div>`
       : `<div class="hero" style="background:${st.protected === false ? '#B45309' : '#15803D'}"><div><b>${st.protected === false ? 'Perlindungan tidak lengkap' : 'Sekatan aplikasi ON'}</b><br><span>${st.protected === false ? 'Ada kebenaran yang dimatikan pada telefon anak' : 'Had masa, jadual dan senarai sekat sedang berjalan'}</span></div><button style="color:#15803D" data-modal="pause">Buka sekatan app…</button></div>`}
