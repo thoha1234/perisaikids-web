@@ -93,7 +93,7 @@ function authView() {
   return `<div class="authwrap">
     <div class="logo"><i>${shield}</i>PerisaiKids</div>
     <h1 style="margin:8px 0 0;font-size:26px;font-weight:800">${title}</h1>
-    ${m === 'register' ? '<div class="info">Kata laluan yang anda cipta di sini ialah <b>kata laluan utama</b>. Ia diperlukan untuk buang PerisaiKids dari telefon anak. Jangan beri kepada anak.</div>' : ''}
+    ${m === 'register' ? '<div class="info">Kata laluan yang anda cipta di sini ialah <b>kata laluan utama</b>. Ia diperlukan untuk buka tetapan PerisaiKids dan buang app dari telefon anak. Jangan beri kepada anak.</div>' : ''}
     ${m === 'reset' ? '<div class="info">Kami akan hantar pautan untuk set kata laluan baru ke emel anda.</div>' : ''}
     ${S.authErr ? `<div class="err">${esc(S.authErr)}</div>` : ''}
     <form id="authform" style="display:flex;flex-direction:column;gap:14px">
@@ -224,7 +224,7 @@ function needPinView() {
   return `<div class="authwrap">
     <div class="logo"><i>${shield}</i>PerisaiKids</div>
     <h1 style="margin:8px 0 0;font-size:24px;font-weight:800">Tetapkan PIN keluarga</h1>
-    <div class="info">Satu PIN untuk <b>semua telefon anak</b>, untuk buka tetapan harian. Anda boleh tukar bila-bila masa di sini. Untuk buang PerisaiKids, kata laluan utama tetap diperlukan.</div>
+    <div class="info">Satu PIN untuk <b>semua telefon anak</b>. PIN hanya untuk <b>buka aplikasi yang disekat selama 30 minit</b>. Tetapan PerisaiKids, OFF dan buang app pada telefon perlukan <b>kata laluan utama</b>.</div>
     <form id="pinform" style="display:flex;flex-direction:column;gap:14px;align-items:center">
       <div class="field" style="align-items:center"><label for="np">PIN (4–6 nombor)</label><input id="np" class="pin" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" required></div>
       <button class="cta" type="submit">Simpan PIN</button>
@@ -270,7 +270,7 @@ function kid() {
     <div class="lbl">TELEFON INI</div>
     <div class="list">
       <button class="li" data-modal="rename"><span class="t"><b>Tukar nama</b><span>${esc(d.name)}</span></span></button>
-      <button class="li" data-modal="remove"><span class="t"><b style="color:#991B1B">Benarkan buang PerisaiKids</b><span>Perlu kata laluan utama · sah 10 minit</span></span></button>
+      <button class="li" data-modal="remove"><span class="t"><b style="color:#991B1B">Benarkan buang PerisaiKids</b><span>Dari jauh, sah 10 minit · atau masukkan kata laluan utama pada telefon</span></span></button>
       <button class="li" data-modal="unpair"><span class="t"><b style="color:#991B1B">Putuskan dari dashboard</b><span>Telefon tidak lagi dikawal dari sini</span></span></button>
     </div>
     <p style="font-size:12px;color:#64748B;margin:0 4px;line-height:1.5">Had masa, aplikasi disekat dan jadual masih ditetapkan dalam app pada telefon anak. Tetapan ini akan boleh diubah dari dashboard dalam versi akan datang.</p>
@@ -306,7 +306,7 @@ function acc() {
     <div class="card" style="flex-direction:row;align-items:center"><div class="grow"><div class="lbl" style="margin:0">PIN KELUARGA</div><div style="font-size:26px;font-weight:800;letter-spacing:6px">${pin ? (S.showPin ? esc(pin) : '••••') : '—'}</div></div>
       <button class="sec" style="border:1px solid #E2E8F0;background:#fff;color:#4338CA;padding:0 14px" data-showpin>${S.showPin ? 'Sorok' : 'Tunjuk'}</button>
       <button class="sec" style="border:1px solid #C7D2FE;background:#EEF2FF;color:#3730A3;padding:0 14px" data-go="pin">Tukar</button></div>
-    <div class="card" style="background:#EEF2FF"><b style="font-size:16px">Kata laluan utama</b><span style="font-size:13px;line-height:1.5;color:#3730A3">Kata laluan akaun ini. Diperlukan untuk <b>buang PerisaiKids</b> dari telefon anak. Jangan beri kepada anak.</span>
+    <div class="card" style="background:#EEF2FF"><b style="font-size:16px">Kata laluan utama</b><span style="font-size:13px;line-height:1.5;color:#3730A3">Kata laluan akaun ini. Diperlukan untuk <b>buka tetapan PerisaiKids, OFF dan buang app</b> pada telefon anak. Jangan beri kepada anak.</span>
       <button class="sec" style="border:0;background:#4338CA;color:#fff" data-modal="master">Tukar kata laluan utama</button>
       <button class="sec" style="border:0;background:none;color:#4338CA;height:44px" data-resetpw>Lupa? Hantar pautan reset ke emel</button></div>
     <p style="font-size:12px;line-height:1.5;color:#64748B;margin:0 4px">Selepas reset kata laluan melalui emel, log masuk sekali di sini supaya semua telefon menerima kata laluan utama yang baru.</p>
@@ -318,7 +318,7 @@ function modalView() {
   const m = S.modal; if (!m) return '';
   const d = S.devices.find((x) => x.id === S.kid);
   let inner = '';
-  if (m === 'pair') inner = `<h2>Sambung telefon anak</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Pada telefon anak: buka PerisaiKids › masukkan PIN › <b>Tetapan › Sambung ke dashboard</b>. Masukkan kod 6 digit yang dipaparkan.</p>
+  if (m === 'pair') inner = `<h2>Sambung telefon anak</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Pada telefon anak: buka PerisaiKids › masukkan PIN › <b>Tetapan › Sambung ke dashboard</b>. Selepas disambung, tetapan app hanya dibuka dengan kata laluan utama. Masukkan kod 6 digit yang dipaparkan.</p>
     <form id="pairform" style="display:flex;flex-direction:column;gap:12px"><div class="field"><label for="pc">Kod 6 digit</label><input id="pc" class="pin" style="width:100%" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></div>
     <div class="field"><label for="pn">Nama telefon</label><input id="pn" placeholder="Contoh: Telefon Abbas" maxlength="30"></div><button class="cta" type="submit">Sambung</button></form>`;
   if (m === 'pause') inner = `<h2>Matikan perlindungan ${esc(d?.name)}</h2><p style="margin:0;color:#475569;font-size:14px">Perlindungan ON semula secara automatik selepas:</p>
