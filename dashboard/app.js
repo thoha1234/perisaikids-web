@@ -54,7 +54,10 @@ function errMsg(e) {
 }
 
 // ---------------------------------------------------------------- state
-const S = { reset: null, tab: 'home', user: null, family: null, devices: [], events: [], kid: null, actKid: 'all', modal: null, busy: false, authMode: 'login', authErr: '', showPin: false };
+const SEL_KEY = 'pk_sel';
+function loadSel() { try { return JSON.parse(localStorage.getItem(SEL_KEY) || 'null'); } catch { return null; } }
+function saveSel() { try { localStorage.setItem(SEL_KEY, JSON.stringify(S.sel)); } catch {} }
+const S = { sel: loadSel(), reset: null, tab: 'home', user: null, family: null, devices: [], events: [], kid: null, actKid: 'all', modal: null, busy: false, authMode: 'login', authErr: '', showPin: false };
 let unsubs = [];
 function stopListeners() { unsubs.forEach((u) => u()); unsubs = []; }
 
@@ -164,11 +167,15 @@ async function sendCmd(id, key, value, msg) {
   catch (e) { toast(errMsg(e)); }
 }
 
+// Phones ticked in the "several phones" card (all by default, remembered on this browser).
+function selected() { return S.sel ? S.devices.filter((d) => S.sel.includes(d.id)) : S.devices; }
 async function sendCmdAll(key, value, msg) {
+  const ds = selected();
+  if (!ds.length) return toast('Tandakan sekurang-kurangnya satu telefon');
   try {
     const b = writeBatch(db);
     const v = { ...value, n: nonce(), at: Date.now() };
-    S.devices.forEach((d) => b.update(devRef(d.id), { ['cmd.' + key]: v }));
+    ds.forEach((d) => b.update(devRef(d.id), { ['cmd.' + key]: v }));
     await b.commit(); toast(msg);
   } catch (e) { toast(errMsg(e)); }
 }
@@ -248,16 +255,20 @@ function needPinView() {
 function home() {
   const ds = S.devices;
   const off = ds.filter((d) => devState(d).webOff || devState(d).st.protected === false);
-  const anyPaused = ds.some((d) => devState(d).st.paused);
-  const anyLocked = ds.some((d) => devState(d).locked);
+  const sel = selected();
+  const anyPaused = sel.some((d) => devState(d).st.paused);
+  const anyLocked = sel.some((d) => devState(d).locked);
+  const allSel = sel.length === ds.length;
   return `<div class="hdr"><div class="top"><span style="display:flex;align-items:center;gap:8px">${shield}PerisaiKids</span></div><h1>Telefon anak</h1>
     <p>${ds.length ? `${ds.length} telefon · ${ds.filter((d) => devState(d).online && devState(d).protectedOk).length} dilindungi` : 'Belum ada telefon disambung'}</p></div>
   <div class="body lift">
     ${off.map((d) => `<div class="alert"><span class="grow"><b>${esc(d.name)}</b>: ${devState(d).webOff ? 'penapis laman lucah OFF sementara' : 'perlindungan tidak lengkap'}.</span><button data-kid="${d.id}">Lihat</button></div>`).join('')}
-    ${ds.length ? `<div class="card"><div class="lbl" style="margin:0">SEMUA TELEFON SERENTAK</div>
-      <span style="font-size:13px;color:#475569;line-height:1.5">Buka sekatan app, atau kunci semua app, pada ${ds.length} telefon sekali gus. Penapis laman lucah sentiasa ON.</span>
-      <div class="g2"><button class="tile p" style="min-height:64px" data-modal="pauseall">Buka semua app…</button><button class="tile" style="min-height:64px" data-cmdall="resume" ${anyPaused ? '' : 'disabled'}>ON semula semua</button></div>
-      <div class="g2"><button class="tile" style="min-height:64px;background:#1E1B4B;color:#fff;border:0" data-modal="lockall">Kunci semua telefon…</button><button class="tile" style="min-height:64px" data-cmdall="unlock" ${anyLocked ? '' : 'disabled'}>Buka kunci semua</button></div></div>` : ''}
+    ${ds.length ? `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div class="lbl" style="margin:0">KAWAL BEBERAPA TELEFON SERENTAK</div>
+        <button class="link" style="min-height:36px;font-size:13px" data-selall>${allSel ? 'Kosongkan' : 'Pilih semua'}</button></div>
+      <div class="kids" style="flex-wrap:wrap">${ds.map((d) => `<button aria-pressed="${sel.includes(d)}" data-sel="${d.id}">${sel.includes(d) ? '✓ ' : ''}${esc(d.name)}</button>`).join('')}</div>
+      <span style="font-size:13px;color:#475569;line-height:1.5">${sel.length ? `${sel.length} telefon dipilih.` : 'Tiada telefon dipilih.'} Penapis laman lucah sentiasa ON.</span>
+      <div class="g2"><button class="tile p" style="min-height:64px" data-modal="pauseall" ${sel.length ? '' : 'disabled'}>Buka sekatan app…</button><button class="tile" style="min-height:64px" data-cmdall="resume" ${anyPaused ? '' : 'disabled'}>ON semula sekatan</button></div>
+      <div class="g2"><button class="tile" style="min-height:64px;background:#1E1B4B;color:#fff;border:0" data-modal="lockall" ${sel.length ? '' : 'disabled'}>Kunci telefon…</button><button class="tile" style="min-height:64px" data-cmdall="unlock" ${anyLocked ? '' : 'disabled'}>Buka kunci</button></div></div>` : ''}
     ${ds.length ? '' : `<div class="empty"><b style="font-size:17px">Sambung telefon anak pertama</b><p>Pasang PerisaiKids versi terbaru pada telefon anak, buka <b>Tetapan › Sambung ke dashboard</b>, kemudian masukkan kod 6 digit di sini.</p></div>`}
     ${ds.map((d, i) => {
       const { st, seen } = devState(d);
@@ -350,8 +361,9 @@ function modalView() {
   if (m === 'pause') inner = `<h2>Buka sekatan aplikasi · ${esc(d?.name)}</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Semua app yang disekat boleh dibuka. Penapis laman lucah kekal ON. Sekatan ON semula secara automatik selepas:</p>${opts('data-pause')}`;
   const lockTxt = 'Semua app ditutup kecuali panggilan, SMS dan app "Sentiasa dibenarkan". PIN tidak boleh membukanya; hanya anda di dashboard. Kunci dibuka secara automatik selepas:';
   if (m === 'lock') inner = `<h2>Kunci ${esc(d?.name)}</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">${lockTxt}</p>${opts('data-lock')}`;
-  if (m === 'lockall') inner = `<h2>Kunci semua telefon</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Pada ${S.devices.length} telefon. ${lockTxt}</p>${opts('data-lockall')}`;
-  if (m === 'pauseall') inner = `<h2>Buka sekatan aplikasi · semua telefon</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Pada ${S.devices.length} telefon. Penapis laman lucah kekal ON. Sekatan ON semula secara automatik selepas:</p>${opts('data-pauseall')}`;
+  const selNames = selected().map((x) => esc(x.name)).join(', ');
+  if (m === 'lockall') inner = `<h2>Kunci ${selected().length} telefon</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5"><b>${selNames}</b>. ${lockTxt}</p>${opts('data-lockall')}`;
+  if (m === 'pauseall') inner = `<h2>Buka sekatan aplikasi · ${selected().length} telefon</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5"><b>${selNames}</b>. Penapis laman lucah kekal ON. Sekatan ON semula secara automatik selepas:</p>${opts('data-pauseall')}`;
   if (m === 'weboff') inner = `<h2>Matikan penapis laman lucah</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Hanya pada <b>${esc(d?.name)}</b>, untuk sementara. Penapis ON semula secara automatik. Masukkan kata laluan utama untuk sahkan.</p>
     <form id="webform" style="display:flex;flex-direction:column;gap:12px"><div class="field"><label for="wp">Kata laluan utama</label><input id="wp" type="password" autocomplete="current-password" required></div>
     <div class="opts" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button type="submit" data-webmin="15">15 min</button><button type="submit" data-webmin="30">30 min</button><button type="submit" data-webmin="60">1 jam</button></div></form>`;
@@ -445,17 +457,19 @@ document.addEventListener('click', async (e) => {
   if (d.go === 'pin') { S.tab = 'pin'; return render(); }
   if (d.modal) { S.modal = d.modal; render(); setTimeout(() => document.querySelector('.sheet input')?.focus(), 50); return; }
   if (d.act) { S.actKid = d.act; return render(); }
+  if (d.sel) { const ids = selected().map((x) => x.id); S.sel = ids.includes(d.sel) ? ids.filter((x) => x !== d.sel) : [...ids, d.sel]; saveSel(); return render(); }
+  if ('selall' in d) { S.sel = selected().length === S.devices.length ? [] : null; saveSel(); return render(); }
   if ('showpin' in d) { S.showPin = !S.showPin; return render(); }
   if ('rand' in d) { $('#np').value = String(Math.floor(1000 + Math.random() * 9000)); return; }
   if (d.pause) { const m = +d.pause; S.modal = null; render(); return sendCmd(S.kid, 'pause', { min: m }, m < 0 ? 'Sekatan app dibuka sehingga ON semula' : `Sekatan app dibuka ${m} minit`); }
   if (d.cmd === 'resume') return sendCmd(S.kid, 'pause', { min: 0 }, 'Sekatan aplikasi ON semula');
   if (d.cmd === 'webon') return sendCmd(S.kid, 'web', { min: 0 }, 'Penapis laman lucah ON semula');
-  if (d.pauseall) { const m = +d.pauseall; S.modal = null; render(); return sendCmdAll('pause', { min: m }, m < 0 ? 'Sekatan app dibuka pada semua telefon sehingga ON semula' : `Sekatan app dibuka ${m} minit pada semua telefon`); }
+  if (d.pauseall) { const m = +d.pauseall; S.modal = null; render(); return sendCmdAll('pause', { min: m }, m < 0 ? 'Sekatan app dibuka pada telefon dipilih sehingga ON semula' : `Sekatan app dibuka ${m} minit pada telefon dipilih`); }
   if (d.lock) { const m = +d.lock; S.modal = null; render(); return sendCmd(S.kid, 'lock', { min: m }, m < 0 ? 'Telefon dikunci sehingga anda buka' : `Telefon dikunci ${m} minit`); }
-  if (d.lockall) { const m = +d.lockall; S.modal = null; render(); return sendCmdAll('lock', { min: m }, m < 0 ? 'Semua telefon dikunci sehingga anda buka' : `Semua telefon dikunci ${m} minit`); }
+  if (d.lockall) { const m = +d.lockall; S.modal = null; render(); return sendCmdAll('lock', { min: m }, m < 0 ? 'Telefon dipilih dikunci sehingga anda buka' : `Telefon dipilih dikunci ${m} minit`); }
   if (d.cmd === 'unlock') return sendCmd(S.kid, 'lock', { min: 0 }, 'Kunci telefon dibuka');
-  if (d.cmdall === 'unlock') return sendCmdAll('lock', { min: 0 }, 'Kunci semua telefon dibuka');
-  if (d.cmdall === 'resume') return sendCmdAll('pause', { min: 0 }, 'Sekatan aplikasi ON semula pada semua telefon');
+  if (d.cmdall === 'unlock') return sendCmdAll('lock', { min: 0 }, 'Kunci telefon dipilih dibuka');
+  if (d.cmdall === 'resume') return sendCmdAll('pause', { min: 0 }, 'Sekatan aplikasi ON semula pada telefon dipilih');
   if (d.cmd === 'relock') return sendCmd(S.kid, 'relock', {}, 'Telefon dikunci semula');
   if (d.extra) return sendCmd(S.kid, 'extra', { min: +d.extra, day: new Date().toISOString().slice(0, 10) }, `+${d.extra} min diberi`);
   if ('unpair' in d) { try { await deleteDoc(devRef(S.kid)); S.modal = null; S.tab = 'home'; S.kid = null; render(); toast('Telefon diputuskan'); } catch (err) { toast(errMsg(err)); } return; }
