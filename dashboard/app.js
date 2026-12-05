@@ -3,6 +3,7 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/fireba
 import {
   getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
   sendPasswordResetEmail, signOut, updatePassword, reauthenticateWithCredential, EmailAuthProvider,
+  verifyPasswordResetCode, confirmPasswordReset,
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {
   getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, query, orderBy, limit,
@@ -20,6 +21,7 @@ const app = initializeApp({
 const auth = getAuth(app);
 auth.languageCode = 'ms';
 const db = getFirestore(app);
+const RESET_SETTINGS = { url: location.origin + '/dashboard/' };
 
 // ---------------------------------------------------------------- helpers
 const $ = (s) => document.querySelector(s);
@@ -52,7 +54,7 @@ function errMsg(e) {
 }
 
 // ---------------------------------------------------------------- state
-const S = { tab: 'home', user: null, family: null, devices: [], events: [], kid: null, actKid: 'all', modal: null, busy: false, authMode: 'login', authErr: '', showPin: false };
+const S = { reset: null, tab: 'home', user: null, family: null, devices: [], events: [], kid: null, actKid: 'all', modal: null, busy: false, authMode: 'login', authErr: '', showPin: false };
 let unsubs = [];
 function stopListeners() { unsubs.forEach((u) => u()); unsubs = []; }
 
@@ -113,7 +115,7 @@ async function submitAuth() {
   S.busy = true; render();
   try {
     if (S.authMode === 'reset') {
-      await sendPasswordResetEmail(auth, email);
+      await sendPasswordResetEmail(auth, email, RESET_SETTINGS);
       S.authMode = 'login'; toast('Pautan dihantar. Semak emel anda (juga folder Spam).');
     } else if (S.authMode === 'register') {
       const cred = await createUserWithEmailAndPassword(auth, email, pw);
@@ -177,6 +179,43 @@ async function pairDevice(code, name) {
   if ((d.expiresAt || 0) < Date.now()) throw new Error('Kod sudah tamat tempoh. Tekan "Kod baru" pada telefon anak.');
   await setDoc(devRef(d.did), { name: name || d.model || 'Telefon anak', model: d.model || '', pairedAt: serverTimestamp(), cmd: {} });
   await updateDoc(pref, { fid: S.user.uid, claimedAt: Date.now() });
+}
+
+// ---------------------------------------------------------------- password reset (link from email)
+// Firebase "action URL" points here: ?mode=resetPassword&oobCode=…
+function resetView() {
+  const r = S.reset;
+  return `<div class="authwrap">
+    <div class="logo"><i>${shield}</i>PerisaiKids</div>
+    <h1 style="margin:8px 0 0;font-size:26px;font-weight:800">Set kata laluan baru</h1>
+    ${r.err ? `<div class="err">${esc(r.err)}</div>` : ''}
+    ${r.email ? `<div class="info">Akaun: <b>${esc(r.email)}</b><br>Kata laluan baru ini akan jadi <b>kata laluan utama</b> untuk semua telefon anak.</div>
+    <form id="resetform" style="display:flex;flex-direction:column;gap:14px">
+      <div class="field"><label for="rp">Kata laluan baru</label><input id="rp" type="password" autocomplete="new-password" minlength="8" required><small>Sekurang-kurangnya 8 aksara.</small></div>
+      <div class="field"><label for="rp2">Taip semula</label><input id="rp2" type="password" autocomplete="new-password" required></div>
+      <button class="cta" type="submit" ${S.busy ? 'disabled' : ''}>${S.busy ? 'Sila tunggu…' : 'Simpan &amp; masuk dashboard'}</button>
+    </form>` : r.err ? '<button class="cta" data-endreset>Ke halaman log masuk</button>' : '<div class="center" style="min-height:120px"><div class="spin"></div></div>'}
+  </div>`;
+}
+async function startReset(code) {
+  S.reset = { code, email: null, err: '' };
+  render();
+  try { S.reset.email = await verifyPasswordResetCode(auth, code); }
+  catch (e) { S.reset.err = 'Pautan ini sudah digunakan atau tamat tempoh. Minta pautan baru melalui "Lupa kata laluan".'; }
+  render();
+}
+async function submitReset() {
+  const pw = $('#rp').value;
+  if (pw !== $('#rp2').value) { S.reset.err = 'Kata laluan tidak sama.'; return render(); }
+  S.busy = true; S.reset.err = ''; render();
+  try {
+    await confirmPasswordReset(auth, S.reset.code, pw);
+    const cred = await signInWithEmailAndPassword(auth, S.reset.email, pw);
+    await syncMaster(cred.user, pw, false);
+    S.reset = null; history.replaceState(null, '', location.pathname);
+    toast('Kata laluan utama ditukar untuk semua telefon');
+  } catch (e) { S.reset.err = errMsg(e); }
+  S.busy = false; render();
 }
 
 // ---------------------------------------------------------------- views
@@ -299,6 +338,7 @@ function liveRender() { if (S.modal || S.tab === 'pin' || (S.family && !S.family
 
 function render() {
   const nav = $('#nav');
+  if (S.reset) { nav.hidden = true; $('#view').innerHTML = resetView(); return; }
   if (S.user === null) { nav.hidden = true; $('#view').innerHTML = authView(); return; }
   if (S.user === undefined || S.family === null) return;
   if (!S.family.pin) { nav.hidden = true; $('#view').innerHTML = needPinView(); return; }
@@ -317,6 +357,7 @@ document.addEventListener('submit', async (e) => {
   const id = e.target.id;
   try {
     if (id === 'authform') return submitAuth();
+    if (id === 'resetform') return submitReset();
     if (id === 'pinform') {
       const v = $('#np').value.trim();
       if (!/^\d{4,6}$/.test(v)) return toast('PIN mesti 4 hingga 6 nombor');
@@ -352,6 +393,7 @@ document.addEventListener('click', async (e) => {
   const d = b.dataset;
   if ('close' in d) { S.modal = null; return render(); }
   if (d.auth) { S.authMode = d.auth; S.authErr = ''; return render(); }
+  if ('endreset' in d) { S.reset = null; history.replaceState(null, '', location.pathname); return render(); }
   if (d.tab) { S.tab = d.tab; if (d.tab !== 'kid') S.kid = d.tab === 'home' ? null : S.kid; window.scrollTo(0, 0); return render(); }
   if (d.kid) { S.kid = d.kid; S.tab = 'kid'; window.scrollTo(0, 0); return render(); }
   if (d.go === 'pin') { S.tab = 'pin'; return render(); }
@@ -364,9 +406,14 @@ document.addEventListener('click', async (e) => {
   if (d.cmd === 'relock') return sendCmd(S.kid, 'relock', {}, 'Telefon dikunci semula');
   if (d.extra) return sendCmd(S.kid, 'extra', { min: +d.extra, day: new Date().toISOString().slice(0, 10) }, `+${d.extra} min diberi`);
   if ('unpair' in d) { try { await deleteDoc(devRef(S.kid)); S.modal = null; S.tab = 'home'; S.kid = null; render(); toast('Telefon diputuskan'); } catch (err) { toast(errMsg(err)); } return; }
-  if ('resetpw' in d) { try { await sendPasswordResetEmail(auth, S.user.email); toast('Pautan reset dihantar ke ' + S.user.email); } catch (err) { toast(errMsg(err)); } return; }
+  if ('resetpw' in d) { try { await sendPasswordResetEmail(auth, S.user.email, RESET_SETTINGS); toast('Pautan reset dihantar ke ' + S.user.email); } catch (err) { toast(errMsg(err)); } return; }
   if ('logout' in d) { stopListeners(); await signOut(auth); }
 });
+
+{
+  const q = new URLSearchParams(location.search);
+  if (q.get('mode') === 'resetPassword' && q.get('oobCode')) startReset(q.get('oobCode'));
+}
 
 onAuthStateChanged(auth, (u) => {
   if (!u || u.isAnonymous) { stopListeners(); S.user = null; S.family = null; S.devices = []; S.tab = 'home'; render(); return; }
