@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4338CA">
+<title>Dashboard Ibu Bapa – PerisaiKids (Demo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:#E9E7F5;color:#1E1B4B}
+button{font-family:inherit;cursor:pointer}
+a{color:#4338CA;text-decoration:none}
+.app{max-width:480px;margin:0 auto;min-height:100vh;background:#F4F3FA;display:flex;flex-direction:column}
+.demo{background:#FEF3C7;color:#78350F;font-size:13px;padding:8px 16px;text-align:center}
+.demo a{color:#78350F;font-weight:700;text-decoration:underline}
+.hdr{background:#4338CA;color:#fff;padding:20px 20px 56px}
+.hdr .top{display:flex;justify-content:space-between;align-items:center;font-weight:700}
+.hdr h1{margin:14px 0 2px;font-size:28px;font-weight:800;letter-spacing:-.5px}
+.hdr p{margin:0;font-size:14px;color:#E0E7FF}
+.bar{background:#fff;padding:12px;display:flex;align-items:center;gap:6px;border-bottom:1px solid #E2E8F0}
+.bar h1{margin:0;font-size:20px;font-weight:800}
+.bar small{display:block;font-size:12px;color:#64748B}
+.back{width:44px;height:44px;border:0;background:none;display:grid;place-items:center;border-radius:12px}
+.body{padding:16px;display:flex;flex-direction:column;gap:12px}
+.lift{margin-top:-36px}
+.card{background:#fff;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px;border:0;text-align:left;color:inherit;width:100%}
+.kid{display:flex;align-items:center;gap:10px}
+.av{width:40px;height:40px;border-radius:12px;font-weight:800;display:grid;place-items:center;flex:none}
+.nm{flex:1}.nm b{display:block;font-size:17px}.nm span{font-size:12px;color:#64748B}
+.pill{font-size:12px;font-weight:700;border-radius:999px;padding:5px 10px;white-space:nowrap}
+.ok{color:#15803D;background:#DCFCE7}.bad{color:#B91C1C;background:#FEE2E2}.off{color:#475569;background:#F1F5F9}
+.meter{display:flex;flex-direction:column;gap:6px;font-size:12px;color:#475569}
+.meter .l{display:flex;justify-content:space-between}
+.track{height:8px;border-radius:4px;background:#EEF2FF}.fill{height:8px;border-radius:4px;background:#4F46E5}
+.alert{background:#FEF2F2;border:1px solid #FECACA;border-radius:16px;padding:12px 14px;display:flex;gap:10px;align-items:center;font-size:13px;color:#7F1D1D}
+.alert button{border:0;background:none;color:#B91C1C;font-weight:700;font-size:13px;min-height:44px}
+.add{height:52px;border:2px dashed #A5B4FC;border-radius:16px;background:transparent;color:#4338CA;font-weight:600;font-size:15px}
+.hero{border-radius:20px;padding:20px;color:#fff;display:flex;flex-direction:column;gap:14px}
+.hero b{font-size:20px}.hero span{font-size:13px;opacity:.9}
+.hero button{height:48px;border-radius:14px;border:0;background:#fff;font-size:15px;font-weight:700}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{border-radius:16px;padding:14px;min-height:96px;display:flex;flex-direction:column;gap:8px;font-size:15px;font-weight:700;text-align:left;border:1px solid #E2E8F0;background:#fff;color:#1E1B4B}
+.tile.p{background:#4338CA;color:#fff;border:0}
+.lbl{font-size:13px;font-weight:700;color:#475569;margin:6px 4px 0}
+.chips{display:flex;gap:8px}.chips button{flex:1;height:48px;border-radius:12px;border:1px solid #C7D2FE;background:#EEF2FF;color:#3730A3;font-size:15px;font-weight:700}
+.list{background:#fff;border-radius:18px;overflow:hidden}
+.li{min-height:62px;display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid #F1F5F9;width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left;color:inherit;font-size:15px}
+.li:last-child{border-bottom:0}.li .t{flex:1}.li .t b{display:block;font-weight:600}.li .t span{font-size:13px;color:#64748B}
+.sec{height:48px;border-radius:12px;font-size:15px;font-weight:700}
+.pin{width:220px;height:64px;border:2px solid #C7D2FE;border-radius:14px;text-align:center;font:800 32px Inter,sans-serif;letter-spacing:10px;color:#1E1B4B;background:#F8FAFF}
+.cta{width:100%;height:56px;border-radius:16px;border:0;background:#4338CA;color:#fff;font-size:17px;font-weight:700}
+.sw{width:52px;height:32px;border-radius:16px;border:0;padding:3px;display:flex;flex:none;background:#CBD5E1}
+.sw i{width:26px;height:26px;border-radius:13px;background:#fff}
+.sw[aria-checked=true]{background:#4338CA;justify-content:flex-end}
+.dot{width:10px;height:10px;border-radius:5px;flex:none}
+.kids{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.kids button{height:40px;padding:0 16px;border-radius:999px;white-space:nowrap;font-size:14px;font-weight:600;border:1px solid #E2E8F0;background:#fff;color:#334155}
+.kids button[aria-pressed=true]{background:#4338CA;color:#fff;border-color:#4338CA}
+.grow{flex:1}
+.nav{position:sticky;bottom:0;background:#fff;border-top:1px solid #E2E8F0;display:flex;justify-content:space-around;padding:8px 0 calc(12px + env(safe-area-inset-bottom))}
+.nav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:500;color:#64748B;min-width:72px;padding:6px 0}
+.nav button[aria-current=page]{color:#4338CA;font-weight:700}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#1E1B4B;color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="demo">Demo sahaja, belum disambung ke telefon sebenar. <a href="/">Laman utama</a></div>
+  <main id="view" class="grow"></main>
+  <nav class="nav" id="nav">
+    <button data-tab="home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>Utama</button>
+    <button data-tab="act"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Aktiviti</button>
+    <button data-tab="acc"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg>Akaun</button>
+  </nav>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+const KIDS=[
+ {id:'pink',name:'hset pink',av:'P',avc:'#E0E7FF;color:#4338CA',seen:'Dilihat 2 min lalu',bat:27,on:true,used:72,limit:120,online:true},
+ {id:'abbas',name:'Abbas',av:'A',avc:'#FFEDD5;color:#C2410C',seen:'Dilihat sekarang',bat:10,on:true,used:90,limit:90,online:true},
+ {id:'putih',name:'hset putih',av:'P',avc:'#F1F5F9;color:#334155',seen:'Dilihat 5 min lalu',bat:64,on:false,used:40,limit:120,online:true},
+ {id:'tab',name:'tab biru',av:'T',avc:'#DBEAFE;color:#1D4ED8',seen:'Luar talian sejak 11:40',bat:1,on:true,used:15,limit:120,online:false},
+];
+const S={tab:'home',kid:null,pin:'4827',showPin:false,newPin:'5193',pinDone:false,actKid:'pink',alerts:[true,true,false],lang:'BM'};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=m=>m>=60?Math.floor(m/60)+'j'+(m%60?' '+String(m%60).padStart(2,'0')+'m':''):m+'m';
+const back='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1E1B4B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
+const chev='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
+function status(k){return !k.online?'<span class="pill off">● Luar talian</span>':k.on?'<span class="pill ok">● Dilindungi</span>':'<span class="pill bad">● OFF</span>'}
+function home(){
+ const on=KIDS.filter(k=>k.on&&k.online).length, off=KIDS.filter(k=>!k.on).length, ol=KIDS.filter(k=>!k.online).length;
+ const bad=KIDS.find(k=>!k.on);
+ return `<div class="hdr"><div class="top"><span>PerisaiKids</span></div><h1>Telefon anak</h1><p>${KIDS.length} telefon · ${on} dilindungi · ${off} OFF · ${ol} luar talian</p></div>
+ <div class="body lift">
+ ${bad?`<div class="alert"><span class="grow"><b>${esc(bad.name)}</b>: perlindungan OFF. PIN mungkin dah diketahui.</span><button data-go="pin">Tukar PIN</button></div>`:''}
+ ${KIDS.map(k=>{const pct=Math.min(100,Math.round(k.used/k.limit*100)),full=k.used>=k.limit;
+ return `<button class="card" data-kid="${k.id}"><div class="kid"><div class="av" style="background:${k.avc}">${k.av}</div><div class="nm"><b>${esc(k.name)}</b><span>${esc(k.seen)} · bateri ${k.bat}%</span></div>${status(k)}</div>
+ ${k.online&&k.on?`<div class="meter"><div class="l"><span>Hiburan hari ini</span><span><b style="color:${full?'#B91C1C':'#1E1B4B'}">${fmt(k.used)}</b> / ${fmt(k.limit)}${full?' · habis':''}</span></div><div class="track"><div class="fill" style="width:${pct}%;background:${full?'#DC2626':'#4F46E5'}"></div></div></div>`:''}</button>`}).join('')}
+ <button class="add" data-toast="Imbas kod QR pada telefon anak (akan datang)">+ Tambah telefon anak (imbas QR)</button></div>`}
+function kid(){
+ const k=KIDS.find(x=>x.id===S.kid);
+ return `<div class="bar"><button class="back" aria-label="Kembali" data-tab="home">${back}</button><div><h1>${esc(k.name)}</h1><small>${esc(k.seen)} · bateri ${k.bat}%</small></div></div>
+ <div class="body">
+ ${k.on?`<div class="hero" style="background:#15803D"><div><b>Perlindungan ON</b><br><span>Semua peraturan sedang berjalan</span></div><button style="color:#15803D" data-flip>Matikan sementara (30 min)</button></div>`
+ :`<div class="hero" style="background:#B91C1C"><div><b>Perlindungan OFF</b><br><span>ON semula secara automatik dalam 30 min</span></div><button style="color:#B91C1C" data-flip>ON sekarang</button></div>`}
+ <div class="g2"><button class="tile p" data-go="pin">Tukar PIN &amp; kunci semua telefon</button><button class="tile" data-toast="Tetapan asal dipulihkan pada ${esc(k.name)}">Reset ke tetapan asal</button></div>
+ <div class="card"><div class="lbl" style="margin:0">BERI MASA TAMBAHAN HARI INI</div><div class="chips">${[15,30,60].map(m=>`<button data-extra="${m}">+${m<60?m+' min':'1 jam'}</button>`).join('')}</div></div>
+ <div class="card" style="flex-direction:row;align-items:center"><div class="grow"><div class="lbl" style="margin:0">PIN KELUARGA (SEMUA TELEFON)</div><div style="font-size:26px;font-weight:800;letter-spacing:6px">${S.showPin?S.pin:'••••'}</div></div><button class="sec" style="border:1px solid #E2E8F0;background:#fff;color:#4338CA;padding:0 16px" data-showpin>${S.showPin?'Sorok':'Tunjuk'}</button></div>
+ <div class="lbl">PERATURAN</div>
+ <div class="list">${[['Had masa hiburan','2 jam sehari · YouTube, TikTok, Roblox'],['Jadual','Tidur 22:00–06:00 · Sekolah · Belajar'],['Aplikasi disekat','5 aplikasi'],['Sentiasa dibenarkan','Telefon, WhatsApp, Kelas Online'],['Penapis laman lucah','ON · Wi-Fi & data']].map(r=>`<button class="li" data-toast="Halaman '${r[0]}' akan datang"><span class="t"><b>${r[0]}</b><span>${r[1]}</span></span>${chev}</button>`).join('')}</div>
+ <div class="card" style="border:1px solid #FECACA"><b style="color:#991B1B">Benarkan buang PerisaiKids</b><span style="font-size:13px;color:#475569">Perlu <b>kata laluan utama</b>. Kebenaran sah 10 minit untuk telefon ini sahaja. PIN tidak cukup untuk buang app.</span><button class="sec" style="border:1px solid #FCA5A5;background:#fff;color:#B91C1C" data-toast="Masukkan kata laluan utama (akan datang)">Masukkan kata laluan utama</button></div>
+ </div>`}
+function pin(){
+ if(S.pinDone)return `<div class="bar"><button class="back" aria-label="Kembali" data-tab="home">${back}</button><h1>Tukar PIN keluarga</h1></div>
+ <div class="body" style="align-items:center;text-align:center;padding-top:60px"><div style="width:88px;height:88px;border-radius:44px;background:#DCFCE7;display:grid;place-items:center"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></div>
+ <h2 style="margin:8px 0 0">Semua telefon dikunci semula</h2><p style="color:#475569;line-height:1.5">PIN baru <b style="letter-spacing:3px;color:#1E1B4B">${S.pin}</b> aktif pada ${KIDS.length} telefon. Telefon luar talian akan menerimanya sebaik bersambung semula.</p><button class="cta" style="max-width:260px" data-tab="home">Kembali ke Utama</button></div>`;
+ return `<div class="bar"><button class="back" aria-label="Kembali" data-tab="home">${back}</button><h1>Tukar PIN keluarga</h1></div>
+ <div class="body"><p style="margin:0;font-size:14px;line-height:1.5;color:#475569">Satu PIN untuk <b>semua telefon anak</b>. Anak dah tahu PIN? Set PIN baru di sini. Semua telefon akan <b>terus dikunci semula</b>.</p>
+ <div class="card" style="align-items:center"><label for="np" class="lbl" style="margin:0">PIN BARU (4–6 NOMBOR)</label><input id="np" class="pin" inputmode="numeric" maxlength="6" value="${S.newPin}"><button class="sec" style="border:1px solid #E2E8F0;background:#fff;color:#4338CA;padding:0 18px" data-rand>Jana PIN rawak</button></div>
+ <div class="list"><label class="li"><input type="checkbox" checked style="width:22px;height:22px;accent-color:#4338CA"><span class="t"><b>Kunci semula sekarang</b><span>Tutup akses yang dibuka dengan PIN lama di semua telefon</span></span></label>
+ <label class="li"><input type="checkbox" checked style="width:22px;height:22px;accent-color:#4338CA"><span class="t"><b>Pulihkan tetapan asal</b><span>Had masa, jadual &amp; senarai sekat kembali seperti disimpan</span></span></label></div>
+ <button class="cta" data-savepin>Simpan &amp; hantar ke semua telefon</button></div>`}
+function act(){
+ const apps=[['YouTube',48,80],['Roblox',24,40],['Kelas Online',70,100],['TikTok',0,0]];
+ const ev=[['#DC2626','Cubaan buang PerisaiKids','Disekat · kata laluan utama diperlukan','14:02'],['#DC2626','Laman lucah disekat','Chrome · 3 kali','12:40'],['#D97706','Masa hiburan habis','Anak minta +15 min','11:30'],['#D97706','PIN dimasukkan pada telefon','Tetapan dibuka 10 minit','10:05'],['#64748B','Jadual Sekolah bermula','Hiburan dikunci hingga 13:00','07:30']];
+ return `<div class="bar" style="flex-direction:column;align-items:stretch;padding:20px 16px 14px;gap:12px"><h1 style="font-size:26px">Aktiviti</h1><div class="kids">${KIDS.map(k=>`<button aria-pressed="${k.id===S.actKid}" data-act="${k.id}">${esc(k.name)}</button>`).join('')}</div></div>
+ <div class="body"><div class="card"><div style="display:flex;justify-content:space-between"><span class="lbl" style="margin:0">HARI INI</span><span style="font-size:13px;color:#64748B">Jumlah skrin <b style="color:#1E1B4B">3j 05m</b></span></div>
+ ${apps.map(a=>`<div class="meter" style="font-size:14px"><div class="l"><b style="font-weight:600;color:#1E1B4B">${a[0]}</b><span>${a[1]?fmt(a[1]):'Disekat'}</span></div><div class="track"><div class="fill" style="width:${a[2]}%;${a[0]==='Kelas Online'?'background:#16A34A':''}"></div></div></div>`).join('')}</div>
+ <div class="lbl">PERLU PERHATIAN</div><div class="list">${ev.map(e=>`<div class="li"><span class="dot" style="background:${e[0]}"></span><span class="t"><b>${e[1]}</b><span>${e[2]}</span></span><span style="font-size:12px;color:#64748B">${e[3]}</span></div>`).join('')}</div></div>`}
+function acc(){
+ const al=[['Cubaan buang PerisaiKids','Terus hantar emel'],['Perlindungan OFF / PIN ditukar','Terus hantar emel'],['Ringkasan mingguan','Setiap Ahad, 8 malam']];
+ return `<div class="bar" style="padding:20px 16px"><div class="av" style="width:56px;height:56px;border-radius:28px;background:#E0E7FF;color:#4338CA;font-size:22px">I</div><div style="margin-left:8px"><h1>Akaun saya</h1><small>emel.penjaga@contoh.my</small></div></div>
+ <div class="body"><div class="card" style="background:#EEF2FF"><b style="font-size:16px">Kata laluan utama</b><span style="font-size:13px;line-height:1.5;color:#3730A3">Satu kata laluan untuk semua telefon. Diperlukan untuk <b>buang PerisaiKids</b> dan <b>OFF terus</b>. Jangan beri kepada anak.</span>
+ <button class="sec" style="border:0;background:#4338CA;color:#fff" data-toast="Tukar kata laluan utama (akan datang)">Tukar kata laluan utama</button><button class="sec" style="border:0;background:none;color:#4338CA;height:44px" data-toast="Pautan reset dihantar ke emel anda">Lupa? Hantar pautan reset ke emel</button></div>
+ <div class="card" style="flex-direction:row;align-items:center"><div class="grow"><div class="lbl" style="margin:0">PIN KELUARGA</div><span style="font-size:15px;color:#334155">Satu PIN untuk semua telefon anak.</span></div><button class="sec" style="border:1px solid #C7D2FE;background:#EEF2FF;color:#3730A3;padding:0 16px" data-go="pin">Tukar</button></div>
+ <div class="lbl">EMEL AMARAN</div><div class="list">${al.map((a,i)=>`<div class="li"><span class="t"><b>${a[0]}</b><span>${a[1]}</span></span><button class="sw" role="switch" aria-label="${a[0]}" aria-checked="${S.alerts[i]}" data-alert="${i}"><i></i></button></div>`).join('')}</div>
+ <p style="font-size:12px;line-height:1.5;color:#64748B;margin:0 4px">Demi keselamatan, emel tidak mengandungi PIN atau kata laluan. PIN sentiasa boleh dilihat di dashboard.</p>
+ <div class="lbl">UMUM</div><div class="list"><div class="li"><span class="t"><b>Bahasa</b></span><span class="kids">${['BM','EN'].map(l=>`<button aria-pressed="${S.lang===l}" data-lang="${l}">${l}</button>`).join('')}</span></div>
+ <button class="li" data-toast="Log keluar (demo)"><span class="t"><b style="color:#B91C1C">Log keluar</b></span></button></div></div>`}
+function render(){
+ const v=S.tab==='kid'?kid():S.tab==='pin'?pin():S.tab==='act'?act():S.tab==='acc'?acc():home();
+ $('#view').innerHTML=v;
+ document.querySelectorAll('#nav button').forEach(b=>b.toggleAttribute('aria-current',false)||(b.dataset.tab===(['act','acc'].includes(S.tab)?S.tab:'home')&&b.setAttribute('aria-current','page')));
+ window.scrollTo(0,0);
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.tab){S.tab=d.tab;S.pinDone=false;render()}
+ else if(d.kid){S.kid=d.kid;S.tab='kid';render()}
+ else if(d.go==='pin'){S.tab='pin';S.pinDone=false;render()}
+ else if('flip' in d){const k=KIDS.find(x=>x.id===S.kid);k.on=!k.on;render();toast(k.on?'Perlindungan ON':'Perlindungan OFF 30 minit')}
+ else if(d.extra){toast('+'+d.extra+' min diberi kepada '+KIDS.find(x=>x.id===S.kid).name)}
+ else if('showpin' in d){S.showPin=!S.showPin;render()}
+ else if('rand' in d){S.newPin=String(Math.floor(1000+Math.random()*9000));$('#np').value=S.newPin}
+ else if('savepin' in d){const v=$('#np').value.trim();if(!/^\d{4,6}$/.test(v)){toast('PIN mesti 4 hingga 6 nombor');return}S.pin=v;S.pinDone=true;KIDS.forEach(k=>k.on=true);render()}
+ else if(d.act){S.actKid=d.act;render()}
+ else if(d.alert){S.alerts[d.alert]=!S.alerts[d.alert];render()}
+ else if(d.lang){S.lang=d.lang;render();if(d.lang==='EN')toast('English akan datang')}
+ else if(d.toast){toast(d.toast)}
+});
+render();
+</script>
+</body>
+</html>

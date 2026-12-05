@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dasar Privasi PerisaiKids</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: formal, calm legal notice for parents
+   IDEA: a well-set printed policy leaflet from the app's maker
+   PICTURE: a single summary panel stating the core promise
+   COLOUR and TYPE: white/near-black with the app's indigo as the one accent; Inter
+   LAYOUT: one reading column, language switch at top, numbered sections */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121126);--ink:light-dark(#1E1B4B,#ECEBFA);--muted:light-dark(#555872,#B4B2D2);--acc:light-dark(#4F46E5,#A5B4FC);--panel:light-dark(#F5F4FB,#1D1B3A);--line:light-dark(#E4E2F2,#2E2B55)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 Inter,system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:760px;margin:0 auto;padding:clamp(28px,5vw,64px) max(5vw,18px)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700}
+.brand i{width:34px;height:34px;border-radius:10px;background:var(--acc);display:grid;place-items:center}
+.lang{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.lang button{font:600 14px Inter,sans-serif;padding:10px 18px;min-height:44px;border:0;background:none;color:var(--muted);cursor:pointer}
+.lang button[aria-pressed=true]{background:var(--acc);color:#fff}
+h1{font-size:clamp(32px,6vw,44px);line-height:1.08;margin:36px 0 6px;text-wrap:balance}
+.meta{color:var(--muted);font-size:14px;margin:0}
+.promise{background:var(--panel);border-radius:18px;padding:22px 24px;margin:28px 0 8px;font-size:17px}
+.promise b{display:block;font-size:20px;margin-bottom:6px}
+h2{font-size:20px;margin:34px 0 8px}
+p,li{margin:0 0 10px}ul{padding-left:20px}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0 14px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600}
+a{color:var(--acc)}
+[data-lang]{display:none}[data-lang].on{display:block}
+</style>
+<div class="wrap">
+  <div class="top">
+    <a href="/" class="brand" style="color:inherit;text-decoration:none"><i><svg width="20" height="20" viewBox="0 0 24 24"><path fill="#fff" d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg></i>PerisaiKids</a>
+    <div class="lang" role="group" aria-label="Bahasa / Language"><button id="b-ms" aria-pressed="true">BM</button><button id="b-en" aria-pressed="false">EN</button></div>
+  </div>
+
+  <section data-lang="ms" class="on">
+    <h1>Dasar Privasi</h1>
+    <p class="meta">Berkuat kuasa: 5 Disember 2026 · Aplikasi: PerisaiKids (com.perisaikids.app)</p>
+    <div class="promise"><b>Ringkasnya: kami tidak mengumpul data anda.</b>PerisaiKids berfungsi sepenuhnya di dalam telefon. Tiada akaun, tiada pelayan kami, tiada iklan dan tiada penjejakan.</div>
+
+    <h2>1. Siapa kami</h2>
+    <p>PerisaiKids ialah aplikasi kawalan ibu bapa untuk Android. Ia membantu ibu bapa menyekat laman web dewasa, mengehadkan masa aplikasi hiburan, menyekat aplikasi tertentu dan menetapkan jadual penggunaan pada telefon anak.</p>
+
+    <h2>2. Data yang kami kumpul</h2>
+    <p><b>Tiada.</b> PerisaiKids tidak menghantar sebarang maklumat peribadi, sejarah pelayaran, mesej, lokasi, kenalan, gambar atau kandungan skrin kepada kami atau kepada pihak ketiga.</p>
+
+    <h2>3. Data yang disimpan dalam telefon sahaja</h2>
+    <table>
+      <tr><th>Apa</th><th>Kenapa</th></tr>
+      <tr><td>Tetapan ibu bapa (had masa, senarai aplikasi, jadual)</td><td>Untuk menguatkuasakan peraturan yang ibu bapa tetapkan</td></tr>
+      <tr><td>PIN ibu bapa (disimpan dalam bentuk hash, bukan nombor asal)</td><td>Supaya hanya ibu bapa boleh mengubah tetapan</td></tr>
+      <tr><td>Minit penggunaan aplikasi hari ini</td><td>Dibaca daripada sistem Android untuk mengira had masa; tidak disimpan oleh kami</td></tr>
+    </table>
+    <p>Semua data ini dipadam apabila PerisaiKids dinyahpasang.</p>
+
+    <h2>4. Cara kami menggunakan kebenaran sensitif</h2>
+    <ul>
+      <li><b>Servis Kebolehcapaian (Accessibility):</b> hanya untuk mengenal pasti aplikasi yang sedang dibuka supaya had, jadual dan sekatan dapat dikuatkuasakan, dan untuk menghalang tetapan perlindungan diubah tanpa PIN. Kandungan skrin tidak disimpan atau dihantar.</li>
+      <li><b>VpnService:</b> sambungan VPN dibuat di dalam telefon sahaja dan hanya mengendalikan carian DNS. Carian DNS dihantar terus ke <a href="https://one.one.one.one/family/">Cloudflare 1.1.1.1 for Families</a> untuk menapis kandungan dewasa dan perisian hasad. Trafik lain tidak melalui PerisaiKids. Kami tidak merekod laman yang dilawati.</li>
+      <li><b>Akses Penggunaan (Usage Access):</b> untuk mengira minit penggunaan aplikasi hiburan hari ini.</li>
+      <li><b>Pentadbir Peranti:</b> untuk menyukarkan PerisaiKids dibuang tanpa ibu bapa.</li>
+      <li><b>Senarai aplikasi terpasang:</b> supaya ibu bapa boleh memilih aplikasi untuk dihadkan atau disekat.</li>
+    </ul>
+
+    <h2>5. Pihak ketiga</h2>
+    <p>Satu-satunya perkhidmatan luar ialah resolver DNS Cloudflare for Families yang disebut di atas. Sila rujuk dasar privasi Cloudflare untuk perkhidmatan tersebut. PerisaiKids tidak menggunakan iklan, analitik atau SDK penjejakan.</p>
+
+    <h2>6. Kanak-kanak</h2>
+    <p>PerisaiKids dipasang dan dikawal oleh ibu bapa atau penjaga pada telefon anak. Ia tidak mengumpul maklumat peribadi kanak-kanak.</p>
+
+    <h2>7. Hak anda</h2>
+    <p>Anda boleh mematikan atau membuang PerisaiKids pada bila-bila masa melalui <b>Tetapan › Buang PerisaiKids</b> dalam aplikasi. Oleh kerana kami tidak menyimpan data anda, tiada data untuk diminta atau dipadam daripada pihak kami.</p>
+
+    <h2>8. Perubahan dasar</h2>
+    <p>Jika dasar ini berubah, tarikh di atas akan dikemas kini dan versi baharu akan disiarkan di halaman ini.</p>
+
+    <h2>9. Hubungi kami</h2>
+    <p>Emel pembangun: <b id="email-ms">(akan diisi)</b></p>
+  </section>
+
+  <section data-lang="en">
+    <h1>Privacy Policy</h1>
+    <p class="meta">Effective: 5 December 2026 · App: PerisaiKids (com.perisaikids.app)</p>
+    <div class="promise"><b>In short: we do not collect your data.</b>PerisaiKids works entirely on the device. No account, no servers of ours, no ads and no tracking.</div>
+
+    <h2>1. Who we are</h2>
+    <p>PerisaiKids is a parental control app for Android. It helps parents block adult websites, limit time on entertainment apps, block specific apps and set usage schedules on a child's phone.</p>
+
+    <h2>2. Data we collect</h2>
+    <p><b>None.</b> PerisaiKids does not send any personal information, browsing history, messages, location, contacts, photos or screen content to us or to any third party.</p>
+
+    <h2>3. Data stored only on the device</h2>
+    <table>
+      <tr><th>What</th><th>Why</th></tr>
+      <tr><td>Parent settings (time limits, app lists, schedules)</td><td>To enforce the rules the parent sets</td></tr>
+      <tr><td>Parent PIN (stored as a hash, never the digits)</td><td>So only a parent can change settings</td></tr>
+      <tr><td>Today's app usage minutes</td><td>Read from Android to apply time limits; never stored by us</td></tr>
+    </table>
+    <p>All of this is deleted when PerisaiKids is uninstalled.</p>
+
+    <h2>4. How we use sensitive permissions</h2>
+    <ul>
+      <li><b>Accessibility Service:</b> only to identify which app is open so limits, schedules and blocks can be enforced, and to stop protection settings being changed without the PIN. Screen content is never stored or sent.</li>
+      <li><b>VpnService:</b> the VPN runs on the device and handles DNS lookups only. Lookups go directly to <a href="https://one.one.one.one/family/">Cloudflare 1.1.1.1 for Families</a> to filter adult content and malware. No other traffic passes through PerisaiKids. We do not log visited sites.</li>
+      <li><b>Usage Access:</b> to count today's minutes on entertainment apps.</li>
+      <li><b>Device Admin:</b> to make PerisaiKids harder to remove without a parent.</li>
+      <li><b>Installed apps list:</b> so parents can choose which apps to limit or block.</li>
+    </ul>
+
+    <h2>5. Third parties</h2>
+    <p>The only outside service is the Cloudflare for Families DNS resolver named above; please see Cloudflare's privacy policy for that service. PerisaiKids uses no ads, analytics or tracking SDKs.</p>
+
+    <h2>6. Children</h2>
+    <p>PerisaiKids is installed and controlled by a parent or guardian on the child's phone. It does not collect children's personal information.</p>
+
+    <h2>7. Your choices</h2>
+    <p>You can turn off or remove PerisaiKids at any time from <b>Settings › Remove PerisaiKids</b> in the app. Because we hold none of your data, there is nothing to request or delete from us.</p>
+
+    <h2>8. Changes</h2>
+    <p>If this policy changes, the date above will be updated and the new version posted on this page.</p>
+
+    <h2>9. Contact</h2>
+    <p>Developer email: <b id="email-en">(to be filled in)</b></p>
+  </section>
+</div>
+<script>
+{
+  const set = l => {
+    for (const s of document.querySelectorAll('[data-lang]')) s.classList.toggle('on', s.dataset.lang === l);
+    document.getElementById('b-ms').setAttribute('aria-pressed', l === 'ms');
+    document.getElementById('b-en').setAttribute('aria-pressed', l === 'en');
+    document.documentElement.lang = l;
+  };
+  document.getElementById('b-ms').addEventListener('click', () => set('ms'));
+  document.getElementById('b-en').addEventListener('click', () => set('en'));
+  if (location.hash === '#en') set('en');
+}
+</script>
+</body>
+</html>

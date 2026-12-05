@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PerisaiKids – Kawalan Ibu Bapa Percuma</title>
+<meta name="description" content="PerisaiKids: sekat laman lucah, had masa hiburan, sekat aplikasi dan jadual pada telefon anak. Percuma, tanpa langganan, tanpa iklan.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1E1B4B;--muted:#4B4F6B;--acc:#4338CA;--acc2:#EEF2FF;--bg:#F7F6FC;--line:#E4E2F2}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.6 Inter,system-ui,sans-serif;color:var(--ink);background:#fff}
+a{color:var(--acc)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 max(5vw,18px)}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 0;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;color:var(--ink);text-decoration:none}
+.brand i{width:36px;height:36px;border-radius:10px;background:var(--acc);display:grid;place-items:center}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav a{text-decoration:none;font-weight:600;font-size:15px;padding:10px 12px;border-radius:10px;color:var(--muted)}
+nav a:hover{background:var(--acc2);color:var(--acc)}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:40px;align-items:center;padding:48px 0 64px}
+h1{font-size:clamp(36px,6vw,58px);line-height:1.05;letter-spacing:-1.5px;margin:0 0 18px;text-wrap:balance}
+.lead{font-size:19px;color:var(--muted);margin:0 0 28px;max-width:34ch}
+.btns{display:flex;gap:12px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:52px;padding:0 22px;border-radius:14px;font-weight:700;text-decoration:none;font-size:16px}
+.btn.p{background:var(--acc);color:#fff}.btn.s{background:#fff;color:var(--acc);border:1.5px solid #C7D2FE}
+.small{font-size:14px;color:var(--muted);margin-top:14px}
+.phone{justify-self:center;width:290px;border-radius:36px;background:var(--ink);padding:12px;box-shadow:0 30px 60px -20px rgba(30,27,75,.35)}
+.screen{border-radius:26px;background:#F4F3FA;overflow:hidden}
+.st{background:#15803D;color:#fff;padding:22px 18px}
+.st b{display:block;font-size:20px}.st span{font-size:13px;color:#DCFCE7}
+.row{background:#fff;margin:10px;border-radius:14px;padding:12px 14px;font-size:14px;display:flex;justify-content:space-between}
+.row em{font-style:normal;color:#15803D;font-weight:700}
+section.band{background:var(--bg);padding:64px 0}
+h2{font-size:clamp(26px,4vw,36px);margin:0 0 8px;letter-spacing:-.5px}
+.sub{color:var(--muted);margin:0 0 32px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.card{background:#fff;border-radius:18px;padding:22px;border:1px solid var(--line)}
+.card h3{margin:12px 0 6px;font-size:18px}.card p{margin:0;color:var(--muted);font-size:15px}
+.ic{width:44px;height:44px;border-radius:12px;background:var(--acc2);display:grid;place-items:center}
+.steps{counter-reset:s;display:grid;gap:14px;padding:0;list-style:none;max-width:720px}
+.steps li{counter-increment:s;display:flex;gap:14px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.steps li::before{content:counter(s);flex:none;width:32px;height:32px;border-radius:16px;background:var(--acc);color:#fff;font-weight:700;display:grid;place-items:center}
+.note{background:#FFFBEB;border:1px solid #FDE68A;border-radius:16px;padding:16px 18px;color:#78350F;font-size:15px;max-width:720px;margin-top:20px}
+footer{padding:36px 0;color:var(--muted);font-size:14px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="/"><i><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg></i>PerisaiKids</a>
+    <nav><a href="#ciri">Ciri</a><a href="#pasang">Cara pasang</a><a href="/dashboard/">Dashboard</a><a href="/privacy/">Privasi</a></nav>
+  </header>
+
+  <div class="hero">
+    <div>
+      <h1>Lindungi anak di internet. Percuma, tanpa langganan.</h1>
+      <p class="lead">Sekat laman lucah, hadkan masa main game dan YouTube, dan tetapkan waktu tidur pada telefon anak, semua dalam satu app yang mudah.</p>
+      <div class="btns">
+        <a class="btn p" id="dl" href="https://github.com/thoha1234/perisaikids-web/releases/latest">Muat turun APK (Android)</a>
+        <a class="btn s" href="/dashboard/">Lihat demo dashboard</a>
+      </div>
+      <p class="small">Android 8 ke atas · Google Play &amp; iPhone akan datang · Tiada iklan, tiada penjejakan</p>
+    </div>
+    <div class="phone" aria-hidden="true"><div class="screen">
+      <div class="st"><b>Perlindungan ON</b><span>Semua peraturan sedang berjalan</span></div>
+      <div class="row">Penapis laman lucah <em>ON</em></div>
+      <div class="row">Hiburan hari ini <span>1j 12m / 2j</span></div>
+      <div class="row">Jadual Tidur <span>22:00–06:00</span></div>
+      <div class="row">Aplikasi disekat <span>5</span></div>
+      <div style="height:14px"></div>
+    </div></div>
+  </div>
+</div>
+
+<section class="band" id="ciri"><div class="wrap">
+  <h2>Semua yang ibu bapa perlukan</h2>
+  <p class="sub">Ringkas, kuat dan berfungsi pada Wi-Fi dan data mudah alih.</p>
+  <div class="grid">
+    <div class="card"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4338CA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"></path></svg></div><h3>Sekat laman lucah</h3><p>Penapis DNS keluarga untuk semua aplikasi dan pelayar, Wi-Fi atau data.</p></div>
+    <div class="card"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4338CA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></div><h3>Had masa hiburan</h3><p>Tetapkan minit sehari untuk YouTube, TikTok, game dan lain-lain.</p></div>
+    <div class="card"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4338CA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M5.6 5.6l12.8 12.8"></path></svg></div><h3>Sekat aplikasi</h3><p>Pilih aplikasi yang tidak boleh dibuka langsung.</p></div>
+    <div class="card"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4338CA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg></div><h3>Jadual</h3><p>Waktu tidur, sekolah dan belajar. Hanya aplikasi penting dibenarkan.</p></div>
+    <div class="card"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4338CA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg></div><h3>PIN ibu bapa</h3><p>Hanya ibu bapa boleh ubah tetapan atau buang app.</p></div>
+    <div class="card"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4338CA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path></svg></div><h3>Dashboard ibu bapa</h3><p>Kawal semua telefon anak dari jauh. <b>Akan datang</b>, lihat demo.</p></div>
+  </div>
+</div></section>
+
+<section id="pasang" style="padding:64px 0"><div class="wrap">
+  <h2>Cara pasang pada telefon anak</h2>
+  <p class="sub">Lebih kurang 5 minit, sekali sahaja.</p>
+  <ol class="steps">
+    <li><span>Muat turun fail APK di telefon anak, kemudian pasang. Jika diminta, benarkan pemasangan dari sumber ini.</span></li>
+    <li><span>Buka PerisaiKids dan tetapkan PIN ibu bapa.</span></li>
+    <li><span>Ikut senarai semakan dalam app sehingga semua hijau: Kebolehcapaian, Akses Penggunaan, Pentadbir Peranti dan penapis web (VPN).</span></li>
+    <li><span>Dalam Tetapan, tekan <b>Kunci penapis web</b> dan hidupkan "Always-on VPN".</span></li>
+    <li><span>Siap. Tetapkan had masa, aplikasi disekat dan jadual mengikut keperluan anak.</span></li>
+  </ol>
+  <div class="note">Pada sesetengah telefon, anda perlu matikan Play Protect sementara untuk memasang APK, dan benarkan "Restricted settings" untuk PerisaiKids. Hidupkan semula Play Protect selepas siap.</div>
+</div></section>
+
+<div class="wrap"><footer><span>© 2026 PerisaiKids · KT Labs</span><span><a href="/privacy/">Dasar Privasi</a> · <a href="/dashboard/">Dashboard</a></span></footer></div>
+</body>
+</html>
