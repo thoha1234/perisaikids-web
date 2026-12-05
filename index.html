@@ -5,101 +5,427 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PerisaiKids – Kawalan Ibu Bapa Percuma</title>
 <meta name="description" content="PerisaiKids: sekat laman lucah, had masa hiburan, sekat aplikasi dan jadual pada telefon anak. Percuma, tanpa langganan, tanpa iklan.">
+<meta name="theme-color" content="#07060F">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#1E1B4B;--muted:#4B4F6B;--acc:#4338CA;--acc2:#EEF2FF;--bg:#F7F6FC;--line:#E4E2F2}
+:root{
+  --bg:#07060F;--bg2:#0E0C1D;--ink:#F4F2FF;--muted:#A6A3C2;--dim:#6E6A8E;
+  --line:rgba(255,255,255,.09);--glass:rgba(255,255,255,.04);
+  --v:#7C5CFF;--c:#3FE0D0;--o:#FF6A3D;--g:#34D399;
+}
 *{box-sizing:border-box}
-body{margin:0;font:16px/1.6 Inter,system-ui,sans-serif;color:var(--ink);background:#fff}
-a{color:var(--acc)}
-.wrap{max-width:1080px;margin:0 auto;padding:0 max(5vw,18px)}
-header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 0;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;color:var(--ink);text-decoration:none}
-.brand i{width:36px;height:36px;border-radius:10px;background:var(--acc);display:grid;place-items:center}
-nav{display:flex;gap:6px;flex-wrap:wrap}
-nav a{text-decoration:none;font-weight:600;font-size:15px;padding:10px 12px;border-radius:10px;color:var(--muted)}
-nav a:hover{background:var(--acc2);color:var(--acc)}
-.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:40px;align-items:center;padding:48px 0 64px}
-h1{font-size:clamp(36px,6vw,58px);line-height:1.05;letter-spacing:-1.5px;margin:0 0 18px;text-wrap:balance}
-.lead{font-size:19px;color:var(--muted);margin:0 0 28px;max-width:34ch}
+html{scroll-behavior:smooth}
+body{margin:0;font:16px/1.6 Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);overflow-x:hidden;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+::selection{background:var(--v);color:#fff}
+.wrap{max-width:1200px;margin:0 auto;padding:0 max(5vw,20px)}
+.disp{font-family:"Space Grotesk",Inter,sans-serif}
+
+/* 3D canvas + atmosphere */
+#gl{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none}
+.grain{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.07;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.glow{position:fixed;width:520px;height:520px;border-radius:50%;z-index:1;pointer-events:none;
+  background:radial-gradient(circle,rgba(124,92,255,.18),transparent 60%);transform:translate(-50%,-50%);left:50%;top:30%;transition:opacity .4s}
+main,header,footer{position:relative;z-index:2}
+
+/* header */
+header{position:fixed;top:0;left:0;right:0;z-index:20;transition:background .3s,border-color .3s;border-bottom:1px solid transparent}
+header.s{background:rgba(7,6,15,.7);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-color:var(--line)}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:12px;height:72px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;text-decoration:none;letter-spacing:-.3px}
+.brand i{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(135deg,var(--v),var(--c));box-shadow:0 0 24px rgba(124,92,255,.5)}
+nav{display:flex;gap:2px;align-items:center}
+nav a{text-decoration:none;font-weight:500;font-size:14px;padding:9px 13px;border-radius:999px;color:var(--muted);transition:color .2s,background .2s}
+nav a:hover{color:var(--ink);background:var(--glass)}
+nav a.cta{color:var(--bg);background:var(--ink);font-weight:700;margin-left:6px}
+nav a.cta:hover{background:#fff}
+@media(max-width:720px){nav a.hide{display:none}}
+
+/* hero */
+.hero{min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding-top:110px;padding-bottom:60px;position:relative}
+.hero>*{max-width:780px}
+.hero>.scroll{max-width:none}
+.tag{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--muted);padding:7px 14px 7px 8px;border:1px solid var(--line);border-radius:999px;background:var(--glass);backdrop-filter:blur(8px);width:max-content}
+.tag b{background:var(--g);color:#05261A;font-size:11px;padding:3px 8px;border-radius:999px;letter-spacing:.3px}
+.spark{display:inline-block;color:var(--o);animation:spin 9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+h1{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;font-size:clamp(50px,9.5vw,150px);line-height:.88;letter-spacing:-.045em;margin:26px 0 0;text-wrap:balance}
+h1 .ln{display:block;overflow:hidden}
+h1 .ln span{display:inline-block;transform:translateY(105%);animation:up 1.1s cubic-bezier(.2,.8,.2,1) forwards}
+h1 .ln:nth-child(2) span{animation-delay:.12s}
+h1 .ln:nth-child(3) span{animation-delay:.24s}
+@keyframes up{to{transform:none}}
+.grad{background:linear-gradient(100deg,var(--v) 0%,#B79CFF 35%,var(--c) 70%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.out{-webkit-text-stroke:1.5px rgba(244,242,255,.55);color:transparent}
+.hero-b{display:flex;flex-direction:column;gap:30px;margin-top:36px}
+.lead{font-size:clamp(17px,1.6vw,20px);color:var(--muted);margin:0;max-width:40ch}
 .btns{display:flex;gap:12px;flex-wrap:wrap}
-.btn{display:inline-flex;align-items:center;gap:8px;min-height:52px;padding:0 22px;border-radius:14px;font-weight:700;text-decoration:none;font-size:16px}
-.btn.p{background:var(--acc);color:#fff}.btn.s{background:#fff;color:var(--acc);border:1.5px solid #C7D2FE}
-.small{font-size:14px;color:var(--muted);margin-top:14px}
-.phone{justify-self:center;width:290px;border-radius:36px;background:var(--ink);padding:12px;box-shadow:0 30px 60px -20px rgba(30,27,75,.35)}
-.screen{border-radius:26px;background:#F4F3FA;overflow:hidden}
-.st{background:#15803D;color:#fff;padding:22px 18px}
-.st b{display:block;font-size:20px}.st span{font-size:13px;color:#DCFCE7}
-.row{background:#fff;margin:10px;border-radius:14px;padding:12px 14px;font-size:14px;display:flex;justify-content:space-between}
+.btn{position:relative;display:inline-flex;align-items:center;gap:10px;min-height:56px;padding:0 26px;border-radius:999px;font-weight:700;text-decoration:none;font-size:15px;transition:transform .25s,box-shadow .25s;will-change:transform}
+.btn.p{background:linear-gradient(135deg,var(--v),#5B3DF5);color:#fff;box-shadow:0 10px 40px -8px rgba(124,92,255,.7),inset 0 1px 0 rgba(255,255,255,.25)}
+.btn.p:hover{box-shadow:0 14px 50px -6px rgba(124,92,255,.95),inset 0 1px 0 rgba(255,255,255,.25)}
+.btn.s{background:var(--glass);color:var(--ink);border:1px solid var(--line);backdrop-filter:blur(10px)}
+.btn.s:hover{border-color:rgba(255,255,255,.25)}
+.btn small{font-weight:500;opacity:.75;font-size:12px}
+.small{font-size:13px;color:var(--dim);margin-top:16px}
+.scroll{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);font-size:11px;letter-spacing:3px;color:var(--dim);display:flex;flex-direction:column;align-items:center;gap:10px}
+.scroll::after{content:"";width:1px;height:40px;background:linear-gradient(var(--dim),transparent);animation:drip 2s ease-in-out infinite}
+@keyframes drip{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+/* marquee */
+.mq{border-block:1px solid var(--line);overflow:hidden;padding:22px 0;background:rgba(7,6,15,.55);backdrop-filter:blur(6px)}
+.mq div{display:flex;gap:48px;width:max-content;animation:mq 32s linear infinite}
+.mq span{font-family:"Space Grotesk",sans-serif;font-size:clamp(22px,3vw,34px);font-weight:500;white-space:nowrap;color:var(--muted);display:flex;align-items:center;gap:48px}
+.mq span::after{content:"✺";color:var(--o);font-size:.8em}
+@keyframes mq{to{transform:translateX(-50%)}}
+
+/* sections */
+section{padding:clamp(90px,14vw,160px) 0}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--c);margin:0 0 18px;display:flex;align-items:center;gap:10px}
+.eyebrow::before{content:"";width:26px;height:1px;background:var(--c)}
+h2{font-family:"Space Grotesk",Inter,sans-serif;font-size:clamp(38px,6.5vw,84px);line-height:.95;letter-spacing:-.04em;margin:0 0 20px;font-weight:700;text-wrap:balance}
+.sub{color:var(--muted);margin:0 0 56px;font-size:18px;max-width:52ch}
+
+/* reveal */
+.rv{opacity:0;transform:translateY(40px);transition:opacity 1s cubic-bezier(.2,.8,.2,1),transform 1s cubic-bezier(.2,.8,.2,1)}
+.rv.in{opacity:1;transform:none}
+
+/* feature cards (3D tilt) */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;perspective:1200px}
+.card{--mx:50%;--my:50%;position:relative;border-radius:24px;padding:30px;min-height:250px;border:1px solid var(--line);
+  background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.015));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  transform-style:preserve-3d;transition:transform .5s cubic-bezier(.2,.8,.2,1),border-color .3s;overflow:hidden;display:flex;flex-direction:column}
+.card::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;
+  background:radial-gradient(420px circle at var(--mx) var(--my),rgba(124,92,255,.22),transparent 45%)}
+.card:hover{border-color:rgba(124,92,255,.4)}
+.card:hover::before{opacity:1}
+.card .n{font-family:"Space Grotesk",sans-serif;font-size:13px;color:var(--dim);margin-bottom:auto}
+.card .ic{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;margin:28px 0 22px;transform:translateZ(40px);
+  background:linear-gradient(135deg,rgba(124,92,255,.25),rgba(63,224,208,.12));border:1px solid rgba(255,255,255,.12)}
+.card h3{margin:0 0 8px;font-size:22px;letter-spacing:-.3px;transform:translateZ(30px)}
+.card p{margin:0;color:var(--muted);font-size:15px;transform:translateZ(20px)}
+.card a{color:var(--c)}
+.card.big{grid-column:span 2;background:linear-gradient(135deg,rgba(124,92,255,.18),rgba(63,224,208,.06) 70%)}
+@media(max-width:680px){.card.big{grid-column:auto}}
+
+/* showcase */
+.show{display:grid;grid-template-columns:1.05fr .95fr;gap:60px;align-items:center}
+@media(max-width:860px){.show{grid-template-columns:1fr}}
+.stage{perspective:1400px;display:grid;place-items:center;min-height:620px;position:relative}
+.ring{position:absolute;width:480px;height:480px;border-radius:50%;border:1px solid var(--line);animation:spin 40s linear infinite}
+.ring::before{content:"";position:absolute;top:-5px;left:50%;width:10px;height:10px;border-radius:50%;background:var(--o);box-shadow:0 0 20px var(--o)}
+.ring.r2{width:600px;height:600px;animation-duration:60s;animation-direction:reverse}
+.ring.r2::before{background:var(--c);box-shadow:0 0 20px var(--c)}
+@media(max-width:600px){.ring{width:330px;height:330px}.ring.r2{width:400px;height:400px}}
+.phone{position:relative;width:300px;border-radius:44px;padding:12px;background:linear-gradient(145deg,#2A2740,#0D0B18);
+  box-shadow:0 60px 120px -30px rgba(124,92,255,.55),0 0 0 1px rgba(255,255,255,.08),inset 0 1px 0 rgba(255,255,255,.12);
+  transform:rotateY(-18deg) rotateX(8deg);transform-style:preserve-3d;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.screen{border-radius:34px;background:#F4F3FA;overflow:hidden;color:#1E1B4B;transform:translateZ(1px)}
+.st{background:linear-gradient(135deg,#15803D,#16A34A);color:#fff;padding:34px 20px 24px}
+.st b{display:block;font-size:22px}.st span{font-size:13px;color:#DCFCE7}
+.row{background:#fff;margin:10px;border-radius:14px;padding:13px 15px;font-size:14px;display:flex;justify-content:space-between;box-shadow:0 1px 2px rgba(30,27,75,.06)}
 .row em{font-style:normal;color:#15803D;font-weight:700}
-section.band{background:var(--bg);padding:64px 0}
-h2{font-size:clamp(26px,4vw,36px);margin:0 0 8px;letter-spacing:-.5px}
-.sub{color:var(--muted);margin:0 0 32px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
-.card{background:#fff;border-radius:18px;padding:22px;border:1px solid var(--line)}
-.card h3{margin:12px 0 6px;font-size:18px}.card p{margin:0;color:var(--muted);font-size:15px}
-.ic{width:44px;height:44px;border-radius:12px;background:var(--acc2);display:grid;place-items:center}
-.steps{counter-reset:s;display:grid;gap:14px;padding:0;list-style:none;max-width:720px}
-.steps li{counter-increment:s;display:flex;gap:14px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px}
-.steps li::before{content:counter(s);flex:none;width:32px;height:32px;border-radius:16px;background:var(--acc);color:#fff;font-weight:700;display:grid;place-items:center}
-.note{background:#FFFBEB;border:1px solid #FDE68A;border-radius:16px;padding:16px 18px;color:#78350F;font-size:15px;max-width:720px;margin-top:20px}
-footer{padding:36px 0;color:var(--muted);font-size:14px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.chip{position:absolute;padding:12px 16px;border-radius:16px;font-size:13px;font-weight:600;white-space:nowrap;
+  background:rgba(20,18,36,.75);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  box-shadow:0 20px 40px -10px rgba(0,0,0,.6);animation:float 6s ease-in-out infinite}
+.chip i{font-style:normal;display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;background:var(--g);box-shadow:0 0 10px var(--g)}
+.chip.a{top:16%;left:-2%}.chip.b{top:48%;right:-4%;animation-delay:-2s}.chip.c{bottom:14%;left:4%;animation-delay:-4s}
+.chip.b i{background:var(--o);box-shadow:0 0 10px var(--o)}.chip.c i{background:var(--c);box-shadow:0 0 10px var(--c)}
+@keyframes float{50%{transform:translateY(-14px)}}
+@media(max-width:600px){.chip.a{left:0}.chip.b{right:0}}
+.list{list-style:none;padding:0;margin:0;display:grid;gap:2px}
+.list li{display:flex;gap:16px;padding:20px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+.list li b{color:var(--ink);display:block;font-size:17px;margin-bottom:2px}
+.list li::before{content:"✺";color:var(--o);flex:none;margin-top:2px}
+
+/* steps */
+.steps{list-style:none;padding:0;margin:0;counter-reset:s;display:grid;gap:0}
+.steps li{counter-increment:s;display:grid;grid-template-columns:minmax(90px,180px) 1fr;gap:24px;align-items:center;padding:30px 0;border-top:1px solid var(--line);transition:padding .4s}
+.steps li:last-child{border-bottom:1px solid var(--line)}
+.steps li::before{content:"0" counter(s);font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:clamp(46px,7vw,88px);line-height:1;letter-spacing:-.04em;
+  color:transparent;-webkit-text-stroke:1px rgba(244,242,255,.3);transition:color .4s,-webkit-text-stroke-color .4s}
+.steps li:hover::before{color:var(--v);-webkit-text-stroke-color:var(--v);text-shadow:0 0 40px rgba(124,92,255,.6)}
+.steps li span{font-size:clamp(17px,1.8vw,22px);color:var(--muted);max-width:48ch}
+.steps li span b{color:var(--ink)}
+.note{border:1px solid rgba(255,106,61,.3);background:rgba(255,106,61,.07);border-radius:20px;padding:20px 22px;color:#FFC9B5;font-size:15px;max-width:760px;margin-top:36px;display:flex;gap:14px}
+.note::before{content:"!";flex:none;width:26px;height:26px;border-radius:50%;background:var(--o);color:#1a0a04;font-weight:800;display:grid;place-items:center;font-size:14px}
+
+/* final cta */
+.final{text-align:center;position:relative;overflow:hidden;border-radius:36px;border:1px solid var(--line);padding:clamp(60px,9vw,110px) 24px;
+  background:radial-gradient(ellipse at 50% 120%,rgba(124,92,255,.45),transparent 60%),linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,0))}
+.final h2{margin-inline:auto;max-width:14ch}
+.final .btns{justify-content:center;margin-top:34px}
+.final .sub{margin:0 auto}
+
+footer{padding:40px 0 50px;color:var(--dim);font-size:14px}
+.ft{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:30px}
+footer a{color:var(--muted);text-decoration:none}footer a:hover{color:var(--ink)}
+
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  h1 .ln span{transform:none}.rv{opacity:1;transform:none}
+}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <a class="brand" href="/"><i><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg></i>PerisaiKids</a>
-    <nav><a href="#ciri">Ciri</a><a href="#pasang">Cara pasang</a><a href="/dashboard/">Dashboard</a><a href="/privacy/">Privasi</a></nav>
-  </header>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="grain" aria-hidden="true"></div>
+<div class="glow" id="glow" aria-hidden="true"></div>
 
-  <div class="hero">
-    <div>
-      <h1>Lindungi anak di internet. Percuma, tanpa langganan.</h1>
+<header id="hd"><div class="wrap hd">
+  <a class="brand" href="/"><i><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg></i>PerisaiKids</a>
+  <nav><a class="hide" href="#ciri">Ciri</a><a class="hide" href="#pasang">Cara pasang</a><a class="hide" href="/privacy/">Privasi</a><a class="cta" href="/dashboard/">Dashboard</a></nav>
+</div></header>
+
+<main>
+  <div class="wrap hero">
+    <span class="tag"><b>PERCUMA</b> Tanpa langganan · Tanpa iklan <span class="spark">✺</span></span>
+    <h1><span class="ln"><span>Lindungi</span></span><span class="ln"><span class="grad">anak</span> <span class="out">di</span></span><span class="ln"><span>internet.</span></span></h1>
+    <div class="hero-b">
       <p class="lead">Sekat laman lucah, hadkan masa main game dan YouTube, dan tetapkan waktu tidur pada telefon anak, semua dalam satu app yang mudah.</p>
-      <div class="btns">
-        <a class="btn p" id="dl" href="/download/PerisaiKids.apk" download>Muat turun APK (Android) · v1.0.23</a>
-        <a class="btn s" href="/dashboard/">Dashboard ibu bapa</a>
+      <div>
+        <div class="btns">
+          <a class="btn p mag" id="dl" href="/download/PerisaiKids.apk" download>Muat turun APK <small>Android · v1.0.23</small></a>
+          <a class="btn s mag" href="/dashboard/">Dashboard ibu bapa →</a>
+        </div>
+        <p class="small">Android 8 ke atas · Google Play &amp; iPhone akan datang · Tiada iklan, tiada penjejakan</p>
       </div>
-      <p class="small">Android 8 ke atas · Google Play &amp; iPhone akan datang · Tiada iklan, tiada penjejakan</p>
     </div>
-    <div class="phone" aria-hidden="true"><div class="screen">
-      <div class="st"><b>Perlindungan ON</b><span>Semua peraturan sedang berjalan</span></div>
-      <div class="row">Penapis laman lucah <em>ON</em></div>
-      <div class="row">Hiburan hari ini <span>1j 12m / 2j</span></div>
-      <div class="row">Jadual Tidur <span>22:00–06:00</span></div>
-      <div class="row">Aplikasi disekat <span>5</span></div>
-      <div style="height:14px"></div>
-    </div></div>
+    <div class="scroll">SKROL</div>
   </div>
-</div>
 
-<section class="band" id="ciri"><div class="wrap">
-  <h2>Semua yang ibu bapa perlukan</h2>
-  <p class="sub">Ringkas, kuat dan berfungsi pada Wi-Fi dan data mudah alih.</p>
-  <div class="grid">
-    <div class="card"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4338CA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"></path></svg></div><h3>Sekat laman lucah</h3><p>Penapis DNS keluarga untuk semua aplikasi dan pelayar, Wi-Fi atau data.</p></div>
-    <div class="card"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4338CA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></div><h3>Had masa hiburan</h3><p>Tetapkan minit sehari untuk YouTube, TikTok, game dan lain-lain.</p></div>
-    <div class="card"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4338CA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M5.6 5.6l12.8 12.8"></path></svg></div><h3>Sekat aplikasi</h3><p>Pilih aplikasi yang tidak boleh dibuka langsung.</p></div>
-    <div class="card"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4338CA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg></div><h3>Jadual</h3><p>Waktu tidur, sekolah dan belajar. Hanya aplikasi penting dibenarkan.</p></div>
-    <div class="card"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4338CA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg></div><h3>PIN ibu bapa</h3><p>Hanya ibu bapa boleh ubah tetapan atau buang app.</p></div>
-    <div class="card"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4338CA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path></svg></div><h3>Dashboard ibu bapa</h3><p>Kawal semua telefon anak dari jauh: tukar PIN keluarga, ON/OFF, masa tambahan. <a href="/demo/">Lihat demo</a>.</p></div>
-  </div>
-</div></section>
+  <div class="mq" aria-hidden="true"><div>
+    <span>Sekat laman lucah</span><span>Had masa hiburan</span><span>Sekat aplikasi</span><span>Jadual tidur &amp; sekolah</span><span>PIN ibu bapa</span><span>Dashboard dari jauh</span>
+    <span>Sekat laman lucah</span><span>Had masa hiburan</span><span>Sekat aplikasi</span><span>Jadual tidur &amp; sekolah</span><span>PIN ibu bapa</span><span>Dashboard dari jauh</span>
+  </div></div>
 
-<section id="pasang" style="padding:64px 0"><div class="wrap">
-  <h2>Cara pasang pada telefon anak</h2>
-  <p class="sub">Lebih kurang 5 minit, sekali sahaja.</p>
-  <ol class="steps">
-    <li><span>Muat turun fail APK di telefon anak, kemudian pasang. Jika diminta, benarkan pemasangan dari sumber ini.</span></li>
-    <li><span>Buka PerisaiKids dan tetapkan PIN ibu bapa.</span></li>
-    <li><span>Ikut senarai semakan dalam app sehingga semua hijau: Kebolehcapaian, Akses Penggunaan, Pentadbir Peranti dan penapis web (VPN).</span></li>
-    <li><span>Dalam Tetapan, tekan <b>Kunci penapis web</b> dan hidupkan "Always-on VPN".</span></li>
-    <li><span>Siap. Tetapkan had masa, aplikasi disekat dan jadual mengikut keperluan anak.</span></li>
-  </ol>
-  <div class="note">Pada sesetengah telefon, anda perlu matikan Play Protect sementara untuk memasang APK, dan benarkan "Restricted settings" untuk PerisaiKids. Hidupkan semula Play Protect selepas siap.</div>
-</div></section>
+  <section id="ciri"><div class="wrap">
+    <p class="eyebrow rv">Ciri</p>
+    <h2 class="rv">Semua yang ibu bapa <span class="grad">perlukan</span></h2>
+    <p class="sub rv">Ringkas, kuat dan berfungsi pada Wi-Fi dan data mudah alih.</p>
+    <div class="grid">
+      <div class="card big rv"><span class="n">01</span><div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#C4B5FD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"></path></svg></div><h3>Sekat laman lucah</h3><p>Penapis DNS keluarga untuk semua aplikasi dan pelayar, Wi-Fi atau data.</p></div>
+      <div class="card rv"><span class="n">02</span><div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#C4B5FD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></div><h3>Had masa hiburan</h3><p>Tetapkan minit sehari untuk YouTube, TikTok, game dan lain-lain.</p></div>
+      <div class="card rv"><span class="n">03</span><div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#C4B5FD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M5.6 5.6l12.8 12.8"></path></svg></div><h3>Sekat aplikasi</h3><p>Pilih aplikasi yang tidak boleh dibuka langsung.</p></div>
+      <div class="card rv"><span class="n">04</span><div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#C4B5FD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg></div><h3>Jadual</h3><p>Waktu tidur, sekolah dan belajar. Hanya aplikasi penting dibenarkan.</p></div>
+      <div class="card rv"><span class="n">05</span><div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#C4B5FD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg></div><h3>PIN ibu bapa</h3><p>Hanya ibu bapa boleh ubah tetapan atau buang app.</p></div>
+      <div class="card big rv"><span class="n">06</span><div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#C4B5FD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path></svg></div><h3>Dashboard ibu bapa</h3><p>Kawal semua telefon anak dari jauh: tukar PIN keluarga, ON/OFF, masa tambahan. <a href="/demo/">Lihat demo →</a></p></div>
+    </div>
+  </div></section>
 
-<div class="wrap"><footer><span>© 2026 PerisaiKids · KT Labs</span><span><a href="/privacy/">Dasar Privasi</a> · <a href="/dashboard/">Dashboard</a></span></footer></div>
+  <section style="padding-top:0"><div class="wrap show">
+    <div class="stage rv" id="stage">
+      <div class="ring"></div><div class="ring r2"></div>
+      <div class="phone" id="phone" aria-hidden="true"><div class="screen">
+        <div class="st"><b>Perlindungan ON</b><span>Semua peraturan sedang berjalan</span></div>
+        <div class="row">Penapis laman lucah <em>ON</em></div>
+        <div class="row">Hiburan hari ini <span>1j 12m / 2j</span></div>
+        <div class="row">Jadual Tidur <span>22:00–06:00</span></div>
+        <div class="row">Aplikasi disekat <span>5</span></div>
+        <div style="height:16px"></div>
+      </div></div>
+      <div class="chip a" aria-hidden="true"><i></i>Penapis ON</div>
+      <div class="chip b" aria-hidden="true"><i></i>TikTok disekat</div>
+      <div class="chip c" aria-hidden="true"><i></i>Waktu tidur 22:00</div>
+    </div>
+    <div>
+      <p class="eyebrow rv">Dalam app</p>
+      <h2 class="rv">Satu skrin. <span class="grad">Semua terkawal.</span></h2>
+      <ul class="list rv">
+        <li><span><b>Status jelas</b>Hijau bermaksud semua peraturan sedang berjalan.</span></li>
+        <li><span><b>Wi-Fi atau data</b>Penapis tetap aktif walaupun anak tukar rangkaian.</span></li>
+        <li><span><b>Tiada iklan, tiada penjejakan</b>Asas percuma, tanpa langganan.</span></li>
+      </ul>
+    </div>
+  </div></section>
+
+  <section id="pasang" style="padding-top:0"><div class="wrap">
+    <p class="eyebrow rv">Cara pasang</p>
+    <h2 class="rv">Cara pasang pada <span class="grad">telefon anak</span></h2>
+    <p class="sub rv">Lebih kurang 5 minit, sekali sahaja.</p>
+    <ol class="steps">
+      <li class="rv"><span>Muat turun fail APK di telefon anak, kemudian pasang. Jika diminta, benarkan pemasangan dari sumber ini.</span></li>
+      <li class="rv"><span>Buka PerisaiKids dan tetapkan PIN ibu bapa.</span></li>
+      <li class="rv"><span>Ikut senarai semakan dalam app sehingga semua hijau: Kebolehcapaian, Akses Penggunaan, Pentadbir Peranti dan penapis web (VPN).</span></li>
+      <li class="rv"><span>Dalam Tetapan, tekan <b>Kunci penapis web</b> dan hidupkan "Always-on VPN".</span></li>
+      <li class="rv"><span>Siap. Tetapkan had masa, aplikasi disekat dan jadual mengikut keperluan anak.</span></li>
+    </ol>
+    <div class="note rv">Pada sesetengah telefon, anda perlu matikan Play Protect sementara untuk memasang APK, dan benarkan "Restricted settings" untuk PerisaiKids. Hidupkan semula Play Protect selepas siap.</div>
+  </div></section>
+
+  <section style="padding-top:0"><div class="wrap">
+    <div class="final rv">
+      <p class="eyebrow" style="justify-content:center">Mula sekarang <span class="spark">✺</span></p>
+      <h2>Perisai untuk <span class="grad">setiap telefon</span> anak.</h2>
+      <p class="sub">Percuma, tanpa langganan. Pasang dalam 5 minit.</p>
+      <div class="btns">
+        <a class="btn p mag" href="/download/PerisaiKids.apk" download>Muat turun APK <small>v1.0.23</small></a>
+        <a class="btn s mag" href="/demo/">Lihat demo dashboard</a>
+      </div>
+    </div>
+  </div></section>
+</main>
+
+<footer><div class="wrap ft"><span>© 2026 PerisaiKids · KT Labs</span><span><a href="/privacy/">Dasar Privasi</a> · <a href="/dashboard/">Dashboard</a></span></div></footer>
+
+<script>
+// UI interactions (no dependencies)
+(function(){
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var hd = document.getElementById('hd');
+  addEventListener('scroll', function(){ hd.classList.toggle('s', scrollY > 20); }, {passive:true});
+
+  // reveal on scroll
+  var io = new IntersectionObserver(function(es){
+    es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, {threshold:.12, rootMargin:'0px 0px -40px 0px'});
+  document.querySelectorAll('.rv').forEach(function(el,i){ el.style.transitionDelay = (i%3)*80+'ms'; io.observe(el); });
+
+  if (reduce || matchMedia('(hover: none)').matches) return;
+
+  // cursor glow
+  var glow = document.getElementById('glow');
+  addEventListener('pointermove', function(e){ glow.style.left = e.clientX+'px'; glow.style.top = e.clientY+'px'; });
+
+  // 3D tilt cards
+  document.querySelectorAll('.card').forEach(function(c){
+    c.addEventListener('pointermove', function(e){
+      var r = c.getBoundingClientRect(), x = (e.clientX-r.left)/r.width, y = (e.clientY-r.top)/r.height;
+      c.style.setProperty('--mx', x*100+'%'); c.style.setProperty('--my', y*100+'%');
+      c.style.transform = 'rotateY('+((x-.5)*12)+'deg) rotateX('+((.5-y)*12)+'deg) translateZ(10px)';
+    });
+    c.addEventListener('pointerleave', function(){ c.style.transform = ''; });
+  });
+
+  // phone follows pointer
+  var stage = document.getElementById('stage'), phone = document.getElementById('phone');
+  stage.addEventListener('pointermove', function(e){
+    var r = stage.getBoundingClientRect(), x = (e.clientX-r.left)/r.width-.5, y = (e.clientY-r.top)/r.height-.5;
+    phone.style.transform = 'rotateY('+(x*30)+'deg) rotateX('+(-y*20)+'deg)';
+  });
+  stage.addEventListener('pointerleave', function(){ phone.style.transform = ''; });
+
+  // magnetic buttons
+  document.querySelectorAll('.mag').forEach(function(b){
+    b.addEventListener('pointermove', function(e){
+      var r = b.getBoundingClientRect();
+      b.style.transform = 'translate('+((e.clientX-r.left-r.width/2)*.18)+'px,'+((e.clientY-r.top-r.height/2)*.3)+'px)';
+    });
+    b.addEventListener('pointerleave', function(){ b.style.transform = ''; });
+  });
+})();
+</script>
+
+<script type="module">
+// 3D scene: glass shield + orbit rings + particle field (Three.js)
+const canvas = document.getElementById('gl');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+try {
+  const THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true, powerPreference:'high-performance'});
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(40, 1, .1, 100);
+  camera.position.set(0, 0, 9);
+
+  // shield shape
+  const s = new THREE.Shape();
+  s.moveTo(0, 1.6);
+  s.bezierCurveTo(.55, 1.3, 1.05, 1.22, 1.35, 1.18);
+  s.lineTo(1.35, .2);
+  s.bezierCurveTo(1.35, -.9, .7, -1.55, 0, -1.85);
+  s.bezierCurveTo(-.7, -1.55, -1.35, -.9, -1.35, .2);
+  s.lineTo(-1.35, 1.18);
+  s.bezierCurveTo(-1.05, 1.22, -.55, 1.3, 0, 1.6);
+  const geo = new THREE.ExtrudeGeometry(s, {depth:.38, bevelEnabled:true, bevelThickness:.18, bevelSize:.14, bevelSegments:10, curveSegments:48});
+  geo.center();
+  const glass = new THREE.MeshPhysicalMaterial({color:0x9c86ff, metalness:.15, roughness:.12, transmission:.6, thickness:1.2,
+    iridescence:1, iridescenceIOR:1.4, clearcoat:1, clearcoatRoughness:.05, emissive:0x2a1670, emissiveIntensity:.35});
+  const shield = new THREE.Mesh(geo, glass);
+
+  // check mark
+  const ck = new THREE.CatmullRomCurve3([new THREE.Vector3(-.55,.05,0), new THREE.Vector3(-.15,-.38,0), new THREE.Vector3(.62,.48,0)], false, 'catmullrom', 0);
+  const check = new THREE.Mesh(new THREE.TubeGeometry(ck, 40, .1, 16), new THREE.MeshStandardMaterial({color:0xffffff, emissive:0x3fe0d0, emissiveIntensity:1.4, roughness:.3}));
+  check.position.z = .42;
+  shield.add(check);
+
+  const group = new THREE.Group();
+  group.add(shield);
+
+  // orbit rings
+  const rings = [];
+  [[2.5, 0x7c5cff, .55], [3.1, 0x3fe0d0, .35], [3.7, 0xff6a3d, .25]].forEach(([r, col, op], i) => {
+    const m = new THREE.Mesh(new THREE.TorusGeometry(r, .012, 8, 200), new THREE.MeshBasicMaterial({color:col, transparent:true, opacity:op}));
+    m.rotation.x = Math.PI/2 + (i-1)*.35; m.rotation.y = i*.5;
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(.07, 16, 16), new THREE.MeshBasicMaterial({color:col}));
+    dot.position.x = r; m.add(dot);
+    rings.push(m); group.add(m);
+  });
+  scene.add(group);
+
+  // particles
+  const N = innerWidth < 700 ? 900 : 1800;
+  const pos = new Float32Array(N*3), col = new Float32Array(N*3);
+  const pal = [new THREE.Color(0x7c5cff), new THREE.Color(0x3fe0d0), new THREE.Color(0xffffff), new THREE.Color(0xff6a3d)];
+  for (let i=0; i<N; i++) {
+    const r = 4 + Math.random()*14, t = Math.random()*Math.PI*2, p = Math.acos(2*Math.random()-1);
+    pos[i*3] = r*Math.sin(p)*Math.cos(t); pos[i*3+1] = r*Math.sin(p)*Math.sin(t)*.6; pos[i*3+2] = r*Math.cos(p) - 4;
+    const c = pal[Math.random() < .08 ? 3 : (Math.random()*3)|0]; col.set([c.r, c.g, c.b], i*3);
+  }
+  const pg = new THREE.BufferGeometry();
+  pg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  pg.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const points = new THREE.Points(pg, new THREE.PointsMaterial({size:.035, vertexColors:true, transparent:true, opacity:.85, depthWrite:false, blending:THREE.AdditiveBlending}));
+  scene.add(points);
+
+  // lights
+  scene.add(new THREE.AmbientLight(0xffffff, .35));
+  const l1 = new THREE.PointLight(0x7c5cff, 60, 30); l1.position.set(-4, 3, 4); scene.add(l1);
+  const l2 = new THREE.PointLight(0x3fe0d0, 50, 30); l2.position.set(4, -2, 4); scene.add(l2);
+  const l3 = new THREE.PointLight(0xff6a3d, 30, 30); l3.position.set(0, 4, -3); scene.add(l3);
+  const d = new THREE.DirectionalLight(0xffffff, 1.2); d.position.set(2, 4, 6); scene.add(d);
+
+  let W = 0, H = 0;
+  function size() {
+    W = innerWidth; H = innerHeight;
+    renderer.setSize(W, H, false); camera.aspect = W/H; camera.updateProjectionMatrix();
+  }
+  size(); addEventListener('resize', size);
+
+  const mouse = {x:0, y:0, tx:0, ty:0};
+  addEventListener('pointermove', e => { mouse.tx = e.clientX/W - .5; mouse.ty = e.clientY/H - .5; });
+
+  const clock = new THREE.Clock();
+  function frame() {
+    const t = clock.getElapsedTime();
+    const sp = Math.min(scrollY / H, 3);           // scroll progress in screens
+    const mobile = W < 860;
+    mouse.x += (mouse.tx - mouse.x) * .05; mouse.y += (mouse.ty - mouse.y) * .05;
+
+    // hero: shield sits right; it drifts and fades back as you scroll
+    const baseX = mobile ? 1.25 : 2.7, baseY = mobile ? 2.55 : .15;
+    group.position.x = baseX + sp*(mobile ? .3 : .8);
+    group.position.y = baseY + Math.sin(t*.8)*.12 + sp*1.6;
+    group.position.z = -sp*3;
+    const sc = mobile ? .42 : .9; group.scale.setScalar(sc);
+    shield.rotation.y = Math.sin(t*.6)*.45 + mouse.x*.9 + sp*1.4;
+    shield.rotation.x = Math.sin(t*.5)*.15 + mouse.y*.6;
+    rings.forEach((r, i) => { r.rotation.z = t*(.25 + i*.12)*(i%2 ? -1 : 1); });
+    points.rotation.y = t*.02 + mouse.x*.15; points.rotation.x = mouse.y*.1 + sp*.15;
+    camera.position.x = mouse.x*.6; camera.position.y = -mouse.y*.4; camera.lookAt(0, 0, 0);
+    glass.opacity = 1;
+    canvas.style.opacity = Math.max(.18, 1 - sp*.7);
+
+    renderer.render(scene, camera);
+    if (!reduce) requestAnimationFrame(frame);
+  }
+  frame();
+} catch (e) {
+  canvas.style.display = 'none'; // no WebGL: page still works
+}
+</script>
 </body>
 </html>
