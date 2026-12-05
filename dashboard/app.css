@@ -76,3 +76,4 @@ a{color:#4338CA;text-decoration:none}
 .opts button{height:52px;border-radius:12px;border:1px solid #C7D2FE;background:#EEF2FF;color:#3730A3;font-size:15px;font-weight:700}
 .empty{background:#fff;border-radius:18px;padding:28px 20px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center}
 .empty p{margin:0;color:#475569;font-size:15px;line-height:1.5}
+.tile:disabled{opacity:.45}
