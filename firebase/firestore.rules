@@ -1,0 +1,62 @@
+rules_version = '2';
+// PerisaiKids – Firestore security rules.
+// Parent  = signed in with email/password, uid == family id.
+// Device  = child phone signed in anonymously, uid == device id, paired into one family.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isAnon() { return request.auth.token.firebase.sign_in_provider == 'anonymous'; }
+    function isParent(fid) { return signedIn() && !isAnon() && request.auth.uid == fid; }
+    function isDevice(fid) {
+      return signedIn() && exists(/databases/$(database)/documents/families/$(fid)/devices/$(request.auth.uid));
+    }
+    function onlyChanges(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    // Family doc: parent only (holds the plain family PIN so the parent can see it).
+    match /families/{fid} {
+      allow read, write: if isParent(fid);
+
+      // Hashes the child phones need to check the PIN / master password offline.
+      match /meta/{doc} {
+        allow read: if isParent(fid) || isDevice(fid);
+        allow write: if isParent(fid);
+      }
+
+      // One doc per paired phone. Parent sends commands; the phone reports its status only.
+      match /devices/{did} {
+        allow read: if isParent(fid) || (signedIn() && request.auth.uid == did);
+        allow create, delete: if isParent(fid);
+        allow update: if isParent(fid)
+          || (signedIn() && request.auth.uid == did && onlyChanges(['status']));
+      }
+
+      // Events reported by phones (removal attempts, protection off…). Parent reads.
+      match /events/{eid} {
+        allow read, delete: if isParent(fid);
+        allow create: if isDevice(fid)
+          && request.resource.data.did == request.auth.uid
+          && request.resource.data.keys().hasOnly(['did', 'type', 'text', 'at'])
+          && request.resource.data.text is string && request.resource.data.text.size() < 200;
+      }
+    }
+
+    // Short-lived pairing codes shown on the child phone.
+    match /pairings/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn() && isAnon()
+        && request.resource.data.did == request.auth.uid
+        && !('fid' in request.resource.data);
+      // Parent claims the code once.
+      allow update: if signedIn() && !isAnon()
+        && !('fid' in resource.data)
+        && request.resource.data.fid == request.auth.uid
+        && onlyChanges(['fid', 'claimedAt']);
+      allow delete: if signedIn()
+        && (resource.data.did == request.auth.uid || resource.data.get('fid', '') == request.auth.uid);
+    }
+  }
+}

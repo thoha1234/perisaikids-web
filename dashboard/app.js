@@ -1,0 +1,376 @@
+// PerisaiKids – parent dashboard (Firebase Auth + Firestore, no server of our own).
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {
+  getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
+  sendPasswordResetEmail, signOut, updatePassword, reauthenticateWithCredential, EmailAuthProvider,
+} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {
+  getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, query, orderBy, limit,
+  serverTimestamp, runTransaction,
+} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+const app = initializeApp({
+  apiKey: 'AIzaSyCXjxI5ggY9YLukZh_qon1AHzCCjKwCrX0',
+  authDomain: 'perisaikids.firebaseapp.com',
+  projectId: 'perisaikids',
+  storageBucket: 'perisaikids.firebasestorage.app',
+  messagingSenderId: '43952667231',
+  appId: '1:43952667231:web:91d4c572197ba6b64039ea',
+});
+const auth = getAuth(app);
+auth.languageCode = 'ms';
+const db = getFirestore(app);
+
+// ---------------------------------------------------------------- helpers
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (m) => (m >= 60 ? Math.floor(m / 60) + 'j' + (m % 60 ? ' ' + String(m % 60).padStart(2, '0') + 'm' : '') : (m || 0) + 'm');
+const nonce = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 2600); }
+const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+
+// Same as the Android app: PBKDF2-HMAC-SHA256, 20 000 iterations, 256-bit, 16-byte salt, Base64.
+async function pbkdf2(secret, saltB64) {
+  const salt = Uint8Array.from(atob(saltB64), (c) => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), 'PBKDF2', false, ['deriveBits']);
+  return b64(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 20000 }, key, 256));
+}
+async function hashNew(secret) {
+  const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
+  return { salt, hash: await pbkdf2(secret, salt) };
+}
+function errMsg(e) {
+  const c = e?.code || '';
+  if (c.includes('invalid-credential') || c.includes('wrong-password') || c.includes('user-not-found')) return 'Emel atau kata laluan salah.';
+  if (c.includes('email-already-in-use')) return 'Emel ini sudah didaftarkan. Sila log masuk.';
+  if (c.includes('weak-password')) return 'Kata laluan terlalu lemah. Guna sekurang-kurangnya 8 aksara.';
+  if (c.includes('invalid-email')) return 'Format emel tidak sah.';
+  if (c.includes('too-many-requests')) return 'Terlalu banyak cubaan. Cuba lagi sebentar.';
+  if (c.includes('network')) return 'Tiada sambungan internet.';
+  if (c.includes('permission-denied')) return 'Tiada kebenaran. Cuba log keluar dan masuk semula.';
+  return 'Ralat: ' + (e?.message || e);
+}
+
+// ---------------------------------------------------------------- state
+const S = { tab: 'home', user: null, family: null, devices: [], events: [], kid: null, actKid: 'all', modal: null, busy: false, authMode: 'login', authErr: '', showPin: false };
+let unsubs = [];
+function stopListeners() { unsubs.forEach((u) => u()); unsubs = []; }
+
+const ONLINE_MS = 12 * 60 * 1000;
+function devState(d) {
+  const st = d.status || {};
+  const seen = st.lastSeen?.toMillis ? st.lastSeen.toMillis() : 0;
+  const online = seen && Date.now() - seen < ONLINE_MS;
+  return { st, seen, online, protectedOk: st.protected !== false && !st.paused };
+}
+function seenText(ms) {
+  if (!ms) return 'Belum pernah dilihat';
+  const m = Math.round((Date.now() - ms) / 60000);
+  if (m < 2) return 'Dilihat sekarang';
+  if (m < 60) return `Dilihat ${m} min lalu`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `Dilihat ${h} jam lalu`;
+  return 'Dilihat ' + new Date(ms).toLocaleDateString('ms-MY');
+}
+function pill(d) {
+  const { st, online, seen } = devState(d);
+  if (!seen) return '<span class="pill off">● Menunggu</span>';
+  if (st.paused) return '<span class="pill bad">● OFF</span>';
+  if (st.protected === false) return '<span class="pill bad">● Tidak lengkap</span>';
+  if (!online) return '<span class="pill off">● Luar talian</span>';
+  return '<span class="pill ok">● Dilindungi</span>';
+}
+const AVC = ['#E0E7FF;color:#4338CA', '#FFEDD5;color:#C2410C', '#DCFCE7;color:#15803D', '#DBEAFE;color:#1D4ED8', '#FCE7F3;color:#BE185D'];
+const back = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1E1B4B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
+const shield = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg>';
+
+// ---------------------------------------------------------------- auth views
+function authView() {
+  const m = S.authMode;
+  const title = m === 'register' ? 'Daftar akaun ibu bapa' : m === 'reset' ? 'Lupa kata laluan' : 'Log masuk';
+  return `<div class="authwrap">
+    <div class="logo"><i>${shield}</i>PerisaiKids</div>
+    <h1 style="margin:8px 0 0;font-size:26px;font-weight:800">${title}</h1>
+    ${m === 'register' ? '<div class="info">Kata laluan yang anda cipta di sini ialah <b>kata laluan utama</b>. Ia diperlukan untuk buang PerisaiKids dari telefon anak. Jangan beri kepada anak.</div>' : ''}
+    ${m === 'reset' ? '<div class="info">Kami akan hantar pautan untuk set kata laluan baru ke emel anda.</div>' : ''}
+    ${S.authErr ? `<div class="err">${esc(S.authErr)}</div>` : ''}
+    <form id="authform" style="display:flex;flex-direction:column;gap:14px">
+      <div class="field"><label for="em">Emel</label><input id="em" type="email" autocomplete="email" required></div>
+      ${m !== 'reset' ? `<div class="field"><label for="pw">${m === 'register' ? 'Kata laluan utama' : 'Kata laluan'}</label><input id="pw" type="password" autocomplete="${m === 'register' ? 'new-password' : 'current-password'}" minlength="${m === 'register' ? 8 : 1}" required>${m === 'register' ? '<small>Sekurang-kurangnya 8 aksara.</small>' : ''}</div>` : ''}
+      ${m === 'register' ? '<div class="field"><label for="pw2">Taip semula kata laluan utama</label><input id="pw2" type="password" autocomplete="new-password" required></div>' : ''}
+      <button class="cta" type="submit" ${S.busy ? 'disabled' : ''}>${S.busy ? 'Sila tunggu…' : m === 'register' ? 'Daftar' : m === 'reset' ? 'Hantar pautan' : 'Log masuk'}</button>
+    </form>
+    ${m === 'login' ? '<button class="link" data-auth="reset">Lupa kata laluan?</button><button class="link" data-auth="register">Belum ada akaun? Daftar percuma</button>' : '<button class="link" data-auth="login">Kembali ke log masuk</button>'}
+    <p style="font-size:12px;color:#64748B;text-align:center;margin:8px 0 0"><a href="/privacy/">Dasar Privasi</a> · <a href="/">Laman utama</a></p>
+  </div>`;
+}
+
+async function submitAuth() {
+  const email = $('#em').value.trim();
+  const pw = $('#pw')?.value || '';
+  S.authErr = '';
+  if (S.authMode === 'register' && pw !== $('#pw2').value) { S.authErr = 'Kata laluan tidak sama.'; return render(); }
+  S.busy = true; render();
+  try {
+    if (S.authMode === 'reset') {
+      await sendPasswordResetEmail(auth, email);
+      S.authMode = 'login'; toast('Pautan dihantar. Semak emel anda (juga folder Spam).');
+    } else if (S.authMode === 'register') {
+      const cred = await createUserWithEmailAndPassword(auth, email, pw);
+      await syncMaster(cred.user, pw, true);
+    } else {
+      const cred = await signInWithEmailAndPassword(auth, email, pw);
+      await syncMaster(cred.user, pw, false);
+    }
+  } catch (e) { S.authErr = errMsg(e); }
+  S.busy = false; render();
+}
+
+// The master password is the account password. Phones get only a hash of it, so they can check
+// it offline. After a password reset by email, the next login refreshes that hash.
+async function syncMaster(user, pw, isNew) {
+  const fref = doc(db, 'families', user.uid);
+  const lref = doc(db, 'families', user.uid, 'meta', 'lock');
+  if (isNew) await setDoc(fref, { email: user.email, createdAt: serverTimestamp() }, { merge: true });
+  const lock = (await getDoc(lref)).data() || {};
+  if (!lock.masterSalt || (await pbkdf2(pw, lock.masterSalt)) !== lock.masterHash) {
+    const h = await hashNew(pw);
+    await setDoc(lref, { masterSalt: h.salt, masterHash: h.hash, masterAt: Date.now() }, { merge: true });
+  }
+}
+
+// ---------------------------------------------------------------- data
+function listen(uid) {
+  stopListeners();
+  unsubs.push(onSnapshot(doc(db, 'families', uid), (s) => { const first = S.family === null; S.family = s.data() || {}; first ? render() : liveRender(); }, (e) => toast(errMsg(e))));
+  unsubs.push(onSnapshot(collection(db, 'families', uid, 'devices'), (s) => {
+    S.devices = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.pairedAt?.toMillis?.() || 0) - (b.pairedAt?.toMillis?.() || 0));
+    liveRender();
+  }, (e) => toast(errMsg(e))));
+  unsubs.push(onSnapshot(query(collection(db, 'families', uid, 'events'), orderBy('at', 'desc'), limit(60)), (s) => {
+    S.events = s.docs.map((d) => ({ id: d.id, ...d.data() })); if (S.tab === 'act') liveRender();
+  }, () => {}));
+}
+const devRef = (id) => doc(db, 'families', S.user.uid, 'devices', id);
+async function sendCmd(id, key, value, msg) {
+  try { await updateDoc(devRef(id), { ['cmd.' + key]: { ...value, n: nonce(), at: Date.now() } }); toast(msg); }
+  catch (e) { toast(errMsg(e)); }
+}
+
+async function setFamilyPin(pin) {
+  const h = await hashNew(pin);
+  const uid = S.user.uid;
+  await runTransaction(db, async (tx) => {
+    const lref = doc(db, 'families', uid, 'meta', 'lock');
+    const cur = (await tx.get(lref)).data() || {};
+    tx.set(lref, { pinSalt: h.salt, pinHash: h.hash, pinVersion: (cur.pinVersion || 0) + 1, pinAt: Date.now() }, { merge: true });
+    tx.set(doc(db, 'families', uid), { pin, pinAt: serverTimestamp() }, { merge: true });
+  });
+}
+
+async function pairDevice(code, name) {
+  const pref = doc(db, 'pairings', code);
+  const p = await getDoc(pref);
+  if (!p.exists()) throw new Error('Kod tidak dijumpai. Semak semula kod pada telefon anak.');
+  const d = p.data();
+  if (d.fid) throw new Error('Kod ini sudah digunakan. Minta kod baru pada telefon anak.');
+  if ((d.expiresAt || 0) < Date.now()) throw new Error('Kod sudah tamat tempoh. Tekan "Kod baru" pada telefon anak.');
+  await setDoc(devRef(d.did), { name: name || d.model || 'Telefon anak', model: d.model || '', pairedAt: serverTimestamp(), cmd: {} });
+  await updateDoc(pref, { fid: S.user.uid, claimedAt: Date.now() });
+}
+
+// ---------------------------------------------------------------- views
+function needPinView() {
+  return `<div class="authwrap">
+    <div class="logo"><i>${shield}</i>PerisaiKids</div>
+    <h1 style="margin:8px 0 0;font-size:24px;font-weight:800">Tetapkan PIN keluarga</h1>
+    <div class="info">Satu PIN untuk <b>semua telefon anak</b>, untuk buka tetapan harian. Anda boleh tukar bila-bila masa di sini. Untuk buang PerisaiKids, kata laluan utama tetap diperlukan.</div>
+    <form id="pinform" style="display:flex;flex-direction:column;gap:14px;align-items:center">
+      <div class="field" style="align-items:center"><label for="np">PIN (4–6 nombor)</label><input id="np" class="pin" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" required></div>
+      <button class="cta" type="submit">Simpan PIN</button>
+    </form>
+  </div>`;
+}
+
+function home() {
+  const ds = S.devices;
+  const off = ds.filter((d) => devState(d).st.paused || devState(d).st.protected === false);
+  return `<div class="hdr"><div class="top"><span style="display:flex;align-items:center;gap:8px">${shield}PerisaiKids</span></div><h1>Telefon anak</h1>
+    <p>${ds.length ? `${ds.length} telefon · ${ds.filter((d) => devState(d).online && devState(d).protectedOk).length} dilindungi` : 'Belum ada telefon disambung'}</p></div>
+  <div class="body lift">
+    ${off.map((d) => `<div class="alert"><span class="grow"><b>${esc(d.name)}</b>: perlindungan ${devState(d).st.paused ? 'OFF' : 'tidak lengkap'}.</span><button data-kid="${d.id}">Lihat</button></div>`).join('')}
+    ${ds.length ? '' : `<div class="empty"><b style="font-size:17px">Sambung telefon anak pertama</b><p>Pasang PerisaiKids versi terbaru pada telefon anak, buka <b>Tetapan › Sambung ke dashboard</b>, kemudian masukkan kod 6 digit di sini.</p></div>`}
+    ${ds.map((d, i) => {
+      const { st, seen } = devState(d);
+      const lim = st.limitMin || 0, used = st.usedMin || 0, pct = lim ? Math.min(100, Math.round(used / lim * 100)) : 0, full = lim && used >= lim;
+      return `<button class="card" data-kid="${d.id}"><div class="kid"><div class="av" style="background:${AVC[i % AVC.length]}">${esc((d.name || '?')[0].toUpperCase())}</div>
+        <div class="nm"><b>${esc(d.name)}</b><span>${seenText(seen)}${st.battery != null ? ' · bateri ' + st.battery + '%' : ''}</span></div>${pill(d)}</div>
+        ${lim ? `<div class="meter"><div class="l"><span>Hiburan hari ini</span><span><b style="color:${full ? '#B91C1C' : '#1E1B4B'}">${fmt(used)}</b> / ${fmt(lim)}${full ? ' · habis' : ''}</span></div><div class="track"><div class="fill" style="width:${pct}%;background:${full ? '#DC2626' : '#4F46E5'}"></div></div></div>` : ''}
+      </button>`;
+    }).join('')}
+    <button class="add" data-modal="pair">+ Sambung telefon anak</button>
+  </div>`;
+}
+
+function kid() {
+  const d = S.devices.find((x) => x.id === S.kid);
+  if (!d) { S.tab = 'home'; return home(); }
+  const { st, seen } = devState(d);
+  const paused = !!st.paused;
+  const until = st.pausedUntil && st.pausedUntil < 4e12 ? new Date(st.pausedUntil).toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' }) : null;
+  return `<div class="bar"><button class="back" aria-label="Kembali" data-tab="home">${back}</button><div class="grow"><h1>${esc(d.name)}</h1><small>${seenText(seen)}${st.battery != null ? ' · bateri ' + st.battery + '%' : ''}${st.appVersion ? ' · v' + esc(st.appVersion) : ''}</small></div></div>
+  <div class="body">
+    ${!seen ? '<div class="info">Menunggu telefon ini bersambung. Pastikan telefon anak ada internet dan PerisaiKids dibuka sekali.</div>' : ''}
+    ${paused ? `<div class="hero" style="background:#B91C1C"><div><b>Perlindungan OFF</b><br><span>${until ? 'ON semula secara automatik pada ' + until : 'OFF sehingga dihidupkan semula'}</span></div><button style="color:#B91C1C" data-cmd="resume">ON sekarang</button></div>`
+      : `<div class="hero" style="background:${st.protected === false ? '#B45309' : '#15803D'}"><div><b>${st.protected === false ? 'Perlindungan tidak lengkap' : 'Perlindungan ON'}</b><br><span>${st.protected === false ? 'Ada kebenaran yang dimatikan pada telefon anak' : 'Semua peraturan sedang berjalan'}</span></div><button style="color:#15803D" data-modal="pause">Matikan sementara…</button></div>`}
+    <div class="g2"><button class="tile p" data-go="pin">Tukar PIN &amp; kunci semua telefon</button><button class="tile" data-cmd="relock">Kunci semula telefon ini</button></div>
+    <div class="card"><div class="lbl" style="margin:0">BERI MASA HIBURAN TAMBAHAN HARI INI</div><div class="chips">${[15, 30, 60].map((m) => `<button data-extra="${m}">+${m < 60 ? m + ' min' : '1 jam'}</button>`).join('')}</div>
+      ${st.limitMin ? `<span style="font-size:13px;color:#64748B">Digunakan ${fmt(st.usedMin || 0)} daripada ${fmt(st.limitMin)}${st.extraMin ? ' (termasuk tambahan ' + st.extraMin + ' min)' : ''}</span>` : ''}</div>
+    ${(st.topApps || []).length ? `<div class="lbl">PALING BANYAK DIGUNAKAN HARI INI</div><div class="card">${st.topApps.map((a) => `<div class="meter" style="font-size:14px"><div class="l"><b style="font-weight:600;color:#1E1B4B">${esc(a.label)}</b><span>${fmt(a.min)}</span></div><div class="track"><div class="fill" style="width:${Math.min(100, Math.round(a.min / Math.max(...st.topApps.map((x) => x.min), 1) * 100))}%"></div></div></div>`).join('')}</div>` : ''}
+    <div class="lbl">TELEFON INI</div>
+    <div class="list">
+      <button class="li" data-modal="rename"><span class="t"><b>Tukar nama</b><span>${esc(d.name)}</span></span></button>
+      <button class="li" data-modal="remove"><span class="t"><b style="color:#991B1B">Benarkan buang PerisaiKids</b><span>Perlu kata laluan utama · sah 10 minit</span></span></button>
+      <button class="li" data-modal="unpair"><span class="t"><b style="color:#991B1B">Putuskan dari dashboard</b><span>Telefon tidak lagi dikawal dari sini</span></span></button>
+    </div>
+    <p style="font-size:12px;color:#64748B;margin:0 4px;line-height:1.5">Had masa, aplikasi disekat dan jadual masih ditetapkan dalam app pada telefon anak. Tetapan ini akan boleh diubah dari dashboard dalam versi akan datang.</p>
+  </div>`;
+}
+
+function pinView() {
+  const n = S.devices.length;
+  return `<div class="bar"><button class="back" aria-label="Kembali" data-tab="${S.kid ? 'kid' : 'acc'}">${back}</button><h1>Tukar PIN keluarga</h1></div>
+  <div class="body"><p style="margin:0;font-size:14px;line-height:1.5;color:#475569">Satu PIN untuk <b>semua telefon anak</b>${n ? ` (${n} telefon)` : ''}. Anak dah tahu PIN? Set PIN baru di sini. Semua telefon akan <b>terus dikunci semula</b> bila menerima PIN baru.</p>
+  <form id="pinform" style="display:flex;flex-direction:column;gap:14px">
+    <div class="card" style="align-items:center"><label for="np" class="lbl" style="margin:0">PIN BARU (4–6 NOMBOR)</label><input id="np" class="pin" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" required>
+    <button type="button" class="sec" style="border:1px solid #E2E8F0;background:#fff;color:#4338CA;padding:0 18px" data-rand>Jana PIN rawak</button></div>
+    <button class="cta" type="submit">Simpan &amp; hantar ke semua telefon</button></form></div>`;
+}
+
+function act() {
+  const names = Object.fromEntries(S.devices.map((d) => [d.id, d.name]));
+  const ev = S.events.filter((e) => S.actKid === 'all' || e.did === S.actKid);
+  const color = { remove: '#DC2626', tamper: '#DC2626', off: '#DC2626', adult: '#DC2626', limit: '#D97706', pin: '#D97706', on: '#15803D' };
+  return `<div class="bar" style="flex-direction:column;align-items:stretch;padding:20px 16px 14px;gap:12px"><h1 style="font-size:26px">Aktiviti</h1>
+    <div class="kids"><button aria-pressed="${S.actKid === 'all'}" data-act="all">Semua</button>${S.devices.map((d) => `<button aria-pressed="${d.id === S.actKid}" data-act="${d.id}">${esc(d.name)}</button>`).join('')}</div></div>
+  <div class="body">
+    ${ev.length ? `<div class="list">${ev.map((e) => `<div class="li"><span class="dot" style="background:${color[e.type] || '#64748B'}"></span><span class="t"><b>${esc(e.text)}</b><span>${esc(names[e.did] || 'Telefon')}</span></span><span style="font-size:12px;color:#64748B;text-align:right">${e.at?.toDate ? e.at.toDate().toLocaleString('ms-MY', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}</span></div>`).join('')}</div>`
+      : '<div class="empty"><p>Belum ada aktiviti. Cubaan buang app, perlindungan dimatikan dan PIN dimasukkan akan dipaparkan di sini.</p></div>'}
+  </div>`;
+}
+
+function acc() {
+  const pin = S.family?.pin;
+  return `<div class="bar" style="padding:20px 16px"><div class="av" style="width:56px;height:56px;border-radius:28px;background:#E0E7FF;color:#4338CA;font-size:22px">${esc((S.user.email || '?')[0].toUpperCase())}</div><div style="margin-left:8px"><h1>Akaun saya</h1><small>${esc(S.user.email)}</small></div></div>
+  <div class="body">
+    <div class="card" style="flex-direction:row;align-items:center"><div class="grow"><div class="lbl" style="margin:0">PIN KELUARGA</div><div style="font-size:26px;font-weight:800;letter-spacing:6px">${pin ? (S.showPin ? esc(pin) : '••••') : '—'}</div></div>
+      <button class="sec" style="border:1px solid #E2E8F0;background:#fff;color:#4338CA;padding:0 14px" data-showpin>${S.showPin ? 'Sorok' : 'Tunjuk'}</button>
+      <button class="sec" style="border:1px solid #C7D2FE;background:#EEF2FF;color:#3730A3;padding:0 14px" data-go="pin">Tukar</button></div>
+    <div class="card" style="background:#EEF2FF"><b style="font-size:16px">Kata laluan utama</b><span style="font-size:13px;line-height:1.5;color:#3730A3">Kata laluan akaun ini. Diperlukan untuk <b>buang PerisaiKids</b> dari telefon anak. Jangan beri kepada anak.</span>
+      <button class="sec" style="border:0;background:#4338CA;color:#fff" data-modal="master">Tukar kata laluan utama</button>
+      <button class="sec" style="border:0;background:none;color:#4338CA;height:44px" data-resetpw>Lupa? Hantar pautan reset ke emel</button></div>
+    <p style="font-size:12px;line-height:1.5;color:#64748B;margin:0 4px">Selepas reset kata laluan melalui emel, log masuk sekali di sini supaya semua telefon menerima kata laluan utama yang baru.</p>
+    <div class="list"><a class="li" href="/privacy/"><span class="t"><b>Dasar Privasi</b></span></a><button class="li" data-logout><span class="t"><b style="color:#B91C1C">Log keluar</b></span></button></div>
+  </div>`;
+}
+
+function modalView() {
+  const m = S.modal; if (!m) return '';
+  const d = S.devices.find((x) => x.id === S.kid);
+  let inner = '';
+  if (m === 'pair') inner = `<h2>Sambung telefon anak</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Pada telefon anak: buka PerisaiKids › masukkan PIN › <b>Tetapan › Sambung ke dashboard</b>. Masukkan kod 6 digit yang dipaparkan.</p>
+    <form id="pairform" style="display:flex;flex-direction:column;gap:12px"><div class="field"><label for="pc">Kod 6 digit</label><input id="pc" class="pin" style="width:100%" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></div>
+    <div class="field"><label for="pn">Nama telefon</label><input id="pn" placeholder="Contoh: Telefon Abbas" maxlength="30"></div><button class="cta" type="submit">Sambung</button></form>`;
+  if (m === 'pause') inner = `<h2>Matikan perlindungan ${esc(d?.name)}</h2><p style="margin:0;color:#475569;font-size:14px">Perlindungan ON semula secara automatik selepas:</p>
+    <div class="opts"><button data-pause="30">30 minit</button><button data-pause="60">1 jam</button><button data-pause="120">2 jam</button><button data-pause="-1">Sehingga ON semula</button></div>`;
+  if (m === 'rename') inner = `<h2>Tukar nama</h2><form id="renameform" style="display:flex;flex-direction:column;gap:12px"><div class="field"><label for="rn">Nama telefon</label><input id="rn" value="${esc(d?.name)}" maxlength="30" required></div><button class="cta" type="submit">Simpan</button></form>`;
+  if (m === 'remove') inner = `<h2>Benarkan buang PerisaiKids</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Selepas ini, PerisaiKids boleh dibuang dari <b>${esc(d?.name)}</b> dalam masa 10 minit (Tetapan › Buang PerisaiKids). Telefon perlu ada internet.</p>
+    <form id="removeform" style="display:flex;flex-direction:column;gap:12px"><div class="field"><label for="mp">Kata laluan utama</label><input id="mp" type="password" autocomplete="current-password" required></div><button class="cta" style="background:#B91C1C" type="submit">Benarkan 10 minit</button></form>`;
+  if (m === 'unpair') inner = `<h2>Putuskan ${esc(d?.name)}?</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Telefon ini tidak lagi dikawal dari dashboard. Perlindungan pada telefon tetap berjalan dengan tetapan terakhir.</p><button class="cta" style="background:#B91C1C" data-unpair>Putuskan</button>`;
+  if (m === 'master') inner = `<h2>Tukar kata laluan utama</h2><form id="masterform" style="display:flex;flex-direction:column;gap:12px">
+    <div class="field"><label for="op">Kata laluan sekarang</label><input id="op" type="password" autocomplete="current-password" required></div>
+    <div class="field"><label for="nw">Kata laluan baru</label><input id="nw" type="password" autocomplete="new-password" minlength="8" required><small>Sekurang-kurangnya 8 aksara.</small></div>
+    <div class="field"><label for="nw2">Taip semula</label><input id="nw2" type="password" autocomplete="new-password" required></div><button class="cta" type="submit">Simpan</button></form>`;
+  return `<div class="modal" data-close><div class="sheet" role="dialog" aria-modal="true">${inner}<button class="link" data-close>Batal</button></div></div>`;
+}
+
+// Live data arrives while a form may be open: never wipe what the parent is typing.
+function liveRender() { if (S.modal || S.tab === 'pin' || (S.family && !S.family.pin)) return; render(); }
+
+function render() {
+  const nav = $('#nav');
+  if (S.user === null) { nav.hidden = true; $('#view').innerHTML = authView(); return; }
+  if (S.user === undefined || S.family === null) return;
+  if (!S.family.pin) { nav.hidden = true; $('#view').innerHTML = needPinView(); return; }
+  nav.hidden = false;
+  const v = S.tab === 'kid' ? kid() : S.tab === 'pin' ? pinView() : S.tab === 'act' ? act() : S.tab === 'acc' ? acc() : home();
+  const focus = document.activeElement?.id;
+  $('#view').innerHTML = v + modalView();
+  if (focus && document.getElementById(focus)) document.getElementById(focus).focus();
+  const cur = ['act', 'acc'].includes(S.tab) ? S.tab : 'home';
+  nav.querySelectorAll('button').forEach((b) => (b.dataset.tab === cur ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
+}
+
+// ---------------------------------------------------------------- events
+document.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const id = e.target.id;
+  try {
+    if (id === 'authform') return submitAuth();
+    if (id === 'pinform') {
+      const v = $('#np').value.trim();
+      if (!/^\d{4,6}$/.test(v)) return toast('PIN mesti 4 hingga 6 nombor');
+      await setFamilyPin(v); S.tab = S.kid ? 'kid' : 'home'; render(); toast('PIN keluarga disimpan dan dihantar ke semua telefon');
+    }
+    if (id === 'pairform') {
+      const code = $('#pc').value.trim();
+      if (!/^\d{6}$/.test(code)) return toast('Kod mesti 6 nombor');
+      await pairDevice(code, $('#pn').value.trim()); S.modal = null; render(); toast('Telefon disambung');
+    }
+    if (id === 'renameform') { await updateDoc(devRef(S.kid), { name: $('#rn').value.trim() }); S.modal = null; render(); }
+    if (id === 'removeform') {
+      await reauthenticateWithCredential(auth.currentUser, EmailAuthProvider.credential(S.user.email, $('#mp').value));
+      await syncMaster(auth.currentUser, $('#mp').value, false);
+      S.modal = null; render();
+      await sendCmd(S.kid, 'allowRemove', {}, 'Dibenarkan 10 minit. Buang PerisaiKids dari Tetapan dalam app pada telefon anak.');
+    }
+    if (id === 'masterform') {
+      const nw = $('#nw').value;
+      if (nw !== $('#nw2').value) return toast('Kata laluan baru tidak sama');
+      await reauthenticateWithCredential(auth.currentUser, EmailAuthProvider.credential(S.user.email, $('#op').value));
+      await updatePassword(auth.currentUser, nw);
+      await syncMaster(auth.currentUser, nw, false);
+      S.modal = null; render(); toast('Kata laluan utama ditukar untuk semua telefon');
+    }
+  } catch (err) { toast(err.code ? errMsg(err) : err.message); }
+});
+
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('button,[data-close]');
+  if (!b) return;
+  if (b.matches('.modal') && e.target !== b) return;
+  const d = b.dataset;
+  if ('close' in d) { S.modal = null; return render(); }
+  if (d.auth) { S.authMode = d.auth; S.authErr = ''; return render(); }
+  if (d.tab) { S.tab = d.tab; if (d.tab !== 'kid') S.kid = d.tab === 'home' ? null : S.kid; window.scrollTo(0, 0); return render(); }
+  if (d.kid) { S.kid = d.kid; S.tab = 'kid'; window.scrollTo(0, 0); return render(); }
+  if (d.go === 'pin') { S.tab = 'pin'; return render(); }
+  if (d.modal) { S.modal = d.modal; render(); setTimeout(() => document.querySelector('.sheet input')?.focus(), 50); return; }
+  if (d.act) { S.actKid = d.act; return render(); }
+  if ('showpin' in d) { S.showPin = !S.showPin; return render(); }
+  if ('rand' in d) { $('#np').value = String(Math.floor(1000 + Math.random() * 9000)); return; }
+  if (d.pause) { const m = +d.pause; S.modal = null; render(); return sendCmd(S.kid, 'pause', { min: m }, m < 0 ? 'Perlindungan OFF sehingga dihidupkan semula' : `Perlindungan OFF ${m} minit`); }
+  if (d.cmd === 'resume') return sendCmd(S.kid, 'pause', { min: 0 }, 'Perlindungan ON semula');
+  if (d.cmd === 'relock') return sendCmd(S.kid, 'relock', {}, 'Telefon dikunci semula');
+  if (d.extra) return sendCmd(S.kid, 'extra', { min: +d.extra, day: new Date().toISOString().slice(0, 10) }, `+${d.extra} min diberi`);
+  if ('unpair' in d) { try { await deleteDoc(devRef(S.kid)); S.modal = null; S.tab = 'home'; S.kid = null; render(); toast('Telefon diputuskan'); } catch (err) { toast(errMsg(err)); } return; }
+  if ('resetpw' in d) { try { await sendPasswordResetEmail(auth, S.user.email); toast('Pautan reset dihantar ke ' + S.user.email); } catch (err) { toast(errMsg(err)); } return; }
+  if ('logout' in d) { stopListeners(); await signOut(auth); }
+});
+
+onAuthStateChanged(auth, (u) => {
+  if (!u || u.isAnonymous) { stopListeners(); S.user = null; S.family = null; S.devices = []; S.tab = 'home'; render(); return; }
+  S.user = u; S.family = null; listen(u.uid); render();
+});
+// Refresh "dilihat x min lalu" labels.
+setInterval(() => { if (S.user && ['home', 'kid'].includes(S.tab)) liveRender(); }, 60000);
