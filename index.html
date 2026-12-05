@@ -165,6 +165,31 @@ footer{padding:40px 0 50px;color:var(--dim);font-size:14px}
 .ft{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:30px}
 footer a{color:var(--muted);text-decoration:none}footer a:hover{color:var(--ink)}
 
+
+/* join + download box */
+.join{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
+@media(max-width:860px){.join{grid-template-columns:1fr;gap:28px}}
+.jbox{background:#fff;border:1px solid var(--line);border-radius:28px;padding:clamp(22px,4vw,36px);box-shadow:0 30px 60px -40px rgba(21,20,27,.3)}
+.jbox label{display:block;font-weight:700;font-size:14px;margin-bottom:10px}
+.jrow{display:flex;gap:10px;flex-wrap:wrap}
+.jrow input{flex:1 1 220px;min-height:56px;border-radius:999px;border:1.5px solid var(--line);padding:0 22px;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);outline:none;transition:border-color .2s,background .2s}
+.jrow input:focus{border-color:var(--v);background:#fff}
+.jrow .btn{border:0;cursor:pointer;font-family:inherit}
+.jhint{font-size:13px;color:var(--dim);margin:12px 0 0}
+.jsteps{list-style:none;margin:24px 0 0;padding:0;display:grid;gap:12px}
+.jsteps li{display:flex;gap:14px;align-items:flex-start;padding:16px;border-radius:18px;border:1px solid var(--line);background:var(--bg);opacity:.45;transition:opacity .3s,border-color .3s,background .3s}
+.jsteps li.on{opacity:1;background:#fff;border-color:rgba(79,70,229,.35)}
+.jsteps li.done{opacity:1}
+.jsteps .k{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;background:var(--ink);color:#fff}
+.jsteps li.done .k{background:var(--g)}
+.jsteps strong{display:block;margin-bottom:2px}
+.jsteps p{margin:0 0 10px;color:var(--muted);font-size:14px}
+.jsteps .btn{min-height:46px;padding:0 20px;font-size:14px}
+.jsteps li:not(.on) .btn{pointer-events:none}
+.jmsg{margin:16px 0 0;font-size:14px;font-weight:600;min-height:1.4em}
+.jmsg.ok{color:var(--g)}.jmsg.err{color:#B4361A}
+.link{background:none;border:0;padding:0;font:inherit;font-size:13px;color:var(--v);text-decoration:underline;cursor:pointer;margin-left:6px}
+
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
   h1 .ln span{transform:none}.rv{opacity:1;transform:none}
@@ -189,7 +214,7 @@ footer a{color:var(--muted);text-decoration:none}footer a:hover{color:var(--ink)
       <p class="lead">Sekat laman lucah, hadkan masa main game dan YouTube, dan tetapkan waktu tidur pada telefon anak, semua dalam satu app yang mudah.</p>
       <div>
         <div class="btns">
-          <a class="btn p mag" id="dl" href="https://play.google.com/apps/testing/com.perisaikids.app" target="_blank" rel="noopener">Sertai ujian di Google Play <small>Android</small></a>
+          <a class="btn p mag" id="dl" href="#sertai">Muat turun percuma <small>Android</small></a>
           <a class="btn s mag" href="/dashboard/">Dashboard ibu bapa →</a>
         </div>
         <p class="small">Android 8 ke atas · Atau <a href="/download/PerisaiKids.apk" download>muat turun APK terus (v1.0.25)</a> · iPhone akan datang · Tiada iklan, tiada penjejakan</p>
@@ -202,6 +227,31 @@ footer a{color:var(--muted);text-decoration:none}footer a:hover{color:var(--ink)
     <span>Sekat laman lucah</span><span>Had masa hiburan</span><span>Sekat aplikasi</span><span>Jadual tidur &amp; sekolah</span><span>PIN ibu bapa</span><span>Dashboard dari jauh</span>
     <span>Sekat laman lucah</span><span>Had masa hiburan</span><span>Sekat aplikasi</span><span>Jadual tidur &amp; sekolah</span><span>PIN ibu bapa</span><span>Dashboard dari jauh</span>
   </div></div>
+
+
+  <section id="sertai"><div class="wrap join">
+    <div>
+      <p class="eyebrow rv">Muat turun</p>
+      <h2 class="rv">Jadi penguji. <span class="grad">Pasang percuma.</span></h2>
+      <p class="sub rv" style="margin-bottom:0">PerisaiKids kini dalam ujian di Google Play. Masukkan emel Google yang digunakan pada telefon anak. Kami semak sama ada anda sudah penguji, kemudian terus ke muat turun.</p>
+    </div>
+    <div class="jbox rv">
+      <form id="jform" novalidate>
+        <label for="jemail">Emel akaun Google (Gmail) telefon anak</label>
+        <div class="jrow">
+          <input id="jemail" type="email" inputmode="email" autocomplete="email" placeholder="contoh@gmail.com" required>
+          <button class="btn p" type="submit" id="jbtn">Semak</button>
+        </div>
+        <p class="jhint">Emel hanya digunakan untuk semakan ini dan tidak dikongsi.</p>
+      </form>
+      <p class="jmsg" id="jmsg" role="status" aria-live="polite"></p>
+      <ol class="jsteps">
+        <li id="js1" class="on"><span class="k">1</span><div><strong>Sertai kumpulan penguji</strong><p>Log masuk dengan emel yang sama, kemudian tekan <b>"Join group"</b>.</p><a class="btn s" href="https://groups.google.com/g/perisaikids-testers" target="_blank" rel="noopener">Sertai sebagai penguji ↗</a><button class="link" type="button" id="jre">Dah sertai? Semak semula</button></div></li>
+        <li id="js2"><span class="k">2</span><div><strong>Muat turun di Google Play</strong><p>Tekan <b>"Become a tester"</b>, kemudian <b>"Download it on Google Play"</b>.</p><a class="btn p" href="https://play.google.com/apps/testing/com.perisaikids.app" target="_blank" rel="noopener">Muat turun di Google Play ↗</a></div></li>
+      </ol>
+      <p class="jhint">Tidak berjaya? <a href="/download/PerisaiKids.apk" download style="color:var(--muted)">Muat turun APK terus</a></p>
+    </div>
+  </div></section>
 
   <section id="ciri"><div class="wrap">
     <p class="eyebrow rv">Ciri</p>
@@ -248,8 +298,8 @@ footer a{color:var(--muted);text-decoration:none}footer a:hover{color:var(--ink)
     <h2 class="rv">Cara pasang pada <span class="grad">telefon anak</span></h2>
     <p class="sub rv">Lebih kurang 5 minit, sekali sahaja.</p>
     <ol class="steps">
-      <li class="rv"><span>Di telefon anak, buka <a href="https://play.google.com/apps/testing/com.perisaikids.app" target="_blank" rel="noopener"><b>pautan ujian Google Play</b></a> dalam browser (Chrome), log masuk akaun Google, kemudian tekan <b>"Become a tester"</b>.</span></li>
-      <li class="rv"><span>Tekan <b>"Download it on Google Play"</b> dan pasang PerisaiKids dari Play Store.</span></li>
+      <li class="rv"><span>Di telefon anak, buka laman ini dan masukkan emel Google di bahagian <a href="#sertai"><b>Muat turun</b></a>. Sertai kumpulan penguji jika diminta.</span></li>
+      <li class="rv"><span>Tekan <b>"Become a tester"</b>, kemudian <b>"Download it on Google Play"</b> dan pasang PerisaiKids.</span></li>
       <li class="rv"><span>Buka PerisaiKids dan tetapkan PIN ibu bapa.</span></li>
       <li class="rv"><span>Ikut senarai semakan dalam app sehingga semua hijau: Kebolehcapaian, Akses Penggunaan, Pentadbir Peranti dan penapis web (VPN).</span></li>
       <li class="rv"><span>Dalam Tetapan, tekan <b>Kunci penapis web</b> dan hidupkan "Always-on VPN".</span></li>
@@ -265,7 +315,7 @@ footer a{color:var(--muted);text-decoration:none}footer a:hover{color:var(--ink)
       <p class="sub">Percuma, tanpa langganan. Pasang dalam 5 minit.</p>
       <p class="small" style="margin-top:10px">Atau <a href="/download/PerisaiKids.apk" download>muat turun APK terus</a></p>
       <div class="btns">
-        <a class="btn p mag" href="https://play.google.com/apps/testing/com.perisaikids.app" target="_blank" rel="noopener">Sertai ujian di Google Play</a>
+        <a class="btn p mag" href="#sertai">Muat turun percuma</a>
         <a class="btn s mag" href="/demo/">Lihat demo dashboard</a>
       </div>
     </div>
@@ -319,6 +369,44 @@ footer a{color:var(--muted);text-decoration:none}footer a:hover{color:var(--ink)
     });
     b.addEventListener('pointerleave', function(){ b.style.transform = ''; });
   });
+})();
+</script>
+
+
+<script>
+// Semak emel penguji (Google Apps Script)
+(function(){
+  var API = 'https://script.google.com/macros/s/AKfycby2LQ1jebamRrW-RvaRngbWFOkYQxNxNQi8Wch0Y8xxzYZOOvJDM3uTs70Pw6CuMvZW/exec';
+  var f = document.getElementById('jform'), inp = document.getElementById('jemail'), btn = document.getElementById('jbtn'),
+      msg = document.getElementById('jmsg'), s1 = document.getElementById('js1'), s2 = document.getElementById('js2');
+  function say(t, c){ msg.textContent = t; msg.className = 'jmsg' + (c ? ' ' + c : ''); }
+  function state(member){
+    s1.className = member ? 'done' : 'on';
+    s2.className = member ? 'on' : '';
+    s1.querySelector('.k').textContent = member ? '✓' : '1';
+  }
+  function check(){
+    var e = inp.value.trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) { say('Sila masukkan emel yang betul.', 'err'); inp.focus(); return; }
+    try { localStorage.setItem('pk_email', e); } catch(_) {}
+    btn.disabled = true; btn.textContent = 'Menyemak…'; say('');
+    fetch(API + '?email=' + encodeURIComponent(e))
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if (!d.ok && /Invalid email/i.test(d.error || '')) { s1.className = 'on'; s2.className = ''; say('Emel ini bukan akaun Google. Guna emel Gmail yang log masuk di Play Store telefon anak.', 'err'); return; }
+        if (!d.ok) throw new Error(d.error || 'x');
+        state(d.member);
+        say(d.member ? '✓ Anda sudah penguji. Teruskan ke langkah 2.' : 'Emel ini belum penguji. Sertai kumpulan di langkah 1 (beberapa saat sahaja).', d.member ? 'ok' : '');
+      })
+      .catch(function(){
+        s1.className = 'on'; s2.className = 'on';
+        say('Tidak dapat menyemak sekarang. Ikut langkah 1 dan 2 di bawah.', 'err');
+      })
+      .then(function(){ btn.disabled = false; btn.textContent = 'Semak'; });
+  }
+  f.addEventListener('submit', function(ev){ ev.preventDefault(); check(); });
+  document.getElementById('jre').addEventListener('click', check);
+  try { var saved = localStorage.getItem('pk_email'); if (saved) inp.value = saved; } catch(_) {}
 })();
 </script>
 
