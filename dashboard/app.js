@@ -412,10 +412,13 @@ function modalView() {
   const m = S.modal; if (!m) return '';
   const d = S.devices.find((x) => x.id === S.kid);
   let inner = '';
-  if (m === 'pair') inner = `<h2>Sambung telefon anak</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Pada telefon anak: buka PerisaiKids › masukkan PIN › <b>Tetapan › Sambung ke dashboard</b>. Selepas disambung, tetapan app hanya dibuka dengan kata laluan utama. Masukkan kod 6 digit yang dipaparkan.</p>
+  if (m === 'pair') inner = `<h2>Sambung telefon anak</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Pada telefon anak: buka PerisaiKids › masukkan PIN › <b>Tetapan › Sambung ke dashboard</b>. Masukkan kod 6 digit yang dipaparkan.</p><div class="info" style="font-size:13px">Selepas disambung, PIN lama pada telefon digantikan dengan <b>PIN keluarga (${esc(S.family?.pin || '')})</b>, dan tetapan app hanya dibuka dengan <b>kata laluan utama</b>.</div>
     <form id="pairform" style="display:flex;flex-direction:column;gap:12px"><div class="field"><label for="pc">Kod 6 digit</label><input id="pc" class="pin" style="width:100%" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></div>
     <div class="field"><label for="pn">Nama telefon</label><input id="pn" placeholder="Contoh: Telefon Abbas" maxlength="30"></div><button class="cta" type="submit">Sambung</button></form>`;
   const opts = (attr) => `<div class="opts"><button ${attr}="30">30 minit</button><button ${attr}="60">1 jam</button><button ${attr}="120">2 jam</button><button ${attr}="-1">Sehingga ON semula</button></div>`;
+  if (m === 'paired') inner = `<h2>Telefon disambung ✓</h2>
+    <div class="info" style="font-size:15px">Mulai sekarang, telefon ini guna:<br>• <b>PIN keluarga: ${esc(S.family?.pin || '')}</b> (PIN lama pada telefon tidak lagi berfungsi)<br>• <b>Kata laluan utama</b> = kata laluan akaun dashboard ini, untuk buka tetapan PerisaiKids dan buang app</div>
+    <p style="margin:0;color:#475569;font-size:13px;line-height:1.5">PIN keluarga sentiasa boleh dilihat dan ditukar di Akaun.</p><button class="cta" data-close>Faham</button>`;
   if (m === 'pause') inner = `<h2>Buka sekatan aplikasi · ${esc(d?.name)}</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Semua app yang disekat boleh dibuka. Penapis laman lucah kekal ON. Sekatan ON semula secara automatik selepas:</p>${opts('data-pause')}`;
   const lockTxt = 'Semua app ditutup kecuali panggilan, SMS dan app "Sentiasa dibenarkan". PIN tidak boleh membukanya; hanya anda di dashboard. Kunci dibuka secara automatik selepas:';
   if (m === 'lock') inner = `<h2>Kunci ${esc(d?.name)}</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">${lockTxt}</p>${opts('data-lock')}`;
@@ -476,7 +479,7 @@ document.addEventListener('submit', async (e) => {
     if (id === 'pairform') {
       const code = $('#pc').value.trim();
       if (!/^\d{6}$/.test(code)) return toast('Kod mesti 6 nombor');
-      await pairDevice(code, $('#pn').value.trim()); S.modal = null; render(); toast('Telefon disambung');
+      await pairDevice(code, $('#pn').value.trim()); S.modal = 'paired'; render();
     }
     if (id === 'webform') {
       const min = +(e.submitter?.dataset.webmin || 15);
