@@ -60,6 +60,9 @@ h1 .ln:nth-child(3) span{animation-delay:.24s}
 @keyframes up{to{transform:none}}
 .grad{background:linear-gradient(100deg,var(--v) 0%,#7C6CF0 38%,var(--c) 80%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .out{-webkit-text-stroke:1.5px rgba(21,20,27,.45);color:transparent}
+.hero-ill{display:block;width:100%;max-width:360px;height:auto;margin:34px auto 56px}
+@media(min-width:1000px){.hero-ill{position:absolute;right:0;top:52%;transform:translateY(-50%);width:min(40vw,500px);max-width:none;margin:0}.hero>.hero-ill{max-width:none}}
+.final-ill{display:block;width:180px;height:auto;margin:0 auto 18px}
 .hero-b{display:flex;flex-direction:column;gap:30px;margin-top:36px}
 .lead{font-size:clamp(17px,1.6vw,20px);color:var(--muted);margin:0;max-width:40ch}
 .btns{display:flex;gap:12px;flex-wrap:wrap}
@@ -220,6 +223,7 @@ footer a{color:var(--muted);text-decoration:none}footer a:hover{color:var(--ink)
         <p class="small">Android 8 ke atas · Atau <a href="/download/PerisaiKids.apk" download>muat turun APK terus (v1.0.26)</a> · iPhone akan datang · Tiada iklan, tiada penjejakan</p>
       </div>
     </div>
+    <img class="hero-ill" src="/img/keluarga.svg" alt="Ibu bapa dan anak di bawah perisai" width="240" height="190">
     <div class="scroll">SKROL</div>
   </div>
 
@@ -310,6 +314,7 @@ footer a{color:var(--muted);text-decoration:none}footer a:hover{color:var(--ink)
 
   <section style="padding-top:0"><div class="wrap">
     <div class="final rv">
+      <img class="final-ill" src="/img/anak-rehat.svg" alt="Anak membaca buku waktu malam" width="220" height="180">
       <p class="eyebrow" style="justify-content:center">Mula sekarang <span class="spark">✺</span></p>
       <h2>Perisai untuk <span class="grad">setiap telefon</span> anak.</h2>
       <p class="sub">Percuma, tanpa langganan. Pasang dalam 5 minit.</p>
