@@ -144,7 +144,8 @@ async function syncMaster(user, pw, isNew) {
 // ---------------------------------------------------------------- data
 function listen(uid) {
   stopListeners();
-  unsubs.push(onSnapshot(doc(db, 'families', uid), (s) => { const first = S.family === null; S.family = s.data() || {}; first ? render() : liveRender(); }, (e) => toast(errMsg(e))));
+  unsubs.push(onSnapshot(doc(db, 'families', uid), (s) => { const first = S.family === null; S.loadErr = ''; S.family = s.data() || {}; first ? render() : liveRender(); },
+    (e) => { S.loadErr = errMsg(e); render(); }));
   unsubs.push(onSnapshot(collection(db, 'families', uid, 'devices'), (s) => {
     S.devices = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.pairedAt?.toMillis?.() || 0) - (b.pairedAt?.toMillis?.() || 0));
     liveRender();
@@ -340,6 +341,13 @@ function render() {
   const nav = $('#nav');
   if (S.reset) { nav.hidden = true; $('#view').innerHTML = resetView(); return; }
   if (S.user === null) { nav.hidden = true; $('#view').innerHTML = authView(); return; }
+  if (S.loadErr && S.family === null) {
+    nav.hidden = true;
+    $('#view').innerHTML = `<div class="authwrap"><div class="logo"><i>${shield}</i>PerisaiKids</div><div class="err">${esc(S.loadErr)}</div>
+      <p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Data akaun tidak dapat dibaca. Jika anda pemilik sistem: pastikan peraturan Firestore (Rules) sudah diterbitkan.</p>
+      <button class="cta" onclick="location.reload()">Cuba lagi</button><button class="link" data-logout>Log keluar</button></div>`;
+    return;
+  }
   if (S.user === undefined || S.family === null) return;
   if (!S.family.pin) { nav.hidden = true; $('#view').innerHTML = needPinView(); return; }
   nav.hidden = false;
