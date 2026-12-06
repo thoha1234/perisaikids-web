@@ -66,6 +66,10 @@ h1 .ln:nth-child(3) span{animation-delay:.24s}
 .hero-b{display:flex;flex-direction:column;gap:30px;margin-top:36px}
 .lead{font-size:clamp(17px,1.6vw,20px);color:var(--muted);margin:0;max-width:40ch}
 .btns{display:flex;gap:12px;flex-wrap:wrap}
+.have{margin-top:16px;border-top:1px dashed rgba(15,23,42,.15);padding-top:18px;display:flex;flex-direction:column;gap:8px}
+.have strong{font-size:17px}.have p{margin:0;color:var(--muted);font-size:15px;line-height:1.55}
+.have .btn{min-height:50px;font-size:15px;justify-content:center;margin-top:4px}
+.have-l{text-align:center;font-size:14px;font-weight:700;color:#4F46E5;padding:6px}
 .flow{list-style:none;margin:18px 0 0;padding:0;display:flex;gap:8px;flex-wrap:wrap}
 .flow li{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid rgba(15,23,42,.08);border-radius:999px;padding:6px 14px 6px 6px;font-size:14px;color:#475569}
 .flow li b{flex:none;width:24px;height:24px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#EEF2FF;color:#4F46E5;font-size:13px}
@@ -214,7 +218,7 @@ footer a{color:var(--muted);text-decoration:none}footer a:hover{color:var(--ink)
 
 <header id="hd"><div class="wrap hd">
   <a class="brand" href="/"><i><img src="/img/logo-mark.svg" alt="" width="40" height="40"></i><span>Perisai<em>Kids</em></span></a>
-  <nav><a class="hide" href="#ciri">Ciri</a><a class="hide" href="#pasang">Cara pasang</a><a class="hide" href="/privacy/">Privasi</a><a class="hide" href="/dashboard/">Log masuk</a><a class="cta reg" href="/dashboard/?daftar=1">Daftar</a></nav>
+  <nav><a class="hide" href="#ciri">Ciri</a><a class="hide" href="#pasang">Cara pasang</a><a class="hide" href="/privacy/">Privasi</a><a class="hide" href="/dashboard/">Log masuk</a><a href="/pasang/">Pasang</a><a class="cta reg" href="/dashboard/?daftar=1">Daftar</a></nav>
 </div></header>
 
 <main>
@@ -226,14 +230,14 @@ footer a{color:var(--muted);text-decoration:none}footer a:hover{color:var(--ink)
       <div>
         <div class="btns">
           <a class="btn p reg mag" id="dl" href="/dashboard/?daftar=1">Daftar akaun percuma →</a>
-          <a class="btn s mag" href="/dashboard/">Sudah ada akaun? Log masuk</a>
+          <a class="btn s mag" href="/pasang/">Sudah daftar? Pasang app →</a>
         </div>
         <ol class="flow" aria-label="Cara bermula">
           <li><b>1</b><span><strong>Daftar akaun</strong> ibu bapa</span></li>
           <li><b>2</b><span><strong>Muat turun</strong> dari Google Play</span></li>
           <li><b>3</b><span><strong>Log masuk</strong> di telefon anak</span></li>
         </ol>
-        <p class="small">Android 8 ke atas · iPhone akan datang · Tiada iklan, tiada penjejakan</p>
+        <p class="small"><b>Sudah daftar?</b> Buka <a href="/pasang/" style="color:#4F46E5;font-weight:700">perisaikids.ktlabs.my/pasang</a> di telefon anak untuk muat turun dari Google Play, atau <a href="/dashboard/" style="color:#4F46E5;font-weight:700">log masuk dashboard</a>.<br>Android 8 ke atas · iPhone akan datang · Tiada iklan, tiada penjejakan</p>
       </div>
     </div>
     <img class="hero-ill" src="/img/keluarga.svg" alt="Ibu bapa dan anak di bawah perisai" width="240" height="190">
@@ -258,7 +262,13 @@ footer a{color:var(--muted);text-decoration:none}footer a:hover{color:var(--ink)
         <li><span class="k">2</span><div><strong>Muat turun dari Google Play</strong><p>Selepas daftar, ikut panduan langkah demi langkah di telefon anak (<a href="/pasang/" style="color:inherit;font-weight:700">perisaikids.ktlabs.my/pasang</a>).</p></div></li>
         <li><span class="k">3</span><div><strong>Log masuk dalam app</strong><p>Buka PerisaiKids di telefon anak dan log masuk dengan akaun yang sama.</p></div></li>
       </ol>
-      <p class="jhint">Sudah ada akaun? <a href="/dashboard/" style="color:var(--muted);font-weight:700">Log masuk</a> · Perlukan bantuan? <a href="https://wa.me/60149645969" style="color:var(--muted)">WhatsApp 014-964 5969</a></p>
+      <div class="have">
+        <strong>Sudah ada akaun?</strong>
+        <p>Nak pasang di telefon anak yang lain? Buka halaman ini <b>di telefon anak</b> dan ikut panduan untuk muat turun dari Google Play.</p>
+        <a class="btn p reg" href="/pasang/">Pasang di telefon anak →</a>
+        <a class="have-l" href="/dashboard/">Atau log masuk dashboard</a>
+      </div>
+      <p class="jhint">Perlukan bantuan? <a href="https://wa.me/60149645969" style="color:var(--muted)">WhatsApp 014-964 5969</a></p>
     </div>
   </div></section>
 
