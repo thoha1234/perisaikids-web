@@ -113,8 +113,10 @@ document.addEventListener('submit', async (e) => {
     catch (err) { toast('Gagal: ' + (err.code || err.message) + '. Pastikan peraturan Firestore terbaru diterbitkan.'); }
     return;
   }
+  // Read the fields BEFORE re-rendering: render() rebuilds the form and empties them.
+  const email = $('#em').value.trim().toLowerCase(), pw = $('#pw').value;
   S.busy = true; S.err = ''; render();
-  try { await signInWithEmailAndPassword(auth, $('#em').value.trim().toLowerCase(), $('#pw').value); }
+  try { await signInWithEmailAndPassword(auth, email, pw); }
   catch (e) {
     const c = e?.code || '';
     S.err = c.includes('invalid-credential') || c.includes('wrong-password') || c.includes('user-not-found') ? 'Emel atau kata laluan salah. (' + c + ')'
