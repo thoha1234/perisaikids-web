@@ -522,5 +522,42 @@ try{if(localStorage.getItem('pk_in')==='1'){var em=localStorage.getItem('pk_emai
 document.querySelectorAll('.js-dash-t').forEach(function(s){s.textContent=s.closest('nav,.mbar')?'Dashboard saya':'Masuk dashboard saya'});
 document.querySelectorAll('.js-dash').forEach(function(a){if(em)a.title=em});document.querySelectorAll('nav .js-reg,.mbar .js-reg').forEach(function(r){r.style.display='none'});}}catch(e){}
 </script>
+<div id="pkm" class="pkm" role="dialog" aria-modal="true" aria-labelledby="pkm-t" hidden>
+  <div class="pkm-bg" data-pkm-close></div>
+  <div class="pkm-card">
+    <div class="pkm-ic" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg></div>
+    <h3 id="pkm-t">Daftar akaun ibu bapa terlebih dahulu</h3>
+    <p>Sebelum memasang PerisaiKids di telefon anak, pastikan anda telah <b>mendaftar akaun ibu bapa</b>. Akaun ini diperlukan untuk menyambungkan telefon anak ke dashboard, supaya anda dapat memantau dan mengurus perlindungan dari mana-mana sahaja.</p>
+    <a class="btn p reg pkm-b" href="/pasang/">Sudah daftar, teruskan →</a>
+    <a class="btn s pkm-b" href="/dashboard/?daftar=1">Belum ada akaun? Daftar sekarang</a>
+    <button class="pkm-x" type="button" data-pkm-close>Batal</button>
+  </div>
+</div>
+<style>
+.pkm{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:18px}
+.pkm[hidden]{display:none}
+.pkm-bg{position:absolute;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(3px)}
+.pkm-card{position:relative;background:#fff;border-radius:22px;max-width:440px;width:100%;padding:26px 22px 16px;box-shadow:0 30px 70px -20px rgba(15,23,42,.5);display:flex;flex-direction:column;gap:12px;animation:pkmIn .22s ease-out}
+@keyframes pkmIn{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+.pkm-ic{width:52px;height:52px;border-radius:16px;background:#EEF2FF;color:#4F46E5;display:flex;align-items:center;justify-content:center}
+.pkm-card h3{margin:2px 0 0;font-size:21px;line-height:1.3;color:#0F172A}
+.pkm-card p{margin:0 0 6px;font-size:15px;line-height:1.6;color:#475569}
+.pkm-b{justify-content:center;min-height:50px;font-size:15px;text-align:center}
+.pkm-x{background:none;border:0;color:#64748B;font-weight:600;font-size:14px;padding:10px;cursor:pointer;font-family:inherit}
+</style>
+<script>
+(function(){
+  var m = document.getElementById('pkm'); if (!m) return;
+  var last = null;
+  function open(e){ e.preventDefault(); last = document.activeElement; m.hidden = false; document.body.style.overflow = 'hidden'; m.querySelector('.pkm-b').focus(); }
+  function close(){ m.hidden = true; document.body.style.overflow = ''; if (last) last.focus(); }
+  document.addEventListener('click', function(e){
+    var a = e.target.closest('a[href="/pasang/"]');
+    if (a && !a.closest('#pkm')) return open(e);
+    if (e.target.closest('[data-pkm-close]')) close();
+  });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !m.hidden) close(); });
+})();
+</script>
 </body>
 </html>
