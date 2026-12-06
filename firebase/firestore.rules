@@ -58,6 +58,12 @@ service cloud.firestore {
       }
     }
 
+    // Public settings shown to customers (price, benefits). Only the admin edits them.
+    match /config/{doc} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     match /pairings/{code} {
       allow get: if signedIn();
       allow list: if false;

@@ -1,7 +1,7 @@
 // PerisaiKids – admin: approve customer accounts (7-day trial by default).
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, collection, onSnapshot, doc, updateDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, collection, onSnapshot, doc, updateDoc, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const ADMIN = 'uruspay.sistem@gmail.com';
 const app = initializeApp({
@@ -13,7 +13,9 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const DAY = 86400000;
 function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 2600); }
-const S = { user: undefined, fams: [], tab: 'pending', q: '', err: '', busy: false, unsub: null };
+const S = { user: undefined, fams: [], tab: 'pending', q: '', err: '', busy: false, unsub: null, cfg: null, unsubCfg: null };
+const PRICE_DEF = { price: 50, oldPrice: 0, tagline: 'Sekali bayar · akses seumur hidup',
+  benefits: ['Telefon anak tanpa had', 'Penapis web keluarga (Wi-Fi & data)', 'Kunci & buka telefon dari jauh', 'Had masa hiburan & jadual', 'PIN keluarga + kata laluan utama', 'Kemas kini percuma seumur hidup', 'Sokongan terus melalui WhatsApp'] };
 
 function state(f) {
   const st = f.status || 'approved';
@@ -35,6 +37,27 @@ function loginView() {
       <p class="sub" style="text-align:center;line-height:1.6">Sudah log masuk sebagai admin di <a href="/dashboard/">dashboard</a> pada browser ini? Halaman ini akan terus terbuka.<br>Lupa kata laluan? Reset di <a href="/dashboard/">dashboard</a> › Lupa kata laluan.</p></div>`;
 }
 
+function tabs() {
+  const all = S.fams.map((f) => ({ ...f, st: state(f) }));
+  const n = (k) => all.filter((f) => k === 'pending' ? (f.st === 'trial' || f.st === 'expired') : f.st === k).length;
+  const t = (k, label) => `<button aria-pressed="${S.tab === k}" data-tab="${k}">${label}${k === 'price' ? '' : k === 'all' ? ` (${all.length})` : ` (${n(k)})`}</button>`;
+  return `<div class="tabs">${t('pending', 'Menunggu')}${t('approved', 'Diluluskan')}${t('rejected', 'Ditolak')}${t('all', 'Semua')}${t('price', '💰 Harga')}</div>`;
+}
+function priceView(tabsHtml) {
+  const P = { ...PRICE_DEF, ...(S.cfg || {}) };
+  return `<div class="v2h"><a class="iconbtn" href="/dashboard/" aria-label="Ke dashboard"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E1B4B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg></a>
+    <div class="grow"><span>Admin</span><h1>Harga & kelebihan</h1></div><button class="link" data-logout>Log keluar</button></div>
+  <div class="body" style="padding-top:4px">${tabsHtml}
+    <form id="pf" class="card" style="gap:14px">
+      <div class="field"><label for="pp">Harga (RM)</label><input id="pp" type="number" min="0" step="1" value="${esc(P.price)}" required></div>
+      <div class="field"><label for="po">Harga asal (RM) – pilihan, dipaparkan berpalang</label><input id="po" type="number" min="0" step="1" value="${P.oldPrice ? esc(P.oldPrice) : ''}" placeholder="Kosongkan jika tiada"></div>
+      <div class="field"><label for="pt">Ayat ringkas</label><input id="pt" maxlength="60" value="${esc(P.tagline)}"></div>
+      <div class="field"><label for="pb">Kelebihan (satu baris = satu kelebihan)</label><textarea id="pb" rows="8" style="border:1.5px solid #CBD5E1;border-radius:12px;padding:12px 14px;font:500 15px Inter,sans-serif;line-height:1.5">${esc((P.benefits || []).join('\n'))}</textarea></div>
+      <button class="cta">Simpan · terus dipaparkan kepada pelanggan</button>
+    </form>
+    <p class="sub" style="margin:0 4px">Pelanggan nampak harga ini dalam dashboard (kad Premium) dan dalam mesej WhatsApp kepada admin.</p>
+  </div>`;
+}
 function listView() {
   const all = S.fams.map((f) => ({ ...f, st: state(f) }));
   const n = (k) => all.filter((f) => k === 'pending' ? (f.st === 'trial' || f.st === 'expired') : f.st === k).length;
@@ -42,12 +65,13 @@ function listView() {
   const rows = all.filter((f) => S.tab === 'all' || (S.tab === 'pending' ? (f.st === 'trial' || f.st === 'expired') : f.st === S.tab))
     .filter((f) => !q || (f.email || '').toLowerCase().includes(q))
     .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+  if (S.tab === 'price') return priceView(tabs());
   const tab = (k, label) => `<button aria-pressed="${S.tab === k}" data-tab="${k}">${label}${k !== 'all' ? ` (${n(k)})` : ` (${all.length})`}</button>`;
   return `<div class="v2h"><a class="iconbtn" href="/dashboard/" aria-label="Ke dashboard" title="Ke dashboard"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E1B4B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg></a>
     <div class="grow"><span>Admin</span><h1>Kelulusan pelanggan</h1></div><button class="link" data-logout>Log keluar</button></div>
   <div class="stats"><div><b style="color:#3730A3">${n('pending')}</b><span>Menunggu</span></div><div><b style="color:#15803D">${n('approved')}</b><span>Diluluskan</span></div><div><b style="color:#991B1B">${n('rejected')}</b><span>Ditolak</span></div></div>
   <div class="body" style="padding-top:4px">
-    <div class="tabs">${tab('pending', 'Menunggu')}${tab('approved', 'Diluluskan')}${tab('rejected', 'Ditolak')}${tab('all', 'Semua')}</div>
+    ${tabs()}
     <input class="search" id="q" placeholder="Cari emel…" value="${esc(S.q)}">
     ${rows.length ? rows.map((f) => {
       const [c, bg, label] = CHIP[f.st];
@@ -78,6 +102,17 @@ function render() {
 
 document.addEventListener('submit', async (e) => {
   e.preventDefault();
+  if (e.target.id === 'pf') {
+    const v = {
+      price: Math.max(0, Math.round(+$('#pp').value || 0)), oldPrice: Math.max(0, Math.round(+$('#po').value || 0)),
+      tagline: $('#pt').value.trim() || PRICE_DEF.tagline,
+      benefits: $('#pb').value.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 12),
+      updatedAt: Date.now(),
+    };
+    try { await setDoc(doc(db, 'config', 'public'), v); toast('Harga disimpan ✓'); }
+    catch (err) { toast('Gagal: ' + (err.code || err.message) + '. Pastikan peraturan Firestore terbaru diterbitkan.'); }
+    return;
+  }
   S.busy = true; S.err = ''; render();
   try { await signInWithEmailAndPassword(auth, $('#em').value.trim().toLowerCase(), $('#pw').value); }
   catch (e) {
@@ -107,9 +142,10 @@ document.addEventListener('click', async (e) => {
 });
 
 onAuthStateChanged(auth, (u) => {
-  S.unsub?.(); S.unsub = null; S.user = u || null; S.fams = [];
+  S.unsub?.(); S.unsub = null; S.unsubCfg?.(); S.unsubCfg = null; S.user = u || null; S.fams = [];
   if (u && (u.email || '').toLowerCase() === ADMIN) {
-    S.unsub = onSnapshot(collection(db, 'families'), (s) => { S.fams = s.docs.map((x) => ({ id: x.id, ...x.data() })); render(); },
+    S.unsubCfg = onSnapshot(doc(db, 'config', 'public'), (x) => { S.cfg = x.data() || null; if (S.tab === 'price' && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'TEXTAREA') render(); }, () => {});
+    S.unsub = onSnapshot(collection(db, 'families'), (s) => { S.fams = s.docs.map((x) => ({ id: x.id, ...x.data() })); if (S.tab !== 'price') render(); },
       (err) => { $('#view').innerHTML = `<div class="authwrap"><div class="err">Tiada kebenaran membaca senarai (${esc(err.code)}). Pastikan peraturan Firestore terbaru sudah diterbitkan.</div><button class="cta" data-logout>Log keluar</button></div>`; });
   }
   render();

@@ -150,8 +150,22 @@ const shield = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="tru
 const DAY = 86400000;
 const ADMIN_WA = '60149645969'; // Mr Khairi
 const ADMIN_MAIL = 'uruspay.sistem@gmail.com';
+// Price and benefits: edited by the admin (config/public), with sensible defaults.
+const PRICE_DEF = { price: 50, oldPrice: 0, tagline: 'Sekali bayar · akses seumur hidup',
+  benefits: ['Telefon anak tanpa had', 'Penapis web keluarga (Wi-Fi & data)', 'Kunci & buka telefon dari jauh', 'Had masa hiburan & jadual', 'PIN keluarga + kata laluan utama', 'Kemas kini percuma seumur hidup', 'Sokongan terus melalui WhatsApp'] };
+const price = () => ({ ...PRICE_DEF, ...(S.price || {}) });
+async function loadPrice() { try { const x = await getDoc(doc(db, 'config', 'public')); if (x.exists()) { S.price = x.data(); lastHtml = ''; render(); } } catch {} }
+function premiumCard(compact) {
+  const P = price();
+  return `<div class="prem">
+    <div class="prem-top"><span class="prem-tag">PREMIUM</span><span class="prem-tl">${esc(P.tagline)}</span></div>
+    <div class="prem-price">${P.oldPrice ? `<s>RM${esc(P.oldPrice)}</s>` : ''}<b>RM${esc(P.price)}</b><span>sekali bayar</span></div>
+    ${compact ? '' : `<ul>${(P.benefits || []).map((b) => `<li>${ico('check', '#FBBF24', 18)}<span>${esc(b)}</span></li>`).join('')}</ul>`}
+    ${waBtn(`Dapatkan akses penuh · RM${esc(P.price)}`)}
+  </div>`;
+}
 function waLink() {
-  const msg = `Assalamualaikum Mr Khairi, saya ingin memohon kelulusan akaun PerisaiKids.\n\nEmel akaun: ${S.user?.email || ''}\n\nTerima kasih.`;
+  const msg = `Assalamualaikum Mr Khairi, saya ingin mendapatkan akses penuh PerisaiKids (RM${price().price} seumur hidup) dan memohon kelulusan akaun.\n\nEmel akaun: ${S.user?.email || ''}\n\nTerima kasih.`;
   return `https://wa.me/${ADMIN_WA}?text=${encodeURIComponent(msg)}`;
 }
 const waBtn = (label) => `<a class="wa" href="${waLink()}" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .6l-.4.6-.3.4c.1.2.5.9 1.2 1.5.9.8 1.6 1 1.8 1.1.2.1.4.1.5-.1l.7-.9c.2-.2.4-.2.6-.1l1.9.9c.2.1.4.2.4.3.1.2.1.7-.1 1.3z"/></svg>${label}</a>`;
@@ -175,7 +189,7 @@ function acct() {
 }
 function trialBanner() {
   const a = acct();
-  return a.status === 'trial' ? `<div class="trial"><b>Percubaan percuma · ${a.left} hari lagi</b><span>Semua fungsi boleh digunakan sepanjang percubaan. Untuk akses penuh, mohon kelulusan admin:</span>${waBtn('WhatsApp admin untuk kelulusan')}</div>` : '';
+  return a.status === 'trial' ? `<div class="trial"><b>Percubaan percuma · ${a.left} hari lagi</b><span>Semua fungsi boleh digunakan sepanjang percubaan.</span></div><div style="padding:6px 16px 4px">${premiumCard(true)}</div>` : '';
 }
 function blockedView() {
   const a = acct();
@@ -183,7 +197,7 @@ function blockedView() {
     <h1 style="margin:8px 0 0;font-size:24px;font-weight:800">${a.status === 'rejected' ? 'Akaun tidak diluluskan' : 'Tempoh percubaan tamat'}</h1>
     <div class="info">${a.status === 'rejected' ? 'Akaun ini tidak diluluskan oleh admin.' : 'Percubaan percuma 7 hari telah tamat dan akaun anda masih menunggu kelulusan admin.'}
     Telefon anak <b>tetap dilindungi</b> dengan tetapan terakhir, tetapi tetapan tidak boleh diubah dari dashboard buat masa ini.</div>
-    ${waBtn('WhatsApp admin (Mr Khairi) untuk pengaktifan')}
+    ${premiumCard(false)}
     <button class="cta" onclick="location.reload()">Semak semula</button><button class="link" data-logout>Log keluar</button></div>`;
 }
 const IC = {
@@ -553,6 +567,7 @@ function acc() {
   const pin = S.family?.pin;
   return `<div class="bar" style="padding:20px 16px"><div class="av" style="width:56px;height:56px;border-radius:28px;background:#E0E7FF;color:#4338CA;font-size:22px">${esc((S.user.email || '?')[0].toUpperCase())}</div><div style="margin-left:8px"><h1>Akaun saya</h1><small>${esc(S.user.email)}</small></div></div>
   <div class="body">
+    ${acct().status === 'trial' ? premiumCard(false) : acct().status === 'approved' ? '<div class="card" style="flex-direction:row;align-items:center;gap:12px"><span class="prem-tag" style="background:#15803D;color:#fff">AKTIF</span><b>Akses penuh seumur hidup</b></div>' : ''}
     <div class="card" style="flex-direction:row;align-items:center"><div class="grow"><div class="lbl" style="margin:0">PIN KELUARGA</div><div style="font-size:26px;font-weight:800;letter-spacing:6px">${pin ? (S.showPin ? esc(pin) : '••••') : '—'}</div></div>
       <button class="sec" style="border:1px solid #E2E8F0;background:#fff;color:#4338CA;padding:0 14px" data-showpin>${S.showPin ? 'Sorok' : 'Tunjuk'}</button>
       <button class="sec" style="border:1px solid #C7D2FE;background:#EEF2FF;color:#3730A3;padding:0 14px" data-go="pin">Tukar</button></div>
@@ -756,7 +771,7 @@ document.addEventListener('click', async (e) => {
 
 onAuthStateChanged(auth, (u) => {
   if (!u || u.isAnonymous) { stopListeners(); S.user = null; S.family = null; S.devices = []; S.tab = 'home'; render(); return; }
-  S.user = u; S.family = null; listen(u.uid); render();
+  S.user = u; S.family = null; listen(u.uid); loadPrice(); render();
 });
 // Refresh "dilihat x min lalu" labels.
 setInterval(() => { if (S.user && ['home', 'kid'].includes(S.tab)) liveRender(); }, 60000);
