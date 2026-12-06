@@ -148,6 +148,23 @@ const shield = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="tru
 
 // ---------------------------------------------------------------- account state (admin approval / trial)
 const DAY = 86400000;
+const ADMIN_WA = '60149645969'; // Mr Khairi
+const ADMIN_MAIL = 'uruspay.sistem@gmail.com';
+function waLink() {
+  const msg = `Assalamualaikum Mr Khairi, saya ingin memohon kelulusan akaun PerisaiKids.\n\nEmel akaun: ${S.user?.email || ''}\n\nTerima kasih.`;
+  return `https://wa.me/${ADMIN_WA}?text=${encodeURIComponent(msg)}`;
+}
+const waBtn = (label) => `<a class="wa" href="${waLink()}" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .6l-.4.6-.3.4c.1.2.5.9 1.2 1.5.9.8 1.6 1 1.8 1.1.2.1.4.1.5-.1l.7-.9c.2-.2.4-.2.6-.1l1.9.9c.2.1.4.2.4.3.1.2.1.7-.1 1.3z"/></svg>${label}</a>`;
+// New sign-up: e-mail the admin (FormSubmit, no server of our own). Best effort, never blocks sign-up.
+function notifyAdmin(email) {
+  try {
+    fetch(`https://formsubmit.co/ajax/${ADMIN_MAIL}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ _subject: 'PerisaiKids: pendaftaran baru menunggu kelulusan', _template: 'table', _captcha: 'false',
+        Emel: email, Masa: new Date().toLocaleString('ms-MY'), Luluskan: 'https://perisaikids.ktlabs.my/admin/' }),
+    }).catch(() => {});
+  } catch {}
+}
 function acct() {
   const f = S.family || {};
   const status = f.status || 'approved';
@@ -158,7 +175,7 @@ function acct() {
 }
 function trialBanner() {
   const a = acct();
-  return a.status === 'trial' ? `<div class="trial"><b>Percubaan percuma · ${a.left} hari lagi</b><span>Akaun anda sedang disemak oleh admin. Semua fungsi boleh digunakan sepanjang tempoh percubaan.</span></div>` : '';
+  return a.status === 'trial' ? `<div class="trial"><b>Percubaan percuma · ${a.left} hari lagi</b><span>Semua fungsi boleh digunakan sepanjang percubaan. Untuk akses penuh, mohon kelulusan admin:</span>${waBtn('WhatsApp admin untuk kelulusan')}</div>` : '';
 }
 function blockedView() {
   const a = acct();
@@ -166,7 +183,7 @@ function blockedView() {
     <h1 style="margin:8px 0 0;font-size:24px;font-weight:800">${a.status === 'rejected' ? 'Akaun tidak diluluskan' : 'Tempoh percubaan tamat'}</h1>
     <div class="info">${a.status === 'rejected' ? 'Akaun ini tidak diluluskan oleh admin.' : 'Percubaan percuma 7 hari telah tamat dan akaun anda masih menunggu kelulusan admin.'}
     Telefon anak <b>tetap dilindungi</b> dengan tetapan terakhir, tetapi tetapan tidak boleh diubah dari dashboard buat masa ini.</div>
-    <p style="margin:0;color:#475569;font-size:14px;line-height:1.6">Hubungi kami untuk pengaktifan: <a href="mailto:thohaz@gmail.com">thohaz@gmail.com</a></p>
+    ${waBtn('WhatsApp admin (Mr Khairi) untuk pengaktifan')}
     <button class="cta" onclick="location.reload()">Semak semula</button><button class="link" data-logout>Log keluar</button></div>`;
 }
 const IC = {
@@ -240,6 +257,7 @@ async function submitAuth() {
     } else if (S.authMode === 'register') {
       const cred = await createUserWithEmailAndPassword(auth, email, pw);
       await syncMaster(cred.user, pw, true);
+      notifyAdmin(cred.user.email);
     } else {
       const cred = await signInWithEmailAndPassword(auth, email, pw);
       await syncMaster(cred.user, pw, false);
