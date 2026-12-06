@@ -31,7 +31,8 @@ function loginView() {
     <form id="lf" style="display:flex;flex-direction:column;gap:14px">
       <div class="field"><label for="em">Emel admin</label><input id="em" type="email" value="${ADMIN}" autocomplete="email" required></div>
       <div class="field"><label for="pw">Kata laluan</label><input id="pw" type="password" autocomplete="current-password" required></div>
-      <button class="cta" ${S.busy ? 'disabled' : ''}>${S.busy ? 'Sila tunggu…' : 'Log masuk'}</button></form></div>`;
+      <button class="cta" ${S.busy ? 'disabled' : ''}>${S.busy ? 'Sila tunggu…' : 'Log masuk'}</button></form>
+      <p class="sub" style="text-align:center;line-height:1.6">Sudah log masuk sebagai admin di <a href="/dashboard/">dashboard</a> pada browser ini? Halaman ini akan terus terbuka.<br>Lupa kata laluan? Reset di <a href="/dashboard/">dashboard</a> › Lupa kata laluan.</p></div>`;
 }
 
 function listView() {
@@ -77,8 +78,14 @@ function render() {
 document.addEventListener('submit', async (e) => {
   e.preventDefault();
   S.busy = true; S.err = ''; render();
-  try { await signInWithEmailAndPassword(auth, $('#em').value.trim(), $('#pw').value); }
-  catch { S.err = 'Emel atau kata laluan salah.'; }
+  try { await signInWithEmailAndPassword(auth, $('#em').value.trim().toLowerCase(), $('#pw').value); }
+  catch (e) {
+    const c = e?.code || '';
+    S.err = c.includes('invalid-credential') || c.includes('wrong-password') || c.includes('user-not-found') ? 'Emel atau kata laluan salah. (' + c + ')'
+      : c.includes('too-many-requests') ? 'Terlalu banyak cubaan. Tunggu beberapa minit atau reset kata laluan.'
+      : c.includes('network') ? 'Tiada sambungan internet.'
+      : 'Ralat log masuk: ' + (c || e?.message || e);
+  }
   S.busy = false; render();
 });
 document.addEventListener('input', (e) => { if (e.target.id === 'q') { S.q = e.target.value; render(); } });
