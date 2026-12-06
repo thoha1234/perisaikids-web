@@ -817,3 +817,38 @@ onAuthStateChanged(auth, (u) => {
 });
 // Refresh "dilihat x min lalu" labels.
 setInterval(() => { if (S.user && ['home', 'kid'].includes(S.tab)) liveRender(); }, 60000);
+
+// ---------------------------------------------------------------- show / hide password
+// Every password box gets an eye button so parents can check what they typed.
+const EYE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.9 17.9A10.4 10.4 0 0 1 12 19c-6.5 0-10-7-10-7a18.4 18.4 0 0 1 5.1-5.9M9.9 5.2A9.6 9.6 0 0 1 12 5c6.5 0 10 7 10 7a18.6 18.6 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2M2 2l20 20"/></svg>';
+const pwShown = new Set();
+function pwSet(inp, btn, show) {
+  inp.type = show ? 'text' : 'password';
+  btn.innerHTML = show ? EYE_OFF : EYE;
+  btn.setAttribute('aria-label', show ? 'Sorok kata laluan' : 'Tunjuk kata laluan');
+  btn.title = show ? 'Sorok' : 'Tunjuk';
+  if (inp.id) { if (show) pwShown.add(inp.id); else pwShown.delete(inp.id); }
+}
+function addPwToggles(root) {
+  root.querySelectorAll('input[type="password"]:not([data-pw])').forEach((inp) => {
+    inp.setAttribute('data-pw', '1');
+    const wrap = document.createElement('span');
+    wrap.style.cssText = 'position:relative;display:block;width:100%';
+    inp.parentNode.insertBefore(wrap, inp);
+    wrap.appendChild(inp);
+    inp.style.paddingRight = '48px';
+    inp.style.width = '100%';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pwt';
+    btn.style.cssText = 'position:absolute;right:6px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;border-radius:10px;background:transparent;color:#64748B;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0';
+    btn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); pwSet(inp, btn, inp.type === 'password'); inp.focus(); });
+    wrap.appendChild(btn);
+    pwSet(inp, btn, !!(inp.id && pwShown.has(inp.id)));
+  });
+}
+{
+  const v = document.getElementById('view');
+  if (v) { addPwToggles(v); new MutationObserver(() => addPwToggles(v)).observe(v, { childList: true, subtree: true }); }
+}
