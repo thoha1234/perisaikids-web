@@ -28,6 +28,7 @@ const RESET_SETTINGS = { url: location.origin + '/dashboard/' };
 
 // ---------------------------------------------------------------- helpers
 const $ = (s) => document.querySelector(s);
+const lastEmail = () => { try { return localStorage.getItem('pk_email') || ''; } catch (e) { return ''; } };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (m) => (m >= 60 ? Math.floor(m / 60) + 'j' + (m % 60 ? ' ' + String(m % 60).padStart(2, '0') + 'm' : '') : (m || 0) + 'm');
 const nonce = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -276,7 +277,7 @@ function authView() {
     ${m === 'reset' ? '<div class="info">Kami akan hantar pautan untuk set kata laluan baru ke emel anda. Semak juga folder <b>Spam</b>. Pautan membawa anda terus ke dashboard.</div>' : ''}
     ${S.authErr ? `<div class="err">${esc(S.authErr)}</div>` : ''}
     <form id="authform" style="display:flex;flex-direction:column;gap:14px">
-      <div class="field"><label for="em">Emel</label><input id="em" type="email" autocomplete="email" required></div>
+      <div class="field"><label for="em">Emel</label><input id="em" type="email" autocomplete="email" inputmode="email" value="${m === 'login' ? esc(lastEmail()) : ''}" required></div>
       ${m !== 'reset' ? `<div class="field"><label for="pw">${m === 'register' ? 'Kata laluan utama' : 'Kata laluan'}</label><input id="pw" type="password" autocomplete="${m === 'register' ? 'new-password' : 'current-password'}" minlength="${m === 'register' ? 8 : 1}" required>${m === 'register' ? '<small>Sekurang-kurangnya 8 aksara.</small>' : ''}</div>` : ''}
       ${m === 'register' ? '<div class="field"><label for="pw2">Taip semula kata laluan utama</label><input id="pw2" type="password" autocomplete="new-password" required></div>' : ''}
       <button class="cta" type="submit" ${S.busy ? 'disabled' : ''}>${S.busy ? 'Sila tunggu…' : m === 'register' ? 'Daftar' : m === 'reset' ? 'Hantar pautan' : 'Log masuk'}</button>
@@ -792,7 +793,7 @@ document.addEventListener('click', async (e) => {
   if (d.extra) return sendCmd(S.kid, 'extra', { min: +d.extra, day: new Date().toISOString().slice(0, 10) }, `+${d.extra} min diberi`);
   if ('unpair' in d) { try { await deleteDoc(devRef(S.kid)); S.modal = null; S.tab = 'home'; S.kid = null; render(); toast('Telefon diputuskan'); } catch (err) { toast(errMsg(err)); } return; }
   if ('resetpw' in d) { try { await sendPasswordResetEmail(auth, S.user.email, RESET_SETTINGS); toast('Pautan reset dihantar ke ' + S.user.email); } catch (err) { toast(errMsg(err)); } return; }
-  if ('logout' in d) { stopListeners(); await signOut(auth); }
+  if ('logout' in d) { try { localStorage.removeItem('pk_in'); } catch (e) {} stopListeners(); await signOut(auth); }
 });
 
 {
@@ -803,6 +804,7 @@ document.addEventListener('click', async (e) => {
 onAuthStateChanged(auth, (u) => {
   if (!u || u.isAnonymous) { stopListeners(); S.user = null; S.family = null; S.devices = []; S.tab = 'home'; render(); return; }
   S.user = u; S.family = null; listen(u.uid); loadPrice(); render();
+  try { localStorage.setItem('pk_email', u.email || ''); localStorage.setItem('pk_in', '1'); } catch (e) {}
 });
 // Refresh "dilihat x min lalu" labels.
 setInterval(() => { if (S.user && ['home', 'kid'].includes(S.tab)) liveRender(); }, 60000);

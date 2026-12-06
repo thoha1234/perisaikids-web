@@ -80,6 +80,16 @@ h1 .ln:nth-child(3) span{animation-delay:.24s}
 .btn.p:hover{background:var(--v);box-shadow:0 16px 36px -10px rgba(79,70,229,.6),inset 0 1px 0 rgba(255,255,255,.2)}
 .btn.reg{background:linear-gradient(100deg,#4F46E5 0%,#7C6CF0 55%,#0EA5A4 100%);color:#fff;font-size:16px;box-shadow:0 14px 34px -10px rgba(79,70,229,.65),0 0 0 4px rgba(79,70,229,.14)}
 .btn.reg:hover{background:linear-gradient(100deg,#4338CA 0%,#6D5DF0 55%,#0D9488 100%);box-shadow:0 18px 40px -10px rgba(79,70,229,.75),0 0 0 6px rgba(79,70,229,.18)}
+nav a.login{display:inline-flex;align-items:center;gap:7px;color:#3730A3;font-weight:700;background:#EEF2FF;border:1px solid #C7D2FE;margin-left:6px}
+nav a.login:hover{background:#E0E7FF;color:#312E81}
+.btn.s.login-btn{border:2px solid #4338CA;color:#3730A3}
+nav a.login,nav a.cta{white-space:nowrap}
+@media(max-width:420px){nav a.cta.reg{display:none}}
+.mbar{display:none}
+@media(max-width:720px){.mbar{display:flex;gap:10px;position:fixed;left:12px;right:12px;bottom:12px;z-index:60;padding:8px;border-radius:999px;background:rgba(255,255,255,.92);backdrop-filter:blur(14px);box-shadow:0 14px 40px -12px rgba(30,27,75,.45);border:1px solid #E0E7FF}
+.mbar a{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:999px;font-weight:800;font-size:15px;text-decoration:none}
+.mbar .mb-l{background:#EEF2FF;color:#3730A3}.mbar .mb-r{background:linear-gradient(100deg,#4F46E5,#7C6CF0);color:#fff}
+body{padding-bottom:84px}}
 nav a.cta.reg{background:linear-gradient(100deg,#4F46E5,#7C6CF0);color:#fff}
 .btn.s{background:#fff;color:var(--ink);border:1px solid var(--line);backdrop-filter:blur(10px)}
 .btn.s:hover{border-color:rgba(21,20,27,.3)}
@@ -218,7 +228,7 @@ footer a{color:var(--muted);text-decoration:none}footer a:hover{color:var(--ink)
 
 <header id="hd"><div class="wrap hd">
   <a class="brand" href="/"><i><img src="/img/logo-mark.svg" alt="" width="40" height="40"></i><span>Perisai<em>Kids</em></span></a>
-  <nav><a class="hide" href="#ciri">Ciri</a><a class="hide" href="#pasang">Cara pasang</a><a class="hide" href="/privacy/">Privasi</a><a class="hide" href="/dashboard/">Log masuk</a><a href="/pasang/">Pasang</a><a class="cta reg" href="/dashboard/?daftar=1">Daftar</a></nav>
+  <nav><a class="hide" href="#ciri">Ciri</a><a class="hide" href="#pasang">Cara pasang</a><a class="hide" href="/privacy/">Privasi</a><a class="hide" href="/pasang/">Pasang</a><a class="login js-dash" href="/dashboard/"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg><span class="js-dash-t">Log masuk</span></a><a class="cta reg js-reg" href="/dashboard/?daftar=1">Daftar</a></nav>
 </div></header>
 
 <main>
@@ -230,7 +240,7 @@ footer a{color:var(--muted);text-decoration:none}footer a:hover{color:var(--ink)
       <div>
         <div class="btns">
           <a class="btn p reg mag" id="dl" href="/dashboard/?daftar=1">Daftar akaun percuma →</a>
-          <a class="btn s mag" href="/pasang/">Sudah daftar? Pasang app →</a>
+          <a class="btn s mag login-btn js-dash" href="/dashboard/"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg><span class="js-dash-t">Log masuk dashboard</span></a>
         </div>
         <ol class="flow" aria-label="Cara bermula">
           <li><b>1</b><span><strong>Daftar akaun</strong> ibu bapa</span></li>
@@ -341,6 +351,7 @@ footer a{color:var(--muted);text-decoration:none}footer a:hover{color:var(--ink)
   </div></section>
 </main>
 
+<div class="mbar" role="navigation" aria-label="Akses pantas"><a class="mb-l js-dash" href="/dashboard/"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg><span class="js-dash-t">Log masuk</span></a><a class="mb-r js-reg" href="/dashboard/?daftar=1">Daftar percuma</a></div>
 <footer><div class="wrap ft"><span>© 2026 PerisaiKids · KT Labs</span><span><a href="/privacy/">Dasar Privasi</a> · <a href="/dashboard/">Dashboard</a></span></div></footer>
 
 <script>
@@ -501,6 +512,11 @@ try {
 } catch (e) {
   canvas.style.display = 'none'; // no WebGL: page still works
 }
+</script>
+<script>
+try{if(localStorage.getItem('pk_in')==='1'){var em=localStorage.getItem('pk_email')||'';
+document.querySelectorAll('.js-dash-t').forEach(function(s){s.textContent=s.closest('nav,.mbar')?'Dashboard saya':'Masuk dashboard saya'});
+document.querySelectorAll('.js-dash').forEach(function(a){if(em)a.title=em});document.querySelectorAll('nav .js-reg,.mbar .js-reg').forEach(function(r){r.style.display='none'});}}catch(e){}
 </script>
 </body>
 </html>
