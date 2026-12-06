@@ -505,6 +505,7 @@ function acc() {
       • <b>Telefon terkunci?</b> Buka telefon itu di Utama dan tekan <b>Buka kunci sekarang</b>. Kunci juga tamat sendiri bila cukup masa.<br>
       • Pastikan anda sentiasa boleh buka emel <b>${esc(S.user.email)}</b>. Benarkan browser <b>simpan kata laluan</b> ini.<br>
       • Jangan pasang PerisaiKids pada telefon anda sendiri.</div></div>
+    ${(S.user.email || '').toLowerCase() === 'uruspay.sistem@gmail.com' ? `<a class="cta" href="/admin/" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Buka panel admin (kelulusan pelanggan)</a>` : ''}
     <div class="list"><a class="li" href="/privacy/"><span class="t"><b>Dasar Privasi</b></span></a><button class="li" data-logout><span class="t"><b style="color:#B91C1C">Log keluar</b></span></button></div>
   </div>`;
 }
