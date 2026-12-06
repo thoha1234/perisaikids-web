@@ -43,7 +43,8 @@ function listView() {
     .filter((f) => !q || (f.email || '').toLowerCase().includes(q))
     .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
   const tab = (k, label) => `<button aria-pressed="${S.tab === k}" data-tab="${k}">${label}${k !== 'all' ? ` (${n(k)})` : ` (${all.length})`}</button>`;
-  return `<div class="v2h"><div class="grow"><span>Admin</span><h1>Kelulusan pelanggan</h1></div><button class="link" data-logout>Log keluar</button></div>
+  return `<div class="v2h"><a class="iconbtn" href="/dashboard/" aria-label="Ke dashboard" title="Ke dashboard"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E1B4B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg></a>
+    <div class="grow"><span>Admin</span><h1>Kelulusan pelanggan</h1></div><button class="link" data-logout>Log keluar</button></div>
   <div class="stats"><div><b style="color:#3730A3">${n('pending')}</b><span>Menunggu</span></div><div><b style="color:#15803D">${n('approved')}</b><span>Diluluskan</span></div><div><b style="color:#991B1B">${n('rejected')}</b><span>Ditolak</span></div></div>
   <div class="body" style="padding-top:4px">
     <div class="tabs">${tab('pending', 'Menunggu')}${tab('approved', 'Diluluskan')}${tab('rejected', 'Ditolak')}${tab('all', 'Semua')}</div>
