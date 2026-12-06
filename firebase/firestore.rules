@@ -59,6 +59,17 @@ service cloud.firestore {
     }
 
     // Public settings shown to customers (price, benefits). Only the admin edits them.
+    // App icons shared by all families: written once by a paired phone, read by signed-in users.
+    match /icons/{pkg} {
+      allow get: if signedIn();
+      allow list, update: if false;
+      allow create: if signedIn() && pkg.size() < 200
+        && request.resource.data.keys().hasOnly(['d','f','at'])
+        && request.resource.data.d is string && request.resource.data.d.size() < 16000
+        && request.resource.data.f is string
+        && exists(/databases/$(database)/documents/families/$(request.resource.data.f)/devices/$(request.auth.uid));
+      allow delete: if isAdmin();
+    }
     match /config/{doc} {
       allow read: if true;
       allow write: if isAdmin();

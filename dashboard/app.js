@@ -528,7 +528,7 @@ function kid() {
     ${week.length ? `<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:16px">Masa skrin 7 hari</b><span class="sub">Purata ${fmt(Math.round(week.reduce((a, w) => a + (w.min || 0), 0) / week.length))}</span></div>
       <div class="chart">${week.map((w, k) => `<div><i style="height:${Math.max(4, Math.round((w.min || 0) / wmax * 110))}px;background:${k === week.length - 1 ? '#4F46E5' : (lim && w.min > lim ? '#FCA5A5' : '#C7D2FE')}"></i><span${k === week.length - 1 ? ' style="font-weight:700;color:#1E1B4B"' : ''}>${days[new Date(w.d + 'T12:00').getDay()]}</span></div>`).join('')}</div>
       ${lim ? '<span class="sub">Merah = melebihi had harian</span>' : ''}</div>` : ''}
-    ${(st.topApps || []).length ? `<div class="card"><b style="font-size:16px">App paling banyak digunakan hari ini</b>${st.topApps.map((a, k) => `<div class="tapp"><i style="background:${TC[k % 5]}22;color:${TC[k % 5]}">${esc((a.label || '?')[0].toUpperCase())}</i>
+    ${(st.topApps || []).length ? `<div class="card"><b style="font-size:16px">App paling banyak digunakan hari ini</b>${st.topApps.map((a, k) => `<div class="tapp"><i style="background:${TC[k % 5]}22;color:${TC[k % 5]}"${a.p ? ` data-icp="${esc(a.p)}"` : ''}>${esc((a.label || '?')[0].toUpperCase())}</i>
       <div class="grow"><div class="l"><b>${esc(a.label)}</b><span>${fmt(a.min)}</span></div><div class="track" style="height:6px"><div class="fill" style="height:6px;width:${Math.round(a.min / tmax * 100)}%;background:${TC[k % 5]}"></div></div></div></div>`).join('')}</div>` : ''}
     ${(() => { const c = st.cfg || {}; return `<button class="card rulescard" data-rules="${d.id}"><div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:16px">Peraturan app</b>${ico('chev', '#94A3B8', 18)}</div>
       <div class="rsum"><span style="background:#EDE9FE;color:#7C3AED">Hiburan ${(c.ent || []).length} · ${c.entOn === false ? 'tiada had' : fmt(c.lim ?? 60) + '/hari'}</span><span style="background:#FEE2E2;color:#DC2626">Disekat ${(c.blk || []).length}</span><span style="background:#DCFCE7;color:#15803D">Dibenarkan ${(c.alw || []).length}</span></div>
@@ -576,7 +576,7 @@ function rulesView() {
     ${inTab.length ? `<div style="display:flex;justify-content:space-between;align-items:center"><span class="sub" id="rcount">${list.length} app</span><button class="link" style="min-height:36px;font-size:13px" data-rselall>${allSel ? 'Nyahpilih semua' : 'Pilih semua'}</button></div>` : ''}
     <div class="list">${inTab.map((a) => { const k = R.cat[a.p] || ''; const on = R.sel.has(a.p); const hit = !q || (a.l || '').toLowerCase().includes(q);
       return `<button class="li rapp${on ? ' sel' : ''}" data-rsel="${esc(a.p)}" data-name="${esc((a.l || '').toLowerCase())}"${hit ? '' : ' style="display:none"'}><span class="cbx">${on ? ico('check', '#fff', 16) : ''}</span>
-        <span class="ai">${esc((a.l || '?')[0].toUpperCase())}</span><span class="t"><b>${esc(a.l)}</b>${a.e ? '<span>App penting</span>' : ''}</span>
+        <span class="ai" data-icp="${esc(a.p)}">${esc((a.l || '?')[0].toUpperCase())}</span><span class="t"><b>${esc(a.l)}</b>${a.e ? '<span>App penting</span>' : ''}</span>
         ${k ? `<span class="badge" style="color:${CAT[k][1]};background:${CAT[k][2]}">${CAT[k][0]}</span>` : ''}</button>`; }).join('')}
       <div class="li" id="rnone"${list.length ? ' style="display:none"' : ''}><span class="t"><span>Tiada app.</span></span></div></div>
   </div>
@@ -711,6 +711,36 @@ function render() {
   if (focus && document.getElementById(focus)) document.getElementById(focus).focus();
   const cur = ['act', 'acc'].includes(S.tab) ? S.tab : 'home';
   nav.querySelectorAll('button').forEach((b) => (b.dataset.tab === cur ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
+  hydrateIcons();
+}
+
+// ---------------------------------------------------------------- app icons
+// Phones put each app's icon once in icons/{package} (shared by every family). Letters show first;
+// the icon replaces them when it arrives, and is kept in this browser so next time it is instant.
+const ICONS = new Map(); // package -> data URL, or '' when there is none yet
+function iconFor(p) {
+  if (ICONS.has(p)) return ICONS.get(p);
+  try { const v = localStorage.getItem('ic:' + p); if (v) { ICONS.set(p, v); return v; } } catch (e) {}
+  return null;
+}
+function paintIcon(el, url) { el.innerHTML = `<img src="${url}" alt="" loading="lazy">`; el.classList.add('hasic'); }
+function hydrateIcons() {
+  const want = new Set();
+  document.querySelectorAll('[data-icp]').forEach((el) => {
+    const p = el.dataset.icp; const url = iconFor(p);
+    if (url) paintIcon(el, url); else if (url === null) want.add(p);
+  });
+  want.forEach((p) => {
+    ICONS.set(p, '');
+    getDoc(doc(db, 'icons', p)).then((s) => {
+      const d = s.exists() && s.data().d;
+      if (!d) { setTimeout(() => ICONS.delete(p), 10 * 60000); return; } // look again later
+      const url = 'data:image/webp;base64,' + d;
+      ICONS.set(p, url);
+      try { localStorage.setItem('ic:' + p, url); } catch (e) {}
+      document.querySelectorAll(`[data-icp="${CSS.escape(p)}"]`).forEach((el) => paintIcon(el, url));
+    }).catch(() => setTimeout(() => ICONS.delete(p), 10 * 60000));
+  });
 }
 
 // ---------------------------------------------------------------- events
