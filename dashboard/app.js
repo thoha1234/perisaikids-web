@@ -32,7 +32,7 @@ const lastEmail = () => { try { return localStorage.getItem('pk_email') || ''; }
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (m) => (m >= 60 ? Math.floor(m / 60) + 'j' + (m % 60 ? ' ' + String(m % 60).padStart(2, '0') + 'm' : '') : (m || 0) + 'm');
 const nonce = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 2600); }
+function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove("on"), Math.min(6500, 2200 + t.length * 45)); }
 const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
 
 // Same as the Android app: PBKDF2-HMAC-SHA256, 20 000 iterations, 256-bit, 16-byte salt, Base64.
@@ -116,8 +116,12 @@ function devState(d) {
   const seen = st.lastSeen?.toMillis ? st.lastSeen.toMillis() : 0;
   const online = seen && Date.now() - seen < ONLINE_MS;
   const webOff = !!(st.webOffUntil && st.webOffUntil > Date.now());
-  const locked = !!st.locked && (!st.lockedUntil || st.lockedUntil > Date.now());
-  return { st, seen, online, webOff, locked, protectedOk: st.protected !== false && !webOff };
+  let locked = !!st.locked && (!st.lockedUntil || st.lockedUntil > Date.now());
+  // A lock/unlock sent after the phone last reported: show what was asked, marked as waiting.
+  const lc = d.cmd?.lock;
+  const lockWait = !!(lc && lc.at && lc.at > seen && Date.now() - lc.at < 24 * 3600000);
+  if (lockWait) locked = lc.min !== 0 && (lc.min < 0 || lc.at + lc.min * 60000 > Date.now());
+  return { st, seen, online, webOff, locked, lockWait, protectedOk: st.protected !== false && !webOff };
 }
 const MISSING = { usage: 'Akses penggunaan', accessibility: 'Kebolehcapaian (Accessibility)', web: 'Penapis web keluarga (VPN)', admin: 'Pentadbir peranti' };
 function missingText(st) {
@@ -134,8 +138,9 @@ function seenText(ms) {
   return 'Dilihat ' + new Date(ms).toLocaleDateString('ms-MY');
 }
 function pill(d) {
-  const { st, online, seen, webOff } = devState(d);
+  const { st, online, seen, webOff, lockWait, locked } = devState(d);
   if (!seen) return '<span class="pill off">● Menunggu</span>';
+  if (lockWait) return `<span class="pill" style="color:#92400E;background:#FEF3C7">⏳ ${locked ? 'Sedang dikunci' : 'Sedang dibuka'}…</span>`;
   if (webOff) return '<span class="pill bad">● Penapis OFF</span>';
   if (devState(d).locked) return '<span class="pill" style="color:#fff;background:#1E1B4B">● Dikunci</span>';
   if (st.paused) return '<span class="pill" style="color:#92400E;background:#FEF3C7">● App dibuka</span>';
@@ -351,7 +356,9 @@ function listenEvents(on) {
 }
 const devRef = (id) => doc(db, 'families', S.user.uid, 'devices', id);
 async function sendCmd(id, key, value, msg) {
-  try { await updateDoc(devRef(id), { ['cmd.' + key]: { ...value, n: nonce(), at: Date.now() } }); toast(msg); }
+  const dv = S.devices.find((x) => x.id === id);
+  const off = dv && !devState(dv).online;
+  try { await updateDoc(devRef(id), { ['cmd.' + key]: { ...value, n: nonce(), at: Date.now() } }); toast(off ? msg + '. Telefon luar talian: akan berkuat kuasa bila telefon ada internet.' : msg); }
   catch (e) { toast(errMsg(e)); }
 }
 

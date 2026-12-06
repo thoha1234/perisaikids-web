@@ -52,8 +52,9 @@ a{color:#4338CA;text-decoration:none}
 .nav{position:sticky;bottom:0;background:#fff;border-top:1px solid #E2E8F0;display:flex;justify-content:space-around;padding:8px 0 calc(12px + env(safe-area-inset-bottom))}
 .nav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:500;color:#64748B;min-width:72px;padding:6px 0}
 .nav button[aria-current=page]{color:#4338CA;font-weight:700}
-.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#1E1B4B;color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));z-index:50;text-align:center;line-height:1.4;box-shadow:0 10px 30px rgba(30,27,75,.35);transform:translateX(-50%);background:#1E1B4B;color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
 .toast.on{opacity:1}
+.toast{transform:translate(-50%,-8px);transition:opacity .2s,transform .2s}.toast.on{transform:translate(-50%,0)}
 .center{min-height:70vh;display:grid;place-items:center}
 .spin{width:36px;height:36px;border-radius:50%;border:4px solid #C7D2FE;border-top-color:#4338CA;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
