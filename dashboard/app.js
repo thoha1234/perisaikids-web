@@ -146,6 +146,66 @@ const AVC = ['#E0E7FF;color:#4338CA', '#FFEDD5;color:#C2410C', '#DCFCE7;color:#1
 const back = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1E1B4B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
 const shield = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg>';
 
+// ---------------------------------------------------------------- account state (admin approval / trial)
+const DAY = 86400000;
+function acct() {
+  const f = S.family || {};
+  const status = f.status || 'approved';
+  if (status === 'approved') return { ok: true, status };
+  if (status === 'rejected') return { ok: false, status };
+  const left = Math.ceil(((f.trialEnds || 0) - Date.now()) / DAY);
+  return left > 0 ? { ok: true, status: 'trial', left } : { ok: false, status: 'expired' };
+}
+function trialBanner() {
+  const a = acct();
+  return a.status === 'trial' ? `<div class="trial"><b>Percubaan percuma · ${a.left} hari lagi</b><span>Akaun anda sedang disemak oleh admin. Semua fungsi boleh digunakan sepanjang tempoh percubaan.</span></div>` : '';
+}
+function blockedView() {
+  const a = acct();
+  return `<div class="authwrap"><div class="logo"><i>${shield}</i>PerisaiKids</div>
+    <h1 style="margin:8px 0 0;font-size:24px;font-weight:800">${a.status === 'rejected' ? 'Akaun tidak diluluskan' : 'Tempoh percubaan tamat'}</h1>
+    <div class="info">${a.status === 'rejected' ? 'Akaun ini tidak diluluskan oleh admin.' : 'Percubaan percuma 7 hari telah tamat dan akaun anda masih menunggu kelulusan admin.'}
+    Telefon anak <b>tetap dilindungi</b> dengan tetapan terakhir, tetapi tetapan tidak boleh diubah dari dashboard buat masa ini.</div>
+    <p style="margin:0;color:#475569;font-size:14px;line-height:1.6">Hubungi kami untuk pengaktifan: <a href="mailto:thohaz@gmail.com">thohaz@gmail.com</a></p>
+    <button class="cta" onclick="location.reload()">Semak semula</button><button class="link" data-logout>Log keluar</button></div>`;
+}
+const IC = {
+  lock: '<path d="M8 11V7a4 4 0 018 0v4"/><rect x="4" y="11" width="16" height="10" rx="2"/>',
+  unlock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 017.5-2"/>',
+  time: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',
+  web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/>',
+  check: '<path d="M5 12l5 5 9-10"/>',
+  reset: '<path d="M3 12a9 9 0 109-9 9 9 0 00-6.4 2.6L3 8"/><path d="M3 3v5h5"/>',
+  warn: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/>',
+  key: '<circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3M16 7l3 3"/>',
+  ban: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
+  chev: '<path d="M9 6l6 6-6 6"/>',
+  bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  bell: '<path d="M6 8a6 6 0 1112 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 004 0"/>',
+};
+const ico = (k, c = 'currentColor', s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
+function ring(used, lim, size, w, color, track) {
+  const r = (size - w) / 2, c = 2 * Math.PI * r, pct = lim ? Math.min(1, used / lim) : 0;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${track}" stroke-width="${w}"/>${pct ? `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${(c * pct).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${size / 2} ${size / 2})"/>` : ''}</svg>`;
+}
+function ringColors(d) {
+  const { st, locked } = devState(d);
+  if (locked) return ['#1E1B4B', '#E5E7EB'];
+  if (st.paused) return ['#D97706', '#FEF3C7'];
+  return (st.limitMin && (st.usedMin || 0) >= st.limitMin) ? ['#DC2626', '#FEE2E2'] : ['#4F46E5', '#EEF2FF'];
+}
+// The 4 quick actions on a child card / child page.
+function quickActs(d, big) {
+  const { st, locked, webOff } = devState(d);
+  const b = (attr, icon, color, label, on) => `<button class="qa${on ? ' on' : ''}${big ? ' big' : ''}" ${attr} data-id="${d.id}">${ico(icon, on ? '#fff' : color, big ? 24 : 22)}<span>${label}</span></button>`;
+  return `<div class="qas">
+    ${locked ? b('data-quick="unlock"', 'unlock', '#fff', 'Buka kunci', true) : b('data-qmodal="lock"', 'lock', '#1E1B4B', 'Kunci')}
+    ${st.paused ? b('data-quick="resume"', 'check', '#fff', 'ON semula', true) : b('data-qmodal="pause"', 'unlock', '#1E1B4B', 'Buka app')}
+    ${b('data-qmodal="extra"', 'time', '#1E1B4B', '+Masa')}
+    ${webOff ? b('data-quick="webon"', 'web', '#fff', 'Web OFF', true) : b('data-qmodal="weboff"', 'web', '#15803D', 'Web ON')}
+  </div>`;
+}
+
 // ---------------------------------------------------------------- auth views
 function authView() {
   const m = S.authMode;
@@ -198,7 +258,8 @@ function maskEmail(e) {
 async function syncMaster(user, pw, isNew) {
   const fref = doc(db, 'families', user.uid);
   const lref = doc(db, 'families', user.uid, 'meta', 'lock');
-  if (isNew) await setDoc(fref, { email: user.email, createdAt: serverTimestamp() }, { merge: true });
+  if (isNew) await setDoc(fref, { email: user.email, createdAt: serverTimestamp(), status: 'trial', trialEnds: Date.now() + 7 * 86400000 });
+  try {
   const lock = (await getDoc(lref)).data() || {};
   // Shown on the child's phone under "Forgot the master password?" so the parent knows which email to use.
   if (lock.emailHint !== maskEmail(user.email)) await setDoc(lref, { emailHint: maskEmail(user.email) }, { merge: true });
@@ -206,6 +267,7 @@ async function syncMaster(user, pw, isNew) {
     const h = await hashNew(pw);
     await setDoc(lref, { masterSalt: h.salt, masterHash: h.hash, masterAt: Date.now() }, { merge: true });
   }
+  } catch (e) { if (!String(e?.code).includes('permission')) throw e; } // account not active: still let the parent sign in
 }
 
 // ---------------------------------------------------------------- data
@@ -319,62 +381,81 @@ function needPinView() {
 
 function home() {
   const ds = S.devices;
-  const off = ds.filter((d) => devState(d).webOff || devState(d).st.protected === false);
-  const sel = selected();
-  const anyPaused = sel.some((d) => devState(d).st.paused);
-  const anyLocked = sel.some((d) => devState(d).locked);
-  const allSel = sel.length === ds.length;
-  return `<div class="hdr"><div class="top"><span style="display:flex;align-items:center;gap:8px">${shield}PerisaiKids</span></div><h1>Telefon anak</h1>
-    <p>${ds.length ? `${ds.length} telefon · ${ds.filter((d) => devState(d).online && devState(d).protectedOk).length} dilindungi` : 'Belum ada telefon disambung'}</p></div>
-  <div class="body lift">
-    ${off.map((d) => `<div class="alert"><span class="grow"><b>${esc(d.name)}</b>: ${devState(d).webOff ? 'penapis web keluarga OFF sementara' : 'perlindungan tidak lengkap'}.</span><button data-kid="${d.id}">Lihat</button></div>`).join('')}
-    ${ds.length ? `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div class="lbl" style="margin:0">KAWAL BEBERAPA TELEFON SERENTAK</div>
-        <button class="link" style="min-height:36px;font-size:13px" data-selall>${allSel ? 'Kosongkan' : 'Pilih semua'}</button></div>
-      <div class="kids" style="flex-wrap:wrap">${ds.map((d) => `<button aria-pressed="${sel.includes(d)}" data-sel="${d.id}">${sel.includes(d) ? '✓ ' : ''}${esc(d.name)}</button>`).join('')}</div>
-      <span style="font-size:13px;color:#475569;line-height:1.5">${sel.length ? `${sel.length} telefon dipilih.` : 'Tiada telefon dipilih.'} Penapis web keluarga sentiasa ON.</span>
-      <div class="g2"><button class="tile p" style="min-height:64px" data-modal="pauseall" ${sel.length ? '' : 'disabled'}>Buka sekatan app…</button><button class="tile" style="min-height:64px" data-cmdall="resume" ${anyPaused ? '' : 'disabled'}>ON semula sekatan</button></div>
-      <div class="g2"><button class="tile" style="min-height:64px;background:#1E1B4B;color:#fff;border:0" data-modal="lockall" ${sel.length ? '' : 'disabled'}>Kunci telefon…</button><button class="tile" style="min-height:64px" data-cmdall="unlock" ${anyLocked ? '' : 'disabled'}>Buka kunci</button></div></div>` : ''}
-    ${ds.length ? '' : `<div class="empty"><b style="font-size:17px">Sambung telefon anak pertama</b><p>Pasang PerisaiKids versi terbaru pada telefon anak, buka <b>Tetapan › Sambung ke dashboard</b>, kemudian masukkan kod 6 digit di sini.</p></div>`}
+  const ok = ds.filter((d) => { const x = devState(d); return x.seen && x.online && x.protectedOk; }).length;
+  const warn = ds.filter((d) => { const x = devState(d); return x.webOff || x.st.protected === false || (x.seen && !x.online); }).length;
+  const total = ds.reduce((a, d) => a + (d.status?.usedMin || 0), 0);
+  const h = new Date().getHours();
+  const hi = h < 12 ? 'Selamat pagi' : h < 15 ? 'Selamat tengah hari' : h < 19 ? 'Selamat petang' : 'Selamat malam';
+  return `<div class="v2h"><div class="av" style="width:44px;height:44px;border-radius:22px;background:#E0E7FF;color:#4338CA">${esc((S.user.email || '?')[0].toUpperCase())}</div>
+      <div class="grow"><span>${hi}</span><h1>Keluarga anda</h1></div>
+      <button class="iconbtn" aria-label="Aktiviti" data-tab="act">${ico('bell', '#1E1B4B', 20)}${S.events.length ? '' : ''}</button></div>
+    ${trialBanner()}
+    ${ds.length ? `<div class="stats"><div><b style="color:#15803D">${ok}</b><span>Dilindungi</span></div><div><b style="color:${warn ? '#B45309' : '#1E1B4B'}">${warn}</b><span>Perlu perhatian</span></div><div><b>${fmt(total)}</b><span>Hiburan hari ini</span></div></div>` : ''}
+    <div class="body" style="padding-top:4px">
+    ${ds.length ? '' : `<div class="empty"><b style="font-size:17px">Sambung telefon anak pertama</b><p>Pasang PerisaiKids pada telefon anak dan <b>log masuk dengan akaun ini</b> semasa pemasangan. Telefon akan muncul di sini secara automatik.</p></div>`}
     ${ds.map((d, i) => {
       const { st, seen } = devState(d);
-      const lim = st.limitMin || 0, used = st.usedMin || 0, pct = lim ? Math.min(100, Math.round(used / lim * 100)) : 0, full = lim && used >= lim;
-      return `<button class="card" data-kid="${d.id}"><div class="kid"><div class="av" style="background:${AVC[i % AVC.length]}">${esc((d.name || '?')[0].toUpperCase())}</div>
-        <div class="nm"><b>${esc(d.name)}</b><span>${seenText(seen)}${st.battery != null ? ' · bateri ' + st.battery + '%' : ''}</span></div>${pill(d)}</div>
-        ${lim ? `<div class="meter"><div class="l"><span>Hiburan hari ini</span><span><b style="color:${full ? '#B91C1C' : '#1E1B4B'}">${fmt(used)}</b> / ${fmt(lim)}${full ? ' · habis' : ''}</span></div><div class="track"><div class="fill" style="width:${pct}%;background:${full ? '#DC2626' : '#4F46E5'}"></div></div></div>` : ''}
-      </button>`;
+      const lim = st.limitMin || 0, used = st.usedMin || 0;
+      const [rc, rt] = ringColors(d);
+      return `<div class="kcard${devState(d).webOff || st.protected === false ? ' warn' : ''}">
+        <button class="khead" data-kid="${d.id}">
+          <div class="ringbox">${ring(used, lim, 76, 8, rc, rt)}<div><b>${fmt(used)}</b><span>${lim ? '/ ' + fmt(lim) : 'tiada had'}</span></div></div>
+          <div class="grow" style="display:flex;flex-direction:column;gap:5px;align-items:flex-start"><b style="font-size:19px">${esc(d.name)}</b>${pill(d)}<span class="sub">${seenText(seen)}${st.battery != null ? ' · bateri ' + st.battery + '%' : ''}</span></div>
+          ${ico('chev', '#94A3B8', 20)}</button>
+        ${seen ? quickActs(d) : '<div class="info" style="font-size:13px">Menunggu telefon bersambung: pastikan internet ON dan buka PerisaiKids sekali.</div>'}
+      </div>`;
     }).join('')}
-    <button class="add" data-modal="pair">+ Sambung telefon anak</button>
-  </div>`;
+    <button class="add" data-modal="pair">+ Sambung dengan kod</button>
+    <div style="height:70px"></div>
+  </div>
+  ${ds.length > 1 ? `<button class="fab" data-modal="all">${ico('bolt', '#FBBF24', 20)}Semua telefon</button>` : ''}`;
 }
 
 function kid() {
   const d = S.devices.find((x) => x.id === S.kid);
   if (!d) { S.tab = 'home'; return home(); }
-  const { st, seen } = devState(d);
-  const paused = !!st.paused;
-  const until = st.pausedUntil && st.pausedUntil < 4e12 ? new Date(st.pausedUntil).toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' }) : null;
-  return `<div class="bar"><button class="back" aria-label="Kembali" data-tab="home">${back}</button><div class="grow"><h1>${esc(d.name)}</h1><small>${seenText(seen)}${st.battery != null ? ' · bateri ' + st.battery + '%' : ''}${st.appVersion ? ' · v' + esc(st.appVersion) : ''}</small></div></div>
+  const { st, seen, locked, webOff } = devState(d);
+  const t = (ms) => new Date(ms).toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' });
+  const lim = st.limitMin || 0, used = st.usedMin || 0;
+  const [rc, rt] = ringColors(d);
+  const i = S.devices.indexOf(d);
+  const banners = [
+    !seen && ['#EEF2FF', '#3730A3', 'Menunggu telefon ini bersambung. Pastikan internet ON dan buka PerisaiKids sekali.'],
+    locked && ['#1E1B4B', '#FFFFFF', 'Telefon dikunci ' + (st.lockedUntil ? 'hingga ' + t(st.lockedUntil) : 'sehingga anda buka') + '. Panggilan &amp; app dibenarkan masih boleh.'],
+    st.paused && ['#FEF3C7', '#92400E', 'Sekatan app dibuka ' + (st.pausedUntil && st.pausedUntil < 4e12 ? 'hingga ' + t(st.pausedUntil) : 'sehingga ON semula') + '. Penapis web kekal ON.'],
+    webOff && ['#FEE2E2', '#991B1B', 'Penapis web keluarga OFF hingga ' + t(st.webOffUntil) + '.'],
+    st.protected === false && ['#FEF3C7', '#92400E', esc(missingText(st))],
+  ].filter(Boolean);
+  const week = Array.isArray(st.week) ? st.week.slice(-7) : [];
+  const wmax = Math.max(lim, ...week.map((w) => w.min || 0), 1);
+  const days = ['Ahd', 'Isn', 'Sel', 'Rab', 'Kha', 'Jum', 'Sab'];
+  const tmax = Math.max(...(st.topApps || []).map((x) => x.min), 1);
+  const TC = ['#EF4444', '#22C55E', '#6366F1', '#F59E0B', '#06B6D4'];
+  return `<div class="v2bar"><button class="back" aria-label="Kembali" data-tab="home">${back}</button>
+      <div class="av" style="width:40px;height:40px;border-radius:20px;background:${AVC[i % AVC.length]}">${esc((d.name || '?')[0].toUpperCase())}</div>
+      <div class="grow"><h1>${esc(d.name)}</h1><small>${seenText(seen)}${st.battery != null ? ' · bateri ' + st.battery + '%' : ''}${st.appVersion ? ' · v' + esc(st.appVersion) : ''}</small></div>${pill(d)}</div>
   <div class="body">
-    ${!seen ? '<div class="info"><b>Menunggu telefon ini bersambung.</b><br>1. Pastikan telefon anak ada internet.<br>2. Buka app PerisaiKids pada telefon anak sekali.<br>Telefon akan muncul di sini dalam 1 minit. Jika masih menunggu selepas 5 minit, tekan <b>Putuskan dari dashboard</b> di bawah dan sambung semula dengan kod baru.</div>' : ''}
-    ${devState(d).locked ? `<div class="hero" style="background:#1E1B4B"><div><b>Telefon dikunci</b><br><span>${st.lockedUntil ? 'Semua app dibuka semula pada ' + new Date(st.lockedUntil).toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' }) : 'Sehingga anda buka kunci'} · panggilan &amp; app "Sentiasa dibenarkan" masih boleh</span></div><button style="color:#1E1B4B" data-cmd="unlock">Buka kunci sekarang</button></div>` : ''}
-    ${paused ? `<div class="hero" style="background:#B45309"><div><b>Sekatan aplikasi dibuka</b><br><span>${until ? 'ON semula secara automatik pada ' + until : 'Dibuka sehingga dihidupkan semula'} · penapis web keluarga kekal ON</span></div><button style="color:#B45309" data-cmd="resume">ON sekarang</button></div>`
-      : `<div class="hero" style="background:${st.protected === false ? '#B45309' : '#15803D'}"><div><b>${st.protected === false ? 'Perlindungan tidak lengkap' : 'Sekatan aplikasi ON'}</b><br><span>${st.protected === false ? esc(missingText(st)) : 'Had masa, jadual dan senarai sekat sedang berjalan'}</span></div><button style="color:#15803D" data-modal="pause">Buka sekatan app…</button></div>`}
-    ${(() => { const w = devState(d).webOff; const wu = w ? new Date(st.webOffUntil).toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' }) : '';
-      return `<div class="card" style="flex-direction:row;align-items:center;${w ? 'border:1.5px solid #FCA5A5' : ''}"><div class="grow"><div class="lbl" style="margin:0">PENAPIS WEB KELUARGA</div>
-      <b style="font-size:17px;color:${w ? '#B91C1C' : '#15803D'}">${w ? 'OFF hingga ' + wu : 'ON'}</b></div>
-      ${w ? '<button class="sec" style="border:0;background:#15803D;color:#fff;padding:0 16px" data-cmd="webon">ON sekarang</button>' : '<button class="sec" style="border:1px solid #FCA5A5;background:#fff;color:#B91C1C;padding:0 14px" data-modal="weboff">Matikan…</button>'}</div>`; })()}
-    <div class="g2"><button class="tile p" data-go="pin">Tukar PIN &amp; kunci semua telefon</button><button class="tile" data-cmd="relock">Kunci semula telefon ini</button></div>
-    <div class="card"><div class="lbl" style="margin:0">BERI MASA HIBURAN TAMBAHAN HARI INI</div><div class="chips">${[15, 30, 60].map((m) => `<button data-extra="${m}">+${m < 60 ? m + ' min' : '1 jam'}</button>`).join('')}</div>
-      ${st.limitMin ? `<span style="font-size:13px;color:#64748B">Digunakan ${fmt(st.usedMin || 0)} daripada ${fmt(st.limitMin)}${st.extraMin ? ' (termasuk tambahan ' + st.extraMin + ' min)' : ''}</span>` : ''}</div>
-    ${(st.topApps || []).length ? `<div class="lbl">PALING BANYAK DIGUNAKAN HARI INI</div><div class="card">${st.topApps.map((a) => `<div class="meter" style="font-size:14px"><div class="l"><b style="font-weight:600;color:#1E1B4B">${esc(a.label)}</b><span>${fmt(a.min)}</span></div><div class="track"><div class="fill" style="width:${Math.min(100, Math.round(a.min / Math.max(...st.topApps.map((x) => x.min), 1) * 100))}%"></div></div></div>`).join('')}</div>` : ''}
-    <div class="lbl">TELEFON INI</div>
-    <div class="list">
-      ${devState(d).locked ? '' : '<button class="li" data-modal="lock"><span class="t"><b>Kunci telefon ini</b><span>Semua app ditutup kecuali panggilan &amp; app dibenarkan</span></span></button>'}
-      <button class="li" data-modal="rename"><span class="t"><b>Tukar nama</b><span>${esc(d.name)}</span></span></button>
-      <button class="li" data-modal="remove"><span class="t"><b style="color:#991B1B">Benarkan buang PerisaiKids</b><span>Dari jauh, sah 10 minit · atau masukkan kata laluan utama pada telefon</span></span></button>
-      <button class="li" data-modal="unpair"><span class="t"><b style="color:#991B1B">Putuskan dari dashboard</b><span>Telefon tidak lagi dikawal dari sini</span></span></button>
+    ${banners.map((b) => `<div class="banner" style="background:${b[0]};color:${b[1]}">${b[2]}</div>`).join('')}
+    <div class="card" style="flex-direction:row;align-items:center;gap:18px;padding:20px">
+      <div class="ringbox big">${ring(used, lim, 112, 12, rc, rt)}<div><b>${fmt(used)}</b><span>${lim ? 'daripada ' + fmt(lim) : 'tiada had'}</span></div></div>
+      <div style="display:flex;flex-direction:column;gap:6px"><span class="sub">Masa hiburan hari ini</span>
+        <b style="font-size:17px">${lim ? (used >= lim ? 'Masa habis' : 'Baki ' + fmt(lim - used)) : 'Tiada had ditetapkan'}</b>
+        ${st.extraMin ? `<span class="sub">Termasuk tambahan ${st.extraMin} min</span>` : ''}</div>
     </div>
-    <p style="font-size:12px;color:#64748B;margin:0 4px;line-height:1.5">Had masa, aplikasi disekat dan jadual masih ditetapkan dalam app pada telefon anak. Tetapan ini akan boleh diubah dari dashboard dalam versi akan datang.</p>
+    ${seen ? quickActs(d, true) : ''}
+    ${week.length ? `<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:16px">Masa skrin 7 hari</b><span class="sub">Purata ${fmt(Math.round(week.reduce((a, w) => a + (w.min || 0), 0) / week.length))}</span></div>
+      <div class="chart">${week.map((w, k) => `<div><i style="height:${Math.max(4, Math.round((w.min || 0) / wmax * 110))}px;background:${k === week.length - 1 ? '#4F46E5' : (lim && w.min > lim ? '#FCA5A5' : '#C7D2FE')}"></i><span${k === week.length - 1 ? ' style="font-weight:700;color:#1E1B4B"' : ''}>${days[new Date(w.d + 'T12:00').getDay()]}</span></div>`).join('')}</div>
+      ${lim ? '<span class="sub">Merah = melebihi had harian</span>' : ''}</div>` : ''}
+    ${(st.topApps || []).length ? `<div class="card"><b style="font-size:16px">App paling banyak digunakan hari ini</b>${st.topApps.map((a, k) => `<div class="tapp"><i style="background:${TC[k % 5]}22;color:${TC[k % 5]}">${esc((a.label || '?')[0].toUpperCase())}</i>
+      <div class="grow"><div class="l"><b>${esc(a.label)}</b><span>${fmt(a.min)}</span></div><div class="track" style="height:6px"><div class="fill" style="height:6px;width:${Math.round(a.min / tmax * 100)}%;background:${TC[k % 5]}"></div></div></div></div>`).join('')}</div>` : ''}
+    <div class="list">
+      <button class="li" data-go="pin">${ico('key', '#4338CA')}<span class="t"><b>Tukar PIN &amp; kunci semua telefon</b><span>Semua telefon kembali ke tetapan asal</span></span>${ico('chev', '#94A3B8', 18)}</button>
+      <button class="li" data-cmd="relock">${ico('reset', '#4338CA')}<span class="t"><b>Reset telefon ini ke tetapan asal</b><span>Tutup sekatan yang dibuka &amp; batal masa tambahan</span></span></button>
+      <button class="li" data-modal="rename">${ico('check', '#4338CA')}<span class="t"><b>Tukar nama</b><span>${esc(d.name)}</span></span></button>
+      <button class="li" data-modal="remove">${ico('warn', '#B91C1C')}<span class="t"><b style="color:#991B1B">Benarkan buang PerisaiKids</b><span>Sah 10 minit · perlu kata laluan utama</span></span></button>
+      <button class="li" data-modal="unpair">${ico('ban', '#B91C1C')}<span class="t"><b style="color:#991B1B">Putuskan dari dashboard</b><span>Telefon tidak lagi dikawal dari sini</span></span></button>
+    </div>
+    <p class="sub" style="margin:0 4px;line-height:1.5">Had masa, app disekat dan jadual ditetapkan dalam app pada telefon anak (dibuka dengan kata laluan utama).</p>
   </div>`;
 }
 
@@ -391,12 +472,19 @@ function pinView() {
 function act() {
   const names = Object.fromEntries(S.devices.map((d) => [d.id, d.name]));
   const ev = S.events.filter((e) => S.actKid === 'all' || e.did === S.actKid);
-  const color = { remove: '#DC2626', tamper: '#DC2626', off: '#DC2626', adult: '#DC2626', limit: '#D97706', pin: '#D97706', on: '#15803D' };
-  return `<div class="bar" style="flex-direction:column;align-items:stretch;padding:20px 16px 14px;gap:12px"><h1 style="font-size:26px">Aktiviti</h1>
+  const TY = { remove: ['warn', '#DC2626', '#FEE2E2'], tamper: ['warn', '#DC2626', '#FEE2E2'], off: ['unlock', '#D97706', '#FEF3C7'],
+    pin: ['key', '#D97706', '#FEF3C7'], adult: ['ban', '#2563EB', '#DBEAFE'], limit: ['time', '#7C3AED', '#EDE9FE'], on: ['check', '#16A34A', '#DCFCE7'] };
+  const dayKey = (dt) => dt ? dt.toDateString() : '';
+  const today = new Date().toDateString(), yest = new Date(Date.now() - DAY).toDateString();
+  const groups = [];
+  ev.forEach((e) => { const dt = e.at?.toDate?.(); const k = dayKey(dt); let g = groups.find((x) => x.k === k); if (!g) groups.push(g = { k, dt, items: [] }); g.items.push(e); });
+  const label = (g) => g.k === today ? 'HARI INI' : g.k === yest ? 'SEMALAM' : g.dt ? g.dt.toLocaleDateString('ms-MY', { weekday: 'long', day: 'numeric', month: 'short' }).toUpperCase() : '';
+  return `<div class="v2h" style="flex-direction:column;align-items:stretch;gap:14px"><h1 style="font-size:26px">Aktiviti</h1>
     <div class="kids"><button aria-pressed="${S.actKid === 'all'}" data-act="all">Semua</button>${S.devices.map((d) => `<button aria-pressed="${d.id === S.actKid}" data-act="${d.id}">${esc(d.name)}</button>`).join('')}</div></div>
-  <div class="body">
-    ${ev.length ? `<div class="list">${ev.map((e) => `<div class="li"><span class="dot" style="background:${color[e.type] || '#64748B'}"></span><span class="t"><b>${esc(e.text)}</b><span>${esc(names[e.did] || 'Telefon')}</span></span><span style="font-size:12px;color:#64748B;text-align:right">${e.at?.toDate ? e.at.toDate().toLocaleString('ms-MY', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}</span></div>`).join('')}</div>`
-      : '<div class="empty"><p>Belum ada aktiviti. Cubaan buang app, perlindungan dimatikan dan PIN dimasukkan akan dipaparkan di sini.</p></div>'}
+  <div class="body" style="padding-top:4px">
+    ${groups.length ? groups.map((g) => `<div class="lbl">${label(g)}</div><div class="list">${g.items.map((e) => { const [ic, c, bg] = TY[e.type] || ['check', '#64748B', '#F1F5F9'];
+      return `<div class="li"><span class="evi" style="background:${bg}">${ico(ic, c, 20)}</span><span class="t"><b>${esc(e.text)}</b><span>${esc(names[e.did] || 'Telefon')} · ${e.at?.toDate ? e.at.toDate().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' }) : ''}</span></span></div>`; }).join('')}</div>`).join('')
+      : '<div class="empty"><p>Belum ada aktiviti. Cubaan buang app, PIN digunakan dan laman disekat akan dipaparkan di sini.</p></div>'}
   </div>`;
 }
 
@@ -432,6 +520,17 @@ function modalView() {
   if (m === 'paired') inner = `<h2>Telefon disambung ✓</h2>
     <div class="info" style="font-size:15px">Mulai sekarang, telefon ini guna:<br>• <b>PIN keluarga: ${esc(S.family?.pin || '')}</b> (PIN lama pada telefon tidak lagi berfungsi)<br>• <b>Kata laluan utama</b> = kata laluan akaun dashboard ini, untuk buka tetapan PerisaiKids dan buang app</div>
     <p style="margin:0;color:#475569;font-size:13px;line-height:1.5">PIN keluarga sentiasa boleh dilihat dan ditukar di Akaun.</p><button class="cta" data-close>Faham</button>`;
+  if (m === 'extra') inner = `<h2>Masa hiburan tambahan · ${esc(d?.name)}</h2><p style="margin:0;color:#475569;font-size:14px">Untuk hari ini sahaja.</p>
+    <div class="opts" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button data-extra="15">+15 min</button><button data-extra="30">+30 min</button><button data-extra="60">+1 jam</button></div>`;
+  if (m === 'all') { const sel = selected(), ds = S.devices; inner = `<h2>Semua telefon</h2>
+    <div style="display:flex;justify-content:space-between;align-items:center"><span class="sub">${sel.length} daripada ${ds.length} telefon dipilih</span><button class="link" style="min-height:36px;font-size:13px" data-selall>${sel.length === ds.length ? 'Kosongkan' : 'Pilih semua'}</button></div>
+    <div class="kids" style="flex-wrap:wrap">${ds.map((x) => `<button aria-pressed="${sel.includes(x)}" data-sel="${x.id}">${sel.includes(x) ? '✓ ' : ''}${esc(x.name)}</button>`).join('')}</div>
+    <div class="qas" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+      <button class="qa big" data-modal="lockall" ${sel.length ? '' : 'disabled'}>${ico('lock', '#1E1B4B', 24)}<span>Kunci</span></button>
+      <button class="qa big" data-cmdall="unlock" ${sel.length ? '' : 'disabled'}>${ico('unlock', '#1E1B4B', 24)}<span>Buka kunci</span></button>
+      <button class="qa big" data-modal="pauseall" ${sel.length ? '' : 'disabled'}>${ico('unlock', '#D97706', 24)}<span>Buka sekatan app</span></button>
+      <button class="qa big" data-cmdall="resume" ${sel.length ? '' : 'disabled'}>${ico('check', '#15803D', 24)}<span>ON semula sekatan</span></button>
+    </div><span class="sub">Penapis web keluarga sentiasa ON.</span>`; }
   if (m === 'pause') inner = `<h2>Buka sekatan aplikasi · ${esc(d?.name)}</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Semua app yang disekat boleh dibuka. Penapis web keluarga kekal ON. Sekatan ON semula secara automatik selepas:</p>${opts('data-pause')}`;
   const lockTxt = 'Semua app ditutup kecuali panggilan, SMS dan app "Sentiasa dibenarkan". PIN tidak boleh membukanya; hanya anda di dashboard. Kunci dibuka secara automatik selepas:';
   if (m === 'lock') inner = `<h2>Kunci ${esc(d?.name)}</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">${lockTxt}</p>${opts('data-lock')}`;
@@ -469,6 +568,7 @@ function render() {
     return;
   }
   if (S.user === undefined || S.family === null) return;
+  if (!acct().ok) { nav.hidden = true; $('#view').innerHTML = blockedView(); lastHtml = ''; return; }
   if (!S.family.pin) { nav.hidden = true; $('#view').innerHTML = needPinView(); lastHtml = ''; return; }
   nav.hidden = false;
   listenEvents(S.tab === 'act');
@@ -534,6 +634,13 @@ document.addEventListener('click', async (e) => {
   if ('endreset' in d) { S.reset = null; history.replaceState(null, '', location.pathname); return render(); }
   if (d.tab) { S.tab = d.tab; if (d.tab !== 'kid') S.kid = d.tab === 'home' ? null : S.kid; window.scrollTo(0, 0); return render(); }
   if (d.kid) { S.kid = d.kid; S.tab = 'kid'; window.scrollTo(0, 0); return render(); }
+  if (d.qmodal) { S.kid = d.id; S.modal = d.qmodal; render(); setTimeout(() => document.querySelector('.sheet input')?.focus(), 50); return; }
+  if (d.quick) {
+    S.kid = d.id;
+    if (d.quick === 'unlock') return sendCmd(d.id, 'lock', { min: 0 }, 'Kunci telefon dibuka');
+    if (d.quick === 'resume') return sendCmd(d.id, 'pause', { min: 0 }, 'Sekatan aplikasi ON semula');
+    if (d.quick === 'webon') return sendCmd(d.id, 'web', { min: 0 }, 'Penapis web keluarga ON semula');
+  }
   if (d.go === 'pin') { S.tab = 'pin'; return render(); }
   if (d.modal) { S.modal = d.modal; render(); setTimeout(() => document.querySelector('.sheet input')?.focus(), 50); return; }
   if (d.act) { S.actKid = d.act; return render(); }
@@ -548,9 +655,11 @@ document.addEventListener('click', async (e) => {
   if (d.lock) { const m = +d.lock; S.modal = null; render(); return sendCmd(S.kid, 'lock', { min: m }, m < 0 ? 'Telefon dikunci sehingga anda buka' : `Telefon dikunci ${m} minit`); }
   if (d.lockall) { const m = +d.lockall; S.modal = null; render(); return sendCmdAll('lock', { min: m }, m < 0 ? 'Telefon dipilih dikunci sehingga anda buka' : `Telefon dipilih dikunci ${m} minit`); }
   if (d.cmd === 'unlock') return sendCmd(S.kid, 'lock', { min: 0 }, 'Kunci telefon dibuka');
+  if (d.cmdall && S.modal) { S.modal = null; render(); }
   if (d.cmdall === 'unlock') return sendCmdAll('lock', { min: 0 }, 'Kunci telefon dipilih dibuka');
   if (d.cmdall === 'resume') return sendCmdAll('pause', { min: 0 }, 'Sekatan aplikasi ON semula pada telefon dipilih');
   if (d.cmd === 'relock') return sendCmd(S.kid, 'relock', {}, 'Telefon dikunci semula');
+  if (d.extra && S.modal) { S.modal = null; render(); }
   if (d.extra) return sendCmd(S.kid, 'extra', { min: +d.extra, day: new Date().toISOString().slice(0, 10) }, `+${d.extra} min diberi`);
   if ('unpair' in d) { try { await deleteDoc(devRef(S.kid)); S.modal = null; S.tab = 'home'; S.kid = null; render(); toast('Telefon diputuskan'); } catch (err) { toast(errMsg(err)); } return; }
   if ('resetpw' in d) { try { await sendPasswordResetEmail(auth, S.user.email, RESET_SETTINGS); toast('Pautan reset dihantar ke ' + S.user.email); } catch (err) { toast(errMsg(err)); } return; }

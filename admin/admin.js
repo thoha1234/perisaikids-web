@@ -1,0 +1,108 @@
+// PerisaiKids – admin: approve customer accounts (7-day trial by default).
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getFirestore, collection, onSnapshot, doc, updateDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+const ADMIN = 'uruspay.sistem@gmail.com';
+const app = initializeApp({
+  apiKey: 'AIzaSyCXjxI5ggY9YLukZh_qon1AHzCCjKwCrX0', authDomain: 'perisaikids.firebaseapp.com', projectId: 'perisaikids',
+  storageBucket: 'perisaikids.firebasestorage.app', messagingSenderId: '43952667231', appId: '1:43952667231:web:91d4c572197ba6b64039ea',
+});
+const auth = getAuth(app), db = getFirestore(app);
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const DAY = 86400000;
+function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 2600); }
+const S = { user: undefined, fams: [], tab: 'pending', q: '', err: '', busy: false, unsub: null };
+
+function state(f) {
+  const st = f.status || 'approved';
+  if (st !== 'trial') return st;
+  return (f.trialEnds || 0) > Date.now() ? 'trial' : 'expired';
+}
+const CHIP = {
+  trial: ['#3730A3', '#EEF2FF', 'Percubaan'], expired: ['#92400E', '#FEF3C7', 'Percubaan tamat'],
+  approved: ['#15803D', '#DCFCE7', 'Diluluskan'], rejected: ['#991B1B', '#FEE2E2', 'Ditolak'],
+};
+
+function loginView() {
+  return `<div class="authwrap"><div class="logo"><i><svg width="22" height="22" viewBox="0 0 24 24"><path fill="#fff" d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg></i>PerisaiKids Admin</div>
+    ${S.err ? `<div class="err">${esc(S.err)}</div>` : ''}
+    <form id="lf" style="display:flex;flex-direction:column;gap:14px">
+      <div class="field"><label for="em">Emel admin</label><input id="em" type="email" value="${ADMIN}" autocomplete="email" required></div>
+      <div class="field"><label for="pw">Kata laluan</label><input id="pw" type="password" autocomplete="current-password" required></div>
+      <button class="cta" ${S.busy ? 'disabled' : ''}>${S.busy ? 'Sila tunggu…' : 'Log masuk'}</button></form></div>`;
+}
+
+function listView() {
+  const all = S.fams.map((f) => ({ ...f, st: state(f) }));
+  const n = (k) => all.filter((f) => k === 'pending' ? (f.st === 'trial' || f.st === 'expired') : f.st === k).length;
+  const q = S.q.trim().toLowerCase();
+  const rows = all.filter((f) => S.tab === 'all' || (S.tab === 'pending' ? (f.st === 'trial' || f.st === 'expired') : f.st === S.tab))
+    .filter((f) => !q || (f.email || '').toLowerCase().includes(q))
+    .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+  const tab = (k, label) => `<button aria-pressed="${S.tab === k}" data-tab="${k}">${label}${k !== 'all' ? ` (${n(k)})` : ` (${all.length})`}</button>`;
+  return `<div class="v2h"><div class="grow"><span>Admin</span><h1>Kelulusan pelanggan</h1></div><button class="link" data-logout>Log keluar</button></div>
+  <div class="stats"><div><b style="color:#3730A3">${n('pending')}</b><span>Menunggu</span></div><div><b style="color:#15803D">${n('approved')}</b><span>Diluluskan</span></div><div><b style="color:#991B1B">${n('rejected')}</b><span>Ditolak</span></div></div>
+  <div class="body" style="padding-top:4px">
+    <div class="tabs">${tab('pending', 'Menunggu')}${tab('approved', 'Diluluskan')}${tab('rejected', 'Ditolak')}${tab('all', 'Semua')}</div>
+    <input class="search" id="q" placeholder="Cari emel…" value="${esc(S.q)}">
+    ${rows.length ? rows.map((f) => {
+      const [c, bg, label] = CHIP[f.st];
+      const left = f.st === 'trial' ? ` · ${Math.ceil((f.trialEnds - Date.now()) / DAY)} hari lagi` : '';
+      const made = f.createdAt?.toDate ? f.createdAt.toDate().toLocaleDateString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+      return `<div class="row"><div class="who"><b>${esc(f.email || f.id)}</b>
+        <span class="sub">Daftar ${made} · <span style="color:${c};background:${bg};border-radius:999px;padding:2px 8px;font-weight:700">${label}${left}</span></span></div>
+        <div class="acts">
+          ${f.st !== 'approved' ? `<button class="ab ok" data-do="approve" data-id="${f.id}">✓ Luluskan</button>` : ''}
+          ${f.st === 'trial' || f.st === 'expired' ? `<button class="ab" data-do="extend" data-id="${f.id}">+7 hari</button>` : ''}
+          ${f.st !== 'rejected' ? `<button class="ab no" data-do="reject" data-id="${f.id}">✕ Tolak</button>` : ''}
+        </div></div>`;
+    }).join('') : '<div class="empty"><p>Tiada akaun dalam senarai ini.</p></div>'}
+  </div>`;
+}
+
+function render() {
+  if (S.user === undefined) return;
+  const v = $('#view');
+  if (!S.user) { v.innerHTML = loginView(); return; }
+  if ((S.user.email || '').toLowerCase() !== ADMIN) {
+    v.innerHTML = `<div class="authwrap"><div class="err">Akaun ${esc(S.user.email)} bukan akaun admin.</div><button class="cta" data-logout>Log keluar</button></div>`; return;
+  }
+  const focus = document.activeElement?.id, pos = $('#q')?.selectionStart;
+  v.innerHTML = listView();
+  if (focus === 'q') { const i = $('#q'); i.focus(); i.setSelectionRange(pos, pos); }
+}
+
+document.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  S.busy = true; S.err = ''; render();
+  try { await signInWithEmailAndPassword(auth, $('#em').value.trim(), $('#pw').value); }
+  catch { S.err = 'Emel atau kata laluan salah.'; }
+  S.busy = false; render();
+});
+document.addEventListener('input', (e) => { if (e.target.id === 'q') { S.q = e.target.value; render(); } });
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if ('logout' in d) { S.unsub?.(); return signOut(auth); }
+  if (d.tab) { S.tab = d.tab; return render(); }
+  if (d.do) {
+    const f = S.fams.find((x) => x.id === d.id);
+    if (d.do === 'reject' && !confirm(`Tolak akaun ${f?.email}? Dashboard mereka akan disekat (telefon anak tetap dilindungi).`)) return;
+    const ch = d.do === 'approve' ? { status: 'approved', approvedAt: Date.now() }
+      : d.do === 'reject' ? { status: 'rejected' }
+      : { status: 'trial', trialEnds: Math.max(Date.now(), f?.trialEnds || 0) + 7 * DAY };
+    try { await updateDoc(doc(db, 'families', d.id), ch); toast(d.do === 'approve' ? 'Diluluskan ✓' : d.do === 'reject' ? 'Ditolak' : 'Percubaan dilanjutkan 7 hari'); }
+    catch (err) { toast('Gagal: ' + (err.code || err.message)); }
+  }
+});
+
+onAuthStateChanged(auth, (u) => {
+  S.unsub?.(); S.unsub = null; S.user = u || null; S.fams = [];
+  if (u && (u.email || '').toLowerCase() === ADMIN) {
+    S.unsub = onSnapshot(collection(db, 'families'), (s) => { S.fams = s.docs.map((x) => ({ id: x.id, ...x.data() })); render(); },
+      (err) => { $('#view').innerHTML = `<div class="authwrap"><div class="err">Tiada kebenaran membaca senarai (${esc(err.code)}). Pastikan peraturan Firestore terbaru sudah diterbitkan.</div><button class="cta" data-logout>Log keluar</button></div>`; });
+  }
+  render();
+});
