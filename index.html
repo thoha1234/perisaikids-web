@@ -83,7 +83,11 @@ h1 .ln:nth-child(3) span{animation-delay:.24s}
 nav a.login{display:inline-flex;align-items:center;gap:7px;color:#3730A3;font-weight:700;background:#EEF2FF;border:1px solid #C7D2FE;margin-left:6px}
 nav a.login:hover{background:#E0E7FF;color:#312E81}
 .btn.s.login-btn{border:2px solid #4338CA;color:#3730A3}
-nav a.login,nav a.cta{white-space:nowrap}
+nav a.login,nav a.cta,nav a.inst{white-space:nowrap}
+nav a.inst{display:inline-flex;align-items:center;gap:6px;color:#fff;font-weight:700;background:linear-gradient(100deg,#0D9488,#14B8A6);box-shadow:0 6px 16px -6px rgba(13,148,136,.7);margin-left:6px}
+nav a.inst:hover{color:#fff;background:linear-gradient(100deg,#0F766E,#0D9488)}
+@media(max-width:900px){nav a.inst .lg{display:none}}
+@media(max-width:480px){nav a.login .js-dash-t{display:none}nav a.login{padding:9px 11px}nav a.inst{padding:9px 12px}}
 @media(max-width:420px){nav a.cta.reg{display:none}}
 .mbar{display:none}
 @media(max-width:720px){.mbar{display:flex;gap:10px;position:fixed;left:12px;right:12px;bottom:12px;z-index:60;padding:8px;border-radius:999px;background:rgba(255,255,255,.92);backdrop-filter:blur(14px);box-shadow:0 14px 40px -12px rgba(30,27,75,.45);border:1px solid #E0E7FF}
@@ -228,7 +232,7 @@ footer a{color:var(--muted);text-decoration:none}footer a:hover{color:var(--ink)
 
 <header id="hd"><div class="wrap hd">
   <a class="brand" href="/"><i><img src="/img/logo-mark.svg" alt="" width="40" height="40"></i><span>Perisai<em>Kids</em></span></a>
-  <nav><a class="hide" href="#ciri">Ciri</a><a class="hide" href="#pasang">Cara pasang</a><a class="hide" href="/privacy/">Privasi</a><a class="hide" href="/pasang/">Pasang</a><a class="login js-dash" href="/dashboard/"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg><span class="js-dash-t">Log masuk</span></a><a class="cta reg js-reg" href="/dashboard/?daftar=1">Daftar</a></nav>
+  <nav><a class="hide" href="#ciri">Ciri</a><a class="hide" href="#pasang">Cara pasang</a><a class="hide" href="/privacy/">Privasi</a><a class="inst" href="/pasang/"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7v7"/><path d="M9 11l3 3 3-3"/></svg><span>Pasang<span class="lg"> di telefon anak</span></span></a><a class="login js-dash" href="/dashboard/"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg><span class="js-dash-t">Log masuk</span></a><a class="cta reg js-reg" href="/dashboard/?daftar=1">Daftar</a></nav>
 </div></header>
 
 <main>
