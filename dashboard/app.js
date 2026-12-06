@@ -6,7 +6,7 @@ import {
   verifyPasswordResetCode, confirmPasswordReset,
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {
-  getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, query, orderBy, limit,
+  initializeFirestore, persistentLocalCache, persistentMultipleTabManager, memoryLocalCache, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, query, orderBy, limit,
   serverTimestamp, runTransaction, writeBatch,
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
@@ -20,7 +20,10 @@ const app = initializeApp({
 });
 const auth = getAuth(app);
 auth.languageCode = 'ms';
-const db = getFirestore(app);
+// Local cache (IndexedDB): the dashboard opens instantly with the last data, then updates live.
+let db;
+try { db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
+catch { db = initializeFirestore(app, { localCache: memoryLocalCache() }); }
 const RESET_SETTINGS = { url: location.origin + '/dashboard/' };
 
 // ---------------------------------------------------------------- helpers
@@ -104,9 +107,9 @@ function loadSel() { try { return JSON.parse(localStorage.getItem(SEL_KEY) || 'n
 function saveSel() { try { localStorage.setItem(SEL_KEY, JSON.stringify(S.sel)); } catch {} }
 const S = { sel: loadSel(), reset: null, tab: 'home', user: null, family: null, devices: [], events: [], kid: null, actKid: 'all', modal: null, busy: false, authMode: 'login', authErr: '', showPin: false };
 let unsubs = [];
-function stopListeners() { unsubs.forEach((u) => u()); unsubs = []; }
+function stopListeners() { unsubs.forEach((u) => u()); unsubs = []; if (evUnsub) { evUnsub(); evUnsub = null; } }
 
-const ONLINE_MS = 12 * 60 * 1000;
+const ONLINE_MS = 35 * 60 * 1000; // phones report every 15 min (and at once on any change)
 function devState(d) {
   const st = d.status || {};
   const seen = st.lastSeen?.toMillis ? st.lastSeen.toMillis() : 0;
@@ -214,9 +217,14 @@ function listen(uid) {
     S.devices = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.pairedAt?.toMillis?.() || 0) - (b.pairedAt?.toMillis?.() || 0));
     liveRender();
   }, (e) => toast(errMsg(e))));
-  unsubs.push(onSnapshot(query(collection(db, 'families', uid, 'events'), orderBy('at', 'desc'), limit(60)), (s) => {
-    S.events = s.docs.map((d) => ({ id: d.id, ...d.data() })); if (S.tab === 'act') liveRender();
-  }, () => {}));
+}
+let evUnsub = null;
+function listenEvents(on) {
+  if (on && !evUnsub && S.user) {
+    evUnsub = onSnapshot(query(collection(db, 'families', S.user.uid, 'events'), orderBy('at', 'desc'), limit(40)), (s) => {
+      S.events = s.docs.map((d) => ({ id: d.id, ...d.data() })); if (S.tab === 'act') liveRender();
+    }, () => {});
+  } else if (!on && evUnsub) { evUnsub(); evUnsub = null; }
 }
 const devRef = (id) => doc(db, 'families', S.user.uid, 'devices', id);
 async function sendCmd(id, key, value, msg) {
@@ -444,26 +452,32 @@ function modalView() {
   return `<div class="modal" data-close><div class="sheet" role="dialog" aria-modal="true">${inner}<button class="link" data-close>Batal</button></div></div>`;
 }
 
+let lastHtml = '';
 // Live data arrives while a form may be open: never wipe what the parent is typing.
 function liveRender() { if (S.modal || S.tab === 'pin' || (S.family && !S.family.pin)) return; render(); }
 
 function render() {
   const nav = $('#nav');
-  if (S.reset) { nav.hidden = true; $('#view').innerHTML = resetView(); return; }
-  if (S.user === null) { nav.hidden = true; $('#view').innerHTML = authView(); return; }
+  if (S.reset) { nav.hidden = true; $('#view').innerHTML = resetView(); lastHtml = ''; return; }
+  if (S.user === null) { nav.hidden = true; $('#view').innerHTML = authView(); lastHtml = ''; return; }
   if (S.loadErr && S.family === null) {
     nav.hidden = true;
     $('#view').innerHTML = `<div class="authwrap"><div class="logo"><i>${shield}</i>PerisaiKids</div><div class="err">${esc(S.loadErr)}</div>
       <p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Data akaun tidak dapat dibaca. Jika anda pemilik sistem: pastikan peraturan Firestore (Rules) sudah diterbitkan.</p>
       <button class="cta" onclick="location.reload()">Cuba lagi</button><button class="link" data-logout>Log keluar</button></div>`;
+    lastHtml = '';
     return;
   }
   if (S.user === undefined || S.family === null) return;
-  if (!S.family.pin) { nav.hidden = true; $('#view').innerHTML = needPinView(); return; }
+  if (!S.family.pin) { nav.hidden = true; $('#view').innerHTML = needPinView(); lastHtml = ''; return; }
   nav.hidden = false;
+  listenEvents(S.tab === 'act');
   const v = S.tab === 'kid' ? kid() : S.tab === 'pin' ? pinView() : S.tab === 'act' ? act() : S.tab === 'acc' ? acc() : home();
+  const html = v + modalView();
+  if (html === lastHtml) return; // nothing changed: no repaint, no flicker
+  lastHtml = html;
   const focus = document.activeElement?.id;
-  $('#view').innerHTML = v + modalView();
+  $('#view').innerHTML = html;
   if (focus && document.getElementById(focus)) document.getElementById(focus).focus();
   const cur = ['act', 'acc'].includes(S.tab) ? S.tab : 'home';
   nav.querySelectorAll('button').forEach((b) => (b.dataset.tab === cur ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
