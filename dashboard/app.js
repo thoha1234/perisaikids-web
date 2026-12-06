@@ -115,6 +115,11 @@ function devState(d) {
   const locked = !!st.locked && (!st.lockedUntil || st.lockedUntil > Date.now());
   return { st, seen, online, webOff, locked, protectedOk: st.protected !== false && !webOff };
 }
+const MISSING = { usage: 'Akses penggunaan', accessibility: 'Kebolehcapaian (Accessibility)', web: 'Penapis web keluarga (VPN)', admin: 'Pentadbir peranti' };
+function missingText(st) {
+  const m = (st.missing || []).map((k) => MISSING[k] || k);
+  return m.length ? 'Belum ON: ' + m.join(', ') + '. Buka PerisaiKids di telefon anak dan tekan item yang merah.' : 'Ada kebenaran yang dimatikan pada telefon anak';
+}
 function seenText(ms) {
   if (!ms) return 'Belum bersambung · buka PerisaiKids di telefon anak (perlu internet)';
   const m = Math.round((Date.now() - ms) / 60000);
@@ -345,7 +350,7 @@ function kid() {
     ${!seen ? '<div class="info"><b>Menunggu telefon ini bersambung.</b><br>1. Pastikan telefon anak ada internet.<br>2. Buka app PerisaiKids pada telefon anak sekali.<br>Telefon akan muncul di sini dalam 1 minit. Jika masih menunggu selepas 5 minit, tekan <b>Putuskan dari dashboard</b> di bawah dan sambung semula dengan kod baru.</div>' : ''}
     ${devState(d).locked ? `<div class="hero" style="background:#1E1B4B"><div><b>Telefon dikunci</b><br><span>${st.lockedUntil ? 'Semua app dibuka semula pada ' + new Date(st.lockedUntil).toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' }) : 'Sehingga anda buka kunci'} · panggilan &amp; app "Sentiasa dibenarkan" masih boleh</span></div><button style="color:#1E1B4B" data-cmd="unlock">Buka kunci sekarang</button></div>` : ''}
     ${paused ? `<div class="hero" style="background:#B45309"><div><b>Sekatan aplikasi dibuka</b><br><span>${until ? 'ON semula secara automatik pada ' + until : 'Dibuka sehingga dihidupkan semula'} · penapis web keluarga kekal ON</span></div><button style="color:#B45309" data-cmd="resume">ON sekarang</button></div>`
-      : `<div class="hero" style="background:${st.protected === false ? '#B45309' : '#15803D'}"><div><b>${st.protected === false ? 'Perlindungan tidak lengkap' : 'Sekatan aplikasi ON'}</b><br><span>${st.protected === false ? 'Ada kebenaran yang dimatikan pada telefon anak' : 'Had masa, jadual dan senarai sekat sedang berjalan'}</span></div><button style="color:#15803D" data-modal="pause">Buka sekatan app…</button></div>`}
+      : `<div class="hero" style="background:${st.protected === false ? '#B45309' : '#15803D'}"><div><b>${st.protected === false ? 'Perlindungan tidak lengkap' : 'Sekatan aplikasi ON'}</b><br><span>${st.protected === false ? esc(missingText(st)) : 'Had masa, jadual dan senarai sekat sedang berjalan'}</span></div><button style="color:#15803D" data-modal="pause">Buka sekatan app…</button></div>`}
     ${(() => { const w = devState(d).webOff; const wu = w ? new Date(st.webOffUntil).toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' }) : '';
       return `<div class="card" style="flex-direction:row;align-items:center;${w ? 'border:1.5px solid #FCA5A5' : ''}"><div class="grow"><div class="lbl" style="margin:0">PENAPIS WEB KELUARGA</div>
       <b style="font-size:17px;color:${w ? '#B91C1C' : '#15803D'}">${w ? 'OFF hingga ' + wu : 'ON'}</b></div>
