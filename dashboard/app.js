@@ -105,7 +105,7 @@ function errMsg(e) {
 const SEL_KEY = 'pk_sel';
 function loadSel() { try { return JSON.parse(localStorage.getItem(SEL_KEY) || 'null'); } catch { return null; } }
 function saveSel() { try { localStorage.setItem(SEL_KEY, JSON.stringify(S.sel)); } catch {} }
-const S = { sel: loadSel(), reset: null, tab: 'home', user: null, family: null, devices: [], events: [], kid: null, actKid: 'all', modal: null, busy: false, authMode: new URLSearchParams(location.search).has('daftar') ? 'register' : 'login', authErr: '', showPin: false, tEmail: '', tMember: null, tMsg: '', tBusy: false };
+const S = { sel: loadSel(), reset: null, tab: 'home', user: null, family: null, devices: [], events: [], kid: null, actKid: 'all', modal: null, busy: false, authMode: new URLSearchParams(location.search).has('daftar') ? 'register' : 'login', authErr: '', showPin: false };
 let unsubs = [];
 function stopListeners() { unsubs.forEach((u) => u()); unsubs = []; if (evUnsub) { evUnsub(); evUnsub = null; } }
 
@@ -237,37 +237,30 @@ function quickActs(d, big) {
   </div>`;
 }
 
-// ---------------------------------------------------------------- install on a child's phone
-// Google Play closed test: the child's Google account must join the tester group before Play shows the app.
-const TESTER_API = 'https://script.google.com/macros/s/AKfycby2LQ1jebamRrW-RvaRngbWFOkYQxNxNQi8Wch0Y8xxzYZOOvJDM3uTs70Pw6CuMvZW/exec';
-const GROUP_URL = 'https://groups.google.com/g/perisaikids-testers';
-const PLAY_URL = 'https://play.google.com/apps/testing/com.perisaikids.app';
-function installSteps() {
-  const m = S.tMember;
-  const st = (n, on, done) => `<span style="flex:0 0 28px;height:28px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;background:${done ? '#15803D' : on ? '#4F46E5' : '#E2E8F0'};color:${done || on ? '#fff' : '#64748B'}">${done ? '✓' : n}</span>`;
-  const row = (n, on, done, body) => `<li style="display:flex;gap:12px;align-items:flex-start">${st(n, on, done)}<div style="flex:1;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.5;color:#334155">${body}</div></li>`;
-  const btn = (href, label, primary) => `<a href="${href}" target="_blank" rel="noopener" style="display:inline-block;text-align:center;padding:11px 14px;border-radius:12px;font-weight:700;text-decoration:none;${primary ? 'background:#4F46E5;color:#fff' : 'background:#EEF2FF;color:#3730A3'}">${label} ↗</a>`;
-  return `<ol style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:18px;text-align:left">
-    ${row(1, true, m === true, `<b>Semak emel Google telefon anak</b><span>Emel Gmail yang log masuk di Play Store telefon anak.</span>
-      <form id="tform" style="display:flex;gap:8px"><input id="tem" type="email" inputmode="email" placeholder="contoh@gmail.com" value="${esc(S.tEmail)}" style="flex:1 1 0;width:0;min-width:0;padding:11px 12px;border:1px solid #CBD5E1;border-radius:12px;font-size:15px" required><button class="cta" style="flex:none;width:auto;padding:0 16px;margin:0" type="submit" ${S.tBusy ? 'disabled' : ''}>${S.tBusy ? '…' : 'Semak'}</button></form>
-      ${S.tMsg ? `<span style="font-weight:600;color:${m === true ? '#15803D' : m === false ? '#B45309' : '#B91C1C'}">${esc(S.tMsg)}</span>` : ''}`)}
-    ${row(2, m !== true, m === true, `<b>Sertai kumpulan penguji</b><span>Pada telefon anak, log masuk dengan emel yang sama dan tekan <b>"Join group"</b>.</span>${btn(GROUP_URL, 'Sertai sebagai penguji', false)}`)}
-    ${row(3, m === true, false, `<b>Muat turun di Google Play</b><span>Pada telefon anak, tekan <b>"Become a tester"</b>, kemudian <b>"Download it on Google Play"</b>.</span>${btn(PLAY_URL, 'Muat turun di Google Play', true)}`)}
-    ${row(4, false, false, `<b>Log masuk dalam app</b><span>Buka PerisaiKids dan log masuk dengan <b>${esc(S.user?.email || '')}</b>. Telefon akan muncul di sini secara automatik.</span>`)}
-  </ol>
-  <p style="margin:4px 0 0;font-size:13px;color:#64748B;text-align:left">Tidak berjaya? <a href="https://wa.me/60149645969" target="_blank" rel="noopener">WhatsApp 014-964 5969</a>, kami bantu daftarkan anda.</p>`;
+// ---------------------------------------------------------------- guided setup
+// Parents go: 1 register, 2 family PIN, 3 install on the child's phone (guide at /pasang, opened on that phone).
+const PASANG = 'https://perisaikids.ktlabs.my/pasang/';
+function stepHead(n, title, next) {
+  const dots = [1, 2, 3].map((k) => `<i style="flex:1;height:6px;border-radius:3px;background:${k <= n ? '#4F46E5' : '#E0E7FF'}"></i>`).join('');
+  return `<div style="display:flex;flex-direction:column;gap:6px;width:100%"><div style="display:flex;gap:6px">${dots}</div>
+    <span style="font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#6366F1">Langkah ${n} daripada 3 · ${title}</span>
+    ${next ? `<span style="font-size:13px;color:#64748B">Seterusnya: <b style="color:#1E1B4B">${next}</b></span>` : ''}</div>`;
 }
-async function checkTester() {
-  const e = (S.tEmail || '').trim().toLowerCase();
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) { S.tMember = null; S.tMsg = 'Sila masukkan emel yang betul.'; return render(); }
-  S.tBusy = true; S.tMsg = ''; render();
-  try {
-    const d = await (await fetch(TESTER_API + '?email=' + encodeURIComponent(e))).json();
-    if (!d.ok && /Invalid email/i.test(d.error || '')) { S.tMember = null; S.tMsg = 'Emel ini bukan akaun Google. Guna Gmail yang log masuk di Play Store telefon anak.'; }
-    else if (!d.ok) throw new Error();
-    else { S.tMember = !!d.member; S.tMsg = d.member ? 'Sudah penguji. Teruskan ke langkah 3.' : 'Belum penguji. Sertai kumpulan di langkah 2, kemudian semak semula.'; }
-  } catch (_) { S.tMember = null; S.tMsg = 'Tidak dapat menyemak sekarang. Ikut langkah 2 dan 3.'; }
-  S.tBusy = false; render();
+function installSteps() {
+  const email = S.user?.email || '';
+  const wa = 'https://wa.me/?text=' + encodeURIComponent('Pasang PerisaiKids di telefon anak: buka pautan ini DI TELEFON ANAK dan ikut langkah. ' + PASANG + '?e=' + email);
+  const box = 'background:#F8FAFC;border:1px solid #E2E8F0;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;text-align:left';
+  const btn = (href, label, primary, ext) => `<a href="${href}" ${ext ? 'target="_blank" rel="noopener"' : ''} style="display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:14px;font-weight:700;font-size:16px;text-decoration:none;${primary ? 'background:linear-gradient(100deg,#4F46E5,#7C6CF0);color:#fff' : 'background:#EEF2FF;color:#3730A3'}">${label}</a>`;
+  return `<p style="margin:0;font-size:15px;line-height:1.6;color:#334155;text-align:left">Sekarang pasang PerisaiKids <b>di telefon anak</b> dari Google Play. Panduan langkah demi langkah ada di <b>perisaikids.ktlabs.my/pasang</b>. Pilih satu cara:</p>
+    <div style="${box}"><b style="font-size:15px">Cara A: Anda sedang pegang telefon anak</b>
+      <span style="font-size:14px;color:#475569;line-height:1.5">Buka dashboard ini di telefon anak? Tekan butang di bawah.</span>
+      ${btn('/pasang/?e=' + encodeURIComponent(email), 'Mula panduan pasang →', true)}</div>
+    <div style="${box}"><b style="font-size:15px">Cara B: Hantar ke telefon anak</b>
+      <span style="font-size:14px;color:#475569;line-height:1.5">Hantar pautan melalui WhatsApp ke telefon anak, atau imbas kod QR ini dengan kamera telefon anak.</span>
+      ${btn(wa, 'Hantar pautan melalui WhatsApp ↗', false, true)}
+      <img src="/img/qr-pasang.svg" alt="Kod QR ke perisaikids.ktlabs.my/pasang" width="140" height="140" style="align-self:center;background:#fff;border-radius:12px;padding:6px"></div>
+    <div style="display:flex;gap:10px;align-items:center;background:#EEF2FF;border-radius:14px;padding:12px 14px;text-align:left"><span style="flex:none;width:10px;height:10px;border-radius:5px;background:#6366F1;animation:pkp 1.2s infinite"></span><span style="font-size:14px;color:#3730A3;line-height:1.5">Menunggu telefon anak… Selepas anak log masuk dalam app dengan <b>${esc(email)}</b>, telefon muncul di sini secara automatik.</span></div>
+    <style>@keyframes pkp{0%,100%{opacity:1}50%{opacity:.25}}</style>`;
 }
 
 // ---------------------------------------------------------------- auth views
@@ -275,7 +268,9 @@ function authView() {
   const m = S.authMode;
   const title = m === 'register' ? 'Daftar akaun ibu bapa' : m === 'reset' ? 'Lupa kata laluan' : 'Log masuk';
   return `<div class="authwrap">
+    <a href="/" style="align-self:flex-start;display:inline-flex;align-items:center;gap:6px;padding:10px 14px;border-radius:12px;background:#EEF2FF;color:#3730A3;font-weight:700;font-size:14px;text-decoration:none">← Kembali ke laman utama</a>
     <div class="logo"><i>${shield}</i><span>Perisai<em>Kids</em></span></div>
+    ${m === 'register' ? stepHead(1, 'Daftar akaun', 'Tetapkan PIN keluarga, kemudian pasang di telefon anak') : ''}
     <h1 style="margin:8px 0 0;font-size:26px;font-weight:800">${title}</h1>
     ${m === 'register' ? '<div class="info">Kata laluan yang anda cipta di sini ialah <b>kata laluan utama</b>. Ia diperlukan untuk buka tetapan PerisaiKids dan buang app dari telefon anak. Jangan beri kepada anak.</div>' : ''}
     ${m === 'reset' ? '<div class="info">Kami akan hantar pautan untuk set kata laluan baru ke emel anda. Semak juga folder <b>Spam</b>. Pautan membawa anda terus ke dashboard.</div>' : ''}
@@ -286,7 +281,7 @@ function authView() {
       ${m === 'register' ? '<div class="field"><label for="pw2">Taip semula kata laluan utama</label><input id="pw2" type="password" autocomplete="new-password" required></div>' : ''}
       <button class="cta" type="submit" ${S.busy ? 'disabled' : ''}>${S.busy ? 'Sila tunggu…' : m === 'register' ? 'Daftar' : m === 'reset' ? 'Hantar pautan' : 'Log masuk'}</button>
     </form>
-    ${m === 'login' ? '<button class="link" data-auth="reset">Lupa kata laluan?</button><button class="link" data-auth="register">Belum ada akaun? Daftar percuma</button>' : '<button class="link" data-auth="login">Kembali ke log masuk</button>'}
+    ${m === 'login' ? '<button class="link" data-auth="reset">Lupa kata laluan?</button><button class="cta" style="background:#EEF2FF;color:#3730A3" data-auth="register">Belum ada akaun? Daftar percuma</button>' : '<button class="link" data-auth="login">Kembali ke log masuk</button>'}
     <p style="font-size:12px;color:#64748B;text-align:center;margin:8px 0 0"><a href="/privacy/">Dasar Privasi</a> · <a href="/">Laman utama</a></p>
   </div>`;
 }
@@ -435,11 +430,12 @@ async function submitReset() {
 function needPinView() {
   return `<div class="authwrap">
     <div class="logo"><i>${shield}</i><span>Perisai<em>Kids</em></span></div>
+    ${stepHead(2, 'PIN keluarga', 'Pasang PerisaiKids di telefon anak')}
     <h1 style="margin:8px 0 0;font-size:24px;font-weight:800">Tetapkan PIN keluarga</h1>
     <div class="info">Satu PIN untuk <b>semua telefon anak</b>. PIN hanya untuk <b>buka semua aplikasi yang disekat selama 30 minit</b> (boleh diulang). Tukar PIN bila-bila masa untuk kunci semula semua telefon. Tetapan PerisaiKids, OFF dan buang app pada telefon perlukan <b>kata laluan utama</b>.</div>
     <form id="pinform" style="display:flex;flex-direction:column;gap:14px;align-items:center">
       <div class="field" style="align-items:center"><label for="np">PIN (4–6 nombor)</label><input id="np" class="pin" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" required></div>
-      <button class="cta" type="submit">Simpan PIN</button>
+      <button class="cta" type="submit">Simpan PIN & teruskan →</button>
     </form>
   </div>`;
 }
@@ -457,7 +453,7 @@ function home() {
     ${trialBanner()}
     ${ds.length ? `<div class="stats"><div><b style="color:#15803D">${ok}</b><span>Dilindungi</span></div><div><b style="color:${warn ? '#B45309' : '#1E1B4B'}">${warn}</b><span>Perlu perhatian</span></div><div><b>${fmt(total)}</b><span>Hiburan hari ini</span></div></div>` : ''}
     <div class="body" style="padding-top:4px">
-    ${ds.length ? '' : `<div class="empty" style="align-items:stretch;text-align:left;gap:14px"><b style="font-size:17px">Pasang PerisaiKids pada telefon anak</b>${installSteps()}</div>`}
+    ${ds.length ? '' : `<div class="empty" style="align-items:stretch;text-align:left;gap:14px">${stepHead(3, 'Pasang di telefon anak', '')}<b style="font-size:19px">Pasang PerisaiKids di telefon anak</b>${installSteps()}</div>`}
     ${ds.map((d, i) => {
       const { st, seen } = devState(d);
       const lim = st.limitMin || 0, used = st.usedMin || 0;
@@ -701,7 +697,6 @@ document.addEventListener('submit', async (e) => {
   const id = e.target.id;
   try {
     if (id === 'authform') return submitAuth();
-    if (id === 'tform') return checkTester();
     if (id === 'resetform') return submitReset();
     if (id === 'pinform') {
       const v = $('#np').value.trim();
@@ -737,7 +732,6 @@ document.addEventListener('submit', async (e) => {
   } catch (err) { toast(err.code ? errMsg(err) : err.message); }
 });
 
-document.addEventListener('input', (e) => { if (e.target.id === 'tem') S.tEmail = e.target.value; });
 document.addEventListener('input', (e) => { if (e.target.id === 'rq' && S.rd) { S.rd.q = e.target.value; render(); } });
 
 document.addEventListener('click', async (e) => {

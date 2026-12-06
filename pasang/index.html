@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pasang PerisaiKids di telefon anak</title>
+<link rel="icon" type="image/png" href="/img/favicon-64.png">
+<meta name="theme-color" content="#1E1B4B">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:#F5F5FB;color:#1E1B4B;-webkit-font-smoothing:antialiased}
+.top{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;max-width:560px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:8px;text-decoration:none;color:#1E1B4B;font-weight:800;font-size:17px}
+.brand img{width:32px;height:32px;border-radius:9px}.brand em{font-style:normal;color:#D97706}
+.home{color:#4F46E5;font-weight:700;font-size:14px;text-decoration:none}
+main{max-width:560px;margin:0 auto;padding:0 16px 40px}
+.prog{display:flex;gap:6px;margin:6px 0 10px}.prog i{flex:1;height:6px;border-radius:3px;background:#E0E7FF}.prog i.on{background:#4F46E5}
+.count{font-size:13px;font-weight:700;color:#6366F1;letter-spacing:.04em;text-transform:uppercase}
+.card{background:#fff;border-radius:20px;padding:22px 20px;box-shadow:0 10px 30px -18px rgba(30,27,75,.35);display:flex;flex-direction:column;gap:14px;margin-top:8px}
+h1{font-size:24px;line-height:1.25;margin:0;font-weight:800}
+p{margin:0;font-size:16px;line-height:1.6;color:#334155}
+ol.how{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px;counter-reset:h}
+ol.how li{counter-increment:h;position:relative;padding-left:36px;font-size:16px;line-height:1.55;color:#334155}
+ol.how li:before{content:counter(h);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:13px;background:#EEF2FF;color:#4F46E5;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;border-radius:14px;font-weight:700;font-size:17px;text-decoration:none;border:0;cursor:pointer;font-family:inherit;width:100%;padding:0 16px}
+.btn.p{background:linear-gradient(100deg,#4F46E5,#7C6CF0);color:#fff;box-shadow:0 10px 24px -10px rgba(79,70,229,.7)}
+.btn.s{background:#EEF2FF;color:#3730A3}
+.btn.g{background:#15803D;color:#fff}
+.btn[disabled]{opacity:.6}
+.row{display:flex;gap:10px}.row .btn{flex:1}
+.back{background:none;border:0;color:#64748B;font-weight:600;font-size:15px;cursor:pointer;font-family:inherit;padding:8px;align-self:flex-start}
+.next{background:#F8FAFC;border:1px dashed #CBD5E1;border-radius:14px;padding:12px 14px;font-size:14px;color:#475569}
+.next b{color:#1E1B4B}
+input{width:100%;padding:14px;border:1.5px solid #CBD5E1;border-radius:14px;font-size:17px;font-family:inherit}
+input:focus{outline:none;border-color:#4F46E5}
+.msg{font-weight:700;font-size:15px;line-height:1.5}.ok{color:#15803D}.warn{color:#B45309}.err{color:#B91C1C}
+.tip{background:#FFFBEB;color:#92400E;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.5}
+.big{font-size:40px;text-align:center}
+.help{text-align:center;font-size:14px;color:#64748B;margin-top:18px}.help a{color:#4F46E5;font-weight:700}
+kbd{font-family:inherit;font-weight:700;background:#F1F5F9;border:1px solid #E2E8F0;border-radius:6px;padding:1px 6px;color:#1E1B4B}
+</style>
+</head>
+<body>
+<div class="top">
+  <a class="brand" href="/"><img src="/img/logo-mark.svg" alt=""><span>Perisai<em>Kids</em></span></a>
+  <a class="home" href="/">← Laman utama</a>
+</div>
+<main>
+  <div class="prog" id="prog"></div>
+  <div class="count" id="count"></div>
+  <div class="card" id="card"></div>
+  <p class="help">Tersangkut? <a href="https://wa.me/60149645969" target="_blank" rel="noopener">WhatsApp 014-964 5969</a>, kami bantu.</p>
+</main>
+<script>
+(function(){
+  var API = 'https://script.google.com/macros/s/AKfycby2LQ1jebamRrW-RvaRngbWFOkYQxNxNQi8Wch0Y8xxzYZOOvJDM3uTs70Pw6CuMvZW/exec';
+  var GROUP = 'https://groups.google.com/g/perisaikids-testers';
+  var PLAY = 'https://play.google.com/apps/testing/com.perisaikids.app';
+  var q = new URLSearchParams(location.search);
+  var parent = q.get('e') || '';
+  var S = { i: 0, email: '', member: null, msg: '', cls: '', busy: false };
+  try { S.email = localStorage.getItem('pk_email') || ''; } catch (_) {}
+  function esc(s){ return String(s||'').replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+  var steps = [
+    { t: 'Mula di telefon anak', body: function(){ return '<div class="big">📱</div>'
+        + '<p>Semua langkah di halaman ini dibuat <b>di telefon anak</b>, bukan di telefon anda.</p>'
+        + '<ol class="how"><li>Pastikan telefon anak ada <b>internet</b> (WiFi atau data).</li><li>Pastikan telefon anak boleh buka <b>Play Store</b> (sudah log masuk akaun Google).</li><li>Halaman ini mesti dibuka di telefon anak. Jika anda di telefon sendiri, buka <b>perisaikids.ktlabs.my/pasang</b> di telefon anak.</li></ol>'
+        + '<button class="btn p" data-next>Saya di telefon anak sekarang →</button>'; } },
+    { t: 'Semak akaun Google telefon anak', body: function(){ return '<p>Masukkan emel Gmail yang digunakan di <b>Play Store</b> telefon anak.</p>'
+        + '<div class="tip"><b>Tak tahu emelnya?</b> Buka <b>Play Store</b> › tekan <b>gambar bulat</b> di atas kanan › emel ada di bawah nama.</div>'
+        + '<form id="f"><input id="em" type="email" inputmode="email" autocomplete="email" placeholder="contoh@gmail.com" value="'+esc(S.email)+'" required></form>'
+        + (S.msg ? '<div class="msg '+S.cls+'">'+esc(S.msg)+'</div>' : '')
+        + '<button class="btn p" id="chk" '+(S.busy?'disabled':'')+'>'+(S.busy?'Menyemak…':'Semak emel')+'</button>'; } },
+    { t: 'Sertai kumpulan penguji', body: function(){ return '<p>PerisaiKids masih dalam ujian. Telefon anak perlu <b>sertai kumpulan penguji</b> dulu (sekali sahaja).</p>'
+        + '<ol class="how"><li>Tekan butang biru di bawah.</li><li>Jika diminta, pilih akaun <b>'+esc(S.email||'Gmail anak')+'</b>.</li><li>Tekan <kbd>Join group</kbd> (Sertai kumpulan).</li><li>Kembali ke halaman ini dan tekan <b>Dah sertai, semak</b>.</li></ol>'
+        + '<a class="btn p" href="'+GROUP+'" target="_blank" rel="noopener">Buka kumpulan penguji ↗</a>'
+        + (S.msg ? '<div class="msg '+S.cls+'">'+esc(S.msg)+'</div>' : '')
+        + '<button class="btn s" id="chk" '+(S.busy?'disabled':'')+'>'+(S.busy?'Menyemak…':'Dah sertai, semak')+'</button>'; } },
+    { t: 'Muat turun di Google Play', body: function(){ return '<p>Sekarang pasang PerisaiKids dari Google Play.</p>'
+        + '<ol class="how"><li>Tekan butang biru di bawah.</li><li>Tekan <kbd>Become a tester</kbd> (Jadi penguji).</li><li>Tekan pautan <kbd>Download it on Google Play</kbd>.</li><li>Di Play Store, tekan <kbd>Pasang</kbd> / <kbd>Install</kbd> dan tunggu sehingga siap.</li></ol>'
+        + '<a class="btn p" href="'+PLAY+'" target="_blank" rel="noopener">Buka Google Play ↗</a>'
+        + '<div class="tip">Jika Play Store kata app <b>tidak tersedia</b>, tunggu 5–10 minit selepas sertai kumpulan, kemudian cuba lagi.</div>'
+        + '<button class="btn s" data-next>Dah pasang →</button>'; } },
+    { t: 'Buka app dan log masuk', body: function(){ return '<p>Buka PerisaiKids di telefon anak dan sambung ke akaun anda.</p>'
+        + '<ol class="how"><li>Buka app <b>PerisaiKids</b>.</li><li>Pilih <kbd>Bahasa Melayu</kbd>.</li><li>Di skrin <b>Log masuk akaun ibu bapa</b>, masukkan emel '+(parent?'<b>'+esc(parent)+'</b>':'<b>akaun dashboard anda</b>')+' dan <b>kata laluan utama</b> yang anda cipta semasa daftar.</li><li>Tekan <kbd>Sambung</kbd>.</li></ol>'
+        + '<div class="tip">Ini emel dan kata laluan <b>ibu bapa</b> (akaun dashboard), bukan akaun Google anak.</div>'
+        + '<button class="btn s" data-next>Dah log masuk →</button>'; } },
+    { t: 'Hidupkan semua perlindungan', body: function(){ return '<p>App akan tunjuk <b>senarai semakan</b>. Tekan setiap baris dan benarkan, sehingga <b>semua bertanda hijau</b>.</p>'
+        + '<ol class="how"><li><b>Servis kebolehcapaian</b>: cari PerisaiKids › ON.</li><li><b>Akses penggunaan</b>: cari PerisaiKids › ON.</li><li><b>Penapis web</b>: tekan OK pada mesej VPN.</li><li><b>Pentadbir peranti</b>, <b>bateri</b> dan <b>pemberitahuan</b>: tekan Benarkan.</li></ol>'
+        + '<button class="btn g" data-next>Semua dah hijau ✓</button>'; } },
+    { t: 'Siap!', body: function(){ return '<div class="big">🎉</div>'
+        + '<p><b>Telefon anak kini dilindungi.</b> Ia akan muncul dalam dashboard anda dalam masa 1 minit.</p>'
+        + '<ol class="how"><li>Di telefon <b>anda</b>, buka dashboard untuk tetapkan had masa, aplikasi disekat dan jadual tidur.</li><li>Ada anak lain? Ulang panduan ini di telefon anak tersebut.</li></ol>'
+        + '<a class="btn p" href="/dashboard/">Buka dashboard →</a>'; } }
+  ];
+
+  function render(){
+    var n = steps.length, s = steps[S.i];
+    document.getElementById('prog').innerHTML = steps.map(function(_, k){ return '<i class="'+(k<=S.i?'on':'')+'"></i>'; }).join('');
+    document.getElementById('count').textContent = 'Langkah ' + (S.i+1) + ' daripada ' + n;
+    var nx = S.i < n-1 ? '<div class="next">Seterusnya: <b>' + steps[S.i+1].t + '</b></div>' : '';
+    document.getElementById('card').innerHTML = '<h1>' + s.t + '</h1>' + s.body() + nx + (S.i ? '<button class="back" data-back>← Kembali</button>' : '');
+    window.scrollTo(0, 0);
+  }
+  function go(i){ S.i = Math.max(0, Math.min(steps.length-1, i)); S.msg = ''; render(); }
+  function check(){
+    var inp = document.getElementById('em'); if (inp) S.email = inp.value.trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(S.email)) { if (S.i !== 1) { go(1); } S.msg = 'Sila masukkan emel yang betul.'; S.cls = 'err'; return render(); }
+    try { localStorage.setItem('pk_email', S.email); } catch (_) {}
+    var again = S.i === 2;
+    S.busy = true; S.msg = ''; render();
+    fetch(API + '?email=' + encodeURIComponent(S.email)).then(function(r){ return r.json(); }).then(function(d){
+      S.busy = false;
+      if (!d.ok && /Invalid email/i.test(d.error || '')) { S.i = 1; S.msg = 'Emel ini bukan akaun Google. Guna Gmail yang log masuk di Play Store telefon anak.'; S.cls = 'err'; return render(); }
+      if (!d.ok) throw 0;
+      if (d.member) { S.i = 3; S.msg = ''; render(); return; }
+      S.i = 2; S.msg = again ? 'Belum lagi. Pastikan anda tekan "Join group" dengan akaun ' + S.email + ', tunggu 1 minit, kemudian semak semula.' : 'Emel ini belum penguji. Ikut langkah di bawah.'; S.cls = 'warn'; render();
+    }).catch(function(){ S.busy = false; S.i = Math.max(S.i, 2); S.msg = 'Tidak dapat menyemak sekarang. Ikut langkah di bawah, kemudian teruskan.'; S.cls = 'err'; render(); });
+  }
+  document.addEventListener('click', function(e){
+    var t = e.target.closest('button'); if (!t) return;
+    if (t.hasAttribute('data-next')) go(S.i + 1);
+    else if (t.hasAttribute('data-back')) go(S.i - 1);
+    else if (t.id === 'chk') check();
+  });
+  document.addEventListener('submit', function(e){ e.preventDefault(); check(); });
+  var start = parseInt(q.get('langkah') || '1', 10) - 1;
+  if (start > 0 && start < steps.length) S.i = start;
+  render();
+})();
+</script>
+</body>
+</html>
