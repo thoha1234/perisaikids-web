@@ -28,7 +28,7 @@ const CHIP = {
 };
 
 function loginView() {
-  return `<div class="authwrap"><div class="logo"><i><svg width="22" height="22" viewBox="0 0 24 24"><path fill="#fff" d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg></i>PerisaiKids Admin</div>
+  return `<div class="authwrap"><div class="logo"><i><img src="/img/logo-mark.svg" alt="" width="40" height="40"></i><span>Perisai<em>Kids</em></span>&nbsp;<small>Admin</small></div>
     ${S.err ? `<div class="err">${esc(S.err)}</div>` : ''}
     <form id="lf" style="display:flex;flex-direction:column;gap:14px">
       <div class="field"><label for="em">Emel admin</label><input id="em" type="email" value="${ADMIN}" autocomplete="email" required></div>

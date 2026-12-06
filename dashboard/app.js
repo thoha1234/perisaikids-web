@@ -144,7 +144,7 @@ function pill(d) {
 }
 const AVC = ['#E0E7FF;color:#4338CA', '#FFEDD5;color:#C2410C', '#DCFCE7;color:#15803D', '#DBEAFE;color:#1D4ED8', '#FCE7F3;color:#BE185D'];
 const back = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1E1B4B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
-const shield = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg>';
+const shield = '<img src="/img/logo-mark.svg" alt="" width="40" height="40">';
 
 // ---------------------------------------------------------------- account state (admin approval / trial)
 const DAY = 86400000;
@@ -193,7 +193,7 @@ function trialBanner() {
 }
 function blockedView() {
   const a = acct();
-  return `<div class="authwrap"><div class="logo"><i>${shield}</i>PerisaiKids</div>
+  return `<div class="authwrap"><div class="logo"><i>${shield}</i><span>Perisai<em>Kids</em></span></div>
     <h1 style="margin:8px 0 0;font-size:24px;font-weight:800">${a.status === 'rejected' ? 'Akaun tidak diluluskan' : 'Tempoh percubaan tamat'}</h1>
     <div class="info">${a.status === 'rejected' ? 'Akaun ini tidak diluluskan oleh admin.' : 'Percubaan percuma 7 hari telah tamat dan akaun anda masih menunggu kelulusan admin.'}
     Telefon anak <b>tetap dilindungi</b> dengan tetapan terakhir, tetapi tetapan tidak boleh diubah dari dashboard buat masa ini.</div>
@@ -242,7 +242,7 @@ function authView() {
   const m = S.authMode;
   const title = m === 'register' ? 'Daftar akaun ibu bapa' : m === 'reset' ? 'Lupa kata laluan' : 'Log masuk';
   return `<div class="authwrap">
-    <div class="logo"><i>${shield}</i>PerisaiKids</div>
+    <div class="logo"><i>${shield}</i><span>Perisai<em>Kids</em></span></div>
     <h1 style="margin:8px 0 0;font-size:26px;font-weight:800">${title}</h1>
     ${m === 'register' ? '<div class="info">Kata laluan yang anda cipta di sini ialah <b>kata laluan utama</b>. Ia diperlukan untuk buka tetapan PerisaiKids dan buang app dari telefon anak. Jangan beri kepada anak.</div>' : ''}
     ${m === 'reset' ? '<div class="info">Kami akan hantar pautan untuk set kata laluan baru ke emel anda. Semak juga folder <b>Spam</b>. Pautan membawa anda terus ke dashboard.</div>' : ''}
@@ -366,7 +366,7 @@ async function pairDevice(code, name) {
 function resetView() {
   const r = S.reset;
   return `<div class="authwrap">
-    <div class="logo"><i>${shield}</i>PerisaiKids</div>
+    <div class="logo"><i>${shield}</i><span>Perisai<em>Kids</em></span></div>
     <h1 style="margin:8px 0 0;font-size:26px;font-weight:800">Set kata laluan baru</h1>
     ${r.err ? `<div class="err">${esc(r.err)}</div>` : ''}
     ${r.email ? `<div class="info">Akaun: <b>${esc(r.email)}</b><br>Kata laluan baru ini akan jadi <b>kata laluan utama</b> untuk semua telefon anak.</div>
@@ -401,7 +401,7 @@ async function submitReset() {
 // ---------------------------------------------------------------- views
 function needPinView() {
   return `<div class="authwrap">
-    <div class="logo"><i>${shield}</i>PerisaiKids</div>
+    <div class="logo"><i>${shield}</i><span>Perisai<em>Kids</em></span></div>
     <h1 style="margin:8px 0 0;font-size:24px;font-weight:800">Tetapkan PIN keluarga</h1>
     <div class="info">Satu PIN untuk <b>semua telefon anak</b>. PIN hanya untuk <b>buka semua aplikasi yang disekat selama 30 minit</b> (boleh diulang). Tukar PIN bila-bila masa untuk kunci semula semua telefon. Tetapan PerisaiKids, OFF dan buang app pada telefon perlukan <b>kata laluan utama</b>.</div>
     <form id="pinform" style="display:flex;flex-direction:column;gap:14px;align-items:center">
@@ -638,7 +638,7 @@ function render() {
   if (S.user === null) { nav.hidden = true; $('#view').innerHTML = authView(); lastHtml = ''; return; }
   if (S.loadErr && S.family === null) {
     nav.hidden = true;
-    $('#view').innerHTML = `<div class="authwrap"><div class="logo"><i>${shield}</i>PerisaiKids</div><div class="err">${esc(S.loadErr)}</div>
+    $('#view').innerHTML = `<div class="authwrap"><div class="logo"><i>${shield}</i><span>Perisai<em>Kids</em></span></div><div class="err">${esc(S.loadErr)}</div>
       <p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Data akaun tidak dapat dibaca. Jika anda pemilik sistem: pastikan peraturan Firestore (Rules) sudah diterbitkan.</p>
       <button class="cta" onclick="location.reload()">Cuba lagi</button><button class="link" data-logout>Log keluar</button></div>`;
     lastHtml = '';

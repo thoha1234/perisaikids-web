@@ -59,7 +59,7 @@ a{color:#4338CA;text-decoration:none}
 @keyframes sp{to{transform:rotate(360deg)}}
 .authwrap{padding:32px 20px;display:flex;flex-direction:column;gap:16px}
 .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px}
-.logo i{width:40px;height:40px;border-radius:12px;background:#4338CA;display:grid;place-items:center}
+.logo i{width:44px;height:44px;display:grid;place-items:center;filter:drop-shadow(0 6px 14px rgba(67,56,202,.35))}.logo i img{width:44px;height:44px;display:block}.logo em{font-style:normal;color:#D97706}.logo small{font-size:12px;font-weight:700;color:#fff;background:#1E1B4B;border-radius:999px;padding:3px 9px}
 .field{display:flex;flex-direction:column;gap:6px}
 .field label{font-size:14px;font-weight:600;color:#334155}
 .field input{height:52px;border:1.5px solid #CBD5E1;border-radius:12px;padding:0 14px;font:500 16px Inter,sans-serif;color:#1E1B4B;background:#fff}
@@ -136,3 +136,11 @@ body{background:#E9E7F5}
 .prem li{display:flex;align-items:center;gap:10px;font-size:14px;line-height:1.35}
 .prem li svg{flex:none}
 .prem .wa{margin-top:4px;position:relative;z-index:1}
+
+/* brand bar */
+.brandbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px 4px}
+.brandbar a{display:flex;align-items:center;gap:9px;text-decoration:none;color:#1E1B4B;font-weight:800;font-size:18px;letter-spacing:-.3px}
+.brandbar img{display:block;filter:drop-shadow(0 4px 10px rgba(67,56,202,.3))}
+.brandbar em{font-style:normal;color:#D97706}
+.brandbar .pro{font-size:11px;font-weight:700;letter-spacing:.4px;color:#4338CA;background:#EEF2FF;border:1px solid #C7D2FE;border-radius:999px;padding:4px 10px}
+body:has(.authwrap) .brandbar,body:has(#view .center) .brandbar{display:none}
