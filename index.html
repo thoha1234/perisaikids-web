@@ -66,6 +66,11 @@ h1 .ln:nth-child(3) span{animation-delay:.24s}
 .hero-b{display:flex;flex-direction:column;gap:30px;margin-top:36px}
 .lead{font-size:clamp(17px,1.6vw,20px);color:var(--muted);margin:0;max-width:40ch}
 .btns{display:flex;gap:12px;flex-wrap:wrap}
+.flow{list-style:none;margin:18px 0 0;padding:0;display:flex;gap:8px;flex-wrap:wrap}
+.flow li{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid rgba(15,23,42,.08);border-radius:999px;padding:6px 14px 6px 6px;font-size:14px;color:#475569}
+.flow li b{flex:none;width:24px;height:24px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#EEF2FF;color:#4F46E5;font-size:13px}
+.flow li:first-child{border-color:#4F46E5}.flow li:first-child b{background:#4F46E5;color:#fff}
+.flow strong{color:#0F172A}
 .btn{position:relative;display:inline-flex;align-items:center;gap:10px;min-height:56px;padding:0 26px;border-radius:999px;font-weight:700;text-decoration:none;font-size:15px;transition:transform .25s,box-shadow .25s;will-change:transform}
 .btn.p{background:var(--ink);color:#fff;box-shadow:0 12px 30px -12px rgba(21,20,27,.55),inset 0 1px 0 rgba(255,255,255,.12)}
 .btn.p:hover{background:var(--v);box-shadow:0 16px 36px -10px rgba(79,70,229,.6),inset 0 1px 0 rgba(255,255,255,.2)}
@@ -206,7 +211,7 @@ footer a{color:var(--muted);text-decoration:none}footer a:hover{color:var(--ink)
 
 <header id="hd"><div class="wrap hd">
   <a class="brand" href="/"><i><img src="/img/logo-mark.svg" alt="" width="40" height="40"></i><span>Perisai<em>Kids</em></span></a>
-  <nav><a class="hide" href="#ciri">Ciri</a><a class="hide" href="#pasang">Cara pasang</a><a class="hide" href="/privacy/">Privasi</a><a class="cta" href="/dashboard/">Dashboard</a></nav>
+  <nav><a class="hide" href="#ciri">Ciri</a><a class="hide" href="#pasang">Cara pasang</a><a class="hide" href="/privacy/">Privasi</a><a class="hide" href="/dashboard/">Log masuk</a><a class="cta" href="/dashboard/?daftar=1">Daftar</a></nav>
 </div></header>
 
 <main>
@@ -217,10 +222,15 @@ footer a{color:var(--muted);text-decoration:none}footer a:hover{color:var(--ink)
       <p class="lead">Sekat laman tidak sesuai, hadkan masa main game dan YouTube, dan tetapkan waktu tidur pada telefon anak, semua dalam satu app yang mudah.</p>
       <div>
         <div class="btns">
-          <a class="btn p mag" id="dl" href="#sertai">Muat turun percuma <small>Android</small></a>
-          <a class="btn s mag" href="/dashboard/">Dashboard ibu bapa →</a>
+          <a class="btn p mag" id="dl" href="/dashboard/?daftar=1">Daftar akaun percuma →</a>
+          <a class="btn s mag" href="/dashboard/">Sudah ada akaun? Log masuk</a>
         </div>
-        <p class="small">Android 8 ke atas · Dari Google Play · iPhone akan datang · Tiada iklan, tiada penjejakan</p>
+        <ol class="flow" aria-label="Cara bermula">
+          <li><b>1</b><span><strong>Daftar akaun</strong> ibu bapa</span></li>
+          <li><b>2</b><span><strong>Muat turun</strong> dari Google Play</span></li>
+          <li><b>3</b><span><strong>Log masuk</strong> di telefon anak</span></li>
+        </ol>
+        <p class="small">Android 8 ke atas · iPhone akan datang · Tiada iklan, tiada penjejakan</p>
       </div>
     </div>
     <img class="hero-ill" src="/img/keluarga.svg" alt="Ibu bapa dan anak di bawah perisai" width="240" height="190">
@@ -311,7 +321,7 @@ footer a{color:var(--muted);text-decoration:none}footer a:hover{color:var(--ink)
       <h2>Perisai untuk <span class="grad">setiap telefon</span> anak.</h2>
       <p class="sub">Percuma, tanpa langganan. Pasang dalam 5 minit.</p>
       <div class="btns">
-        <a class="btn p mag" href="#sertai">Muat turun percuma</a>
+        <a class="btn p mag" href="/dashboard/?daftar=1">Daftar akaun percuma →</a>
         <a class="btn s mag" href="/demo/">Lihat demo dashboard</a>
       </div>
     </div>
