@@ -549,7 +549,8 @@ function rulesView() {
   const apps = d.status?.apps || [];
   const n = (k) => apps.filter((a) => (R.cat[a.p] || '') === k).length;
   const q = R.q.trim().toLowerCase();
-  const list = apps.filter((a) => R.tab === 'all' || (R.cat[a.p] || '') === (R.tab === 'none' ? '' : R.tab)).filter((a) => !q || a.l.toLowerCase().includes(q));
+  const inTab = apps.filter((a) => R.tab === 'all' || (R.cat[a.p] || '') === (R.tab === 'none' ? '' : R.tab));
+  const list = inTab.filter((a) => !q || (a.l || '').toLowerCase().includes(q));
   const allSel = list.length && list.every((a) => R.sel.has(a.p));
   const tab = (k, label) => `<button aria-pressed="${R.tab === k}" data-rtab="${k}">${label} (${k === 'all' ? apps.length : n(k === 'none' ? '' : k)})</button>`;
   const LIMS = [30, 60, 90, 120, 180];
@@ -562,11 +563,12 @@ function rulesView() {
       <span class="sub">Masa ini dikongsi oleh semua app dalam kategori <b>Hiburan</b>.</span>` : '<span class="sub">Tiada had masa. App Hiburan boleh digunakan tanpa had (jadual tetap berjalan).</span>'}</div>
     <div class="kids" style="flex-wrap:wrap">${tab('all', 'Semua')}${tab('ent', 'Hiburan')}${tab('blk', 'Disekat')}${tab('alw', 'Dibenarkan')}${tab('none', 'Biasa')}</div>
     <input class="search" id="rq" placeholder="Cari app…" value="${esc(R.q)}" style="height:46px;border:1.5px solid #CBD5E1;border-radius:12px;padding:0 14px;font:500 15px Inter,sans-serif">
-    ${list.length ? `<div style="display:flex;justify-content:space-between;align-items:center"><span class="sub">${list.length} app</span><button class="link" style="min-height:36px;font-size:13px" data-rselall>${allSel ? 'Nyahpilih semua' : 'Pilih semua'}</button></div>` : ''}
-    <div class="list">${list.map((a) => { const k = R.cat[a.p] || ''; const on = R.sel.has(a.p);
-      return `<button class="li rapp${on ? ' sel' : ''}" data-rsel="${esc(a.p)}"><span class="cbx">${on ? ico('check', '#fff', 16) : ''}</span>
+    ${inTab.length ? `<div style="display:flex;justify-content:space-between;align-items:center"><span class="sub" id="rcount">${list.length} app</span><button class="link" style="min-height:36px;font-size:13px" data-rselall>${allSel ? 'Nyahpilih semua' : 'Pilih semua'}</button></div>` : ''}
+    <div class="list">${inTab.map((a) => { const k = R.cat[a.p] || ''; const on = R.sel.has(a.p); const hit = !q || (a.l || '').toLowerCase().includes(q);
+      return `<button class="li rapp${on ? ' sel' : ''}" data-rsel="${esc(a.p)}" data-name="${esc((a.l || '').toLowerCase())}"${hit ? '' : ' style="display:none"'}><span class="cbx">${on ? ico('check', '#fff', 16) : ''}</span>
         <span class="ai">${esc((a.l || '?')[0].toUpperCase())}</span><span class="t"><b>${esc(a.l)}</b>${a.e ? '<span>App penting</span>' : ''}</span>
-        ${k ? `<span class="badge" style="color:${CAT[k][1]};background:${CAT[k][2]}">${CAT[k][0]}</span>` : ''}</button>`; }).join('') || '<div class="li"><span class="t"><span>Tiada app.</span></span></div>'}</div>
+        ${k ? `<span class="badge" style="color:${CAT[k][1]};background:${CAT[k][2]}">${CAT[k][0]}</span>` : ''}</button>`; }).join('')}
+      <div class="li" id="rnone"${list.length ? ' style="display:none"' : ''}><span class="t"><span>Tiada app.</span></span></div></div>
   </div>
   <div class="rbar">${R.sel.size ? `<div class="sub" style="text-align:center"><b>${R.sel.size}</b> app dipilih · pindah ke:</div>
     <div class="qas">${Object.entries(CAT).map(([k, v]) => `<button class="qa" data-rcat="${k}">${ico(v[3], v[1])}<span>${v[0]}</span></button>`).join('')}
@@ -742,7 +744,14 @@ document.addEventListener('submit', async (e) => {
   } catch (err) { toast(err.code ? errMsg(err) : err.message); }
 });
 
-document.addEventListener('input', (e) => { if (e.target.id === 'rq' && S.rd) { S.rd.q = e.target.value; render(); } });
+// Search filters the list in place: re-drawing the page on every key would move the cursor and scramble the typing.
+document.addEventListener('input', (e) => {
+  if (e.target.id !== 'rq' || !S.rd) return;
+  S.rd.q = e.target.value; const q = S.rd.q.trim().toLowerCase(); let n = 0;
+  document.querySelectorAll('.rapp').forEach((b) => { const ok = !q || (b.dataset.name || '').includes(q); b.style.display = ok ? '' : 'none'; if (ok) n++; });
+  const c = $('#rcount'); if (c) c.textContent = n + ' app';
+  const none = $('#rnone'); if (none) none.style.display = n ? 'none' : '';
+});
 
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('button,[data-close]');
