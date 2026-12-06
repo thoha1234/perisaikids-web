@@ -106,7 +106,7 @@ function errMsg(e) {
 const SEL_KEY = 'pk_sel';
 function loadSel() { try { return JSON.parse(localStorage.getItem(SEL_KEY) || 'null'); } catch { return null; } }
 function saveSel() { try { localStorage.setItem(SEL_KEY, JSON.stringify(S.sel)); } catch {} }
-const S = { sel: loadSel(), reset: null, tab: 'home', user: null, family: null, devices: [], events: [], kid: null, actKid: 'all', modal: null, busy: false, authMode: new URLSearchParams(location.search).has('daftar') ? 'register' : 'login', authErr: '', showPin: false };
+const S = { sel: loadSel(), reset: null, tab: new URLSearchParams(location.search).has('pin') ? 'pin' : 'home', user: null, family: null, devices: [], events: [], kid: null, actKid: 'all', modal: null, busy: false, authMode: new URLSearchParams(location.search).has('daftar') ? 'register' : 'login', authErr: '', showPin: false };
 let unsubs = [];
 function stopListeners() { unsubs.forEach((u) => u()); unsubs = []; if (evUnsub) { evUnsub(); evUnsub = null; } }
 
@@ -339,7 +339,9 @@ async function syncMaster(user, pw, isNew) {
 // ---------------------------------------------------------------- data
 function listen(uid) {
   stopListeners();
-  unsubs.push(onSnapshot(doc(db, 'families', uid), (s) => { const first = S.family === null; S.loadErr = ''; S.family = s.data() || {}; first ? render() : liveRender(); },
+  unsubs.push(onSnapshot(doc(db, 'families', uid), (s) => { const first = S.family === null; S.loadErr = ''; S.family = s.data() || {}; first ? render() : liveRender();
+    // Phones show the family PIN (behind the master password): keep a copy where they can read it.
+    if (first && S.family.pin && !S.pinSynced) { S.pinSynced = true; setDoc(doc(db, 'families', uid, 'meta', 'lock'), { pinShow: S.family.pin }, { merge: true }).catch(() => {}); } },
     (e) => { S.loadErr = errMsg(e); render(); }));
   unsubs.push(onSnapshot(collection(db, 'families', uid, 'devices'), (s) => {
     S.devices = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.pairedAt?.toMillis?.() || 0) - (b.pairedAt?.toMillis?.() || 0));
@@ -381,7 +383,7 @@ async function setFamilyPin(pin) {
   await runTransaction(db, async (tx) => {
     const lref = doc(db, 'families', uid, 'meta', 'lock');
     const cur = (await tx.get(lref)).data() || {};
-    tx.set(lref, { pinSalt: h.salt, pinHash: h.hash, pinVersion: (cur.pinVersion || 0) + 1, pinAt: Date.now() }, { merge: true });
+    tx.set(lref, { pinSalt: h.salt, pinHash: h.hash, pinShow: pin, pinVersion: (cur.pinVersion || 0) + 1, pinAt: Date.now() }, { merge: true });
     tx.set(doc(db, 'families', uid), { pin, pinAt: serverTimestamp() }, { merge: true });
   });
 }
