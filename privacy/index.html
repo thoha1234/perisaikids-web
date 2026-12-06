@@ -73,7 +73,7 @@ a{color:var(--acc)}
       <tr><td>Emel ibu bapa dan kata laluan (diurus oleh Firebase Authentication)</td><td>Log masuk dashboard</td></tr>
       <tr><td>PIN keluarga; hash PIN dan hash kata laluan utama</td><td>Supaya ibu bapa boleh lihat/tukar PIN, dan telefon anak boleh menyemaknya tanpa internet</td></tr>
       <tr><td>Nama dan model telefon anak, bateri, status perlindungan, minit hiburan hari ini, 5 aplikasi paling banyak digunakan hari ini, waktu terakhir dilihat</td><td>Dipaparkan kepada ibu bapa di dashboard</td></tr>
-      <tr><td>Peristiwa: cubaan buang app, perlindungan dimatikan, PIN dimasukkan, laman lucah disekat (tanpa alamat laman), masa hiburan habis</td><td>Amaran kepada ibu bapa</td></tr>
+      <tr><td>Peristiwa: cubaan buang app, perlindungan dimatikan, PIN dimasukkan, laman tidak sesuai disekat (tanpa alamat laman), masa hiburan habis</td><td>Amaran kepada ibu bapa</td></tr>
     </table>
     <p>Kami tidak menyimpan sejarah pelayaran, mesej, lokasi, kenalan atau kandungan skrin. Data ini tidak dijual atau dikongsi, dan hanya boleh dibaca oleh akaun ibu bapa. Ibu bapa boleh memutuskan telefon atau memohon pemadaman akaun melalui emel di bawah.</p>
 
@@ -115,7 +115,7 @@ a{color:var(--acc)}
     <div class="promise"><b>In short: minimal data, no ads, no tracking.</b>Without the dashboard, PerisaiKids works entirely on the device. If a parent chooses to connect to the dashboard, only the data listed in section 3a is stored in the parent's account.</div>
 
     <h2>1. Who we are</h2>
-    <p>PerisaiKids is a parental control app for Android. It helps parents block adult websites, limit time on entertainment apps, block specific apps and set usage schedules on a child's phone.</p>
+    <p>PerisaiKids is a parental control app for Android. It helps parents block inappropriate websites, limit time on entertainment apps, block specific apps and set usage schedules on a child's phone.</p>
 
     <h2>2. Data we collect</h2>
     <p><b>Without the dashboard: none.</b> PerisaiKids does not send any personal information, browsing history, messages, location, contacts, photos or screen content to us or to any third party. If the parent dashboard is used, see section 3a.</p>
@@ -136,14 +136,14 @@ a{color:var(--acc)}
       <tr><td>Parent email and password (handled by Firebase Authentication)</td><td>Dashboard sign-in</td></tr>
       <tr><td>Family PIN; hashes of the PIN and master password</td><td>So the parent can see/change the PIN and the phone can check it offline</td></tr>
       <tr><td>Phone name and model, battery, protection status, today's entertainment minutes, today's 5 most-used apps, last seen time</td><td>Shown to the parent on the dashboard</td></tr>
-      <tr><td>Events: removal attempts, protection turned off, PIN entered, adult site blocked (no site address), entertainment time used up</td><td>Alerts for the parent</td></tr>
+      <tr><td>Events: removal attempts, protection turned off, PIN entered, inappropriate site blocked (no site address), entertainment time used up</td><td>Alerts for the parent</td></tr>
     </table>
     <p>We do not store browsing history, messages, location, contacts or screen content. This data is not sold or shared and only the parent's account can read it. Parents can disconnect a phone or ask for account deletion by email below.</p>
 
     <h2>4. How we use sensitive permissions</h2>
     <ul>
-      <li><b>Accessibility Service:</b> only to identify which app is open so limits, schedules and blocks can be enforced, to read the browser address bar so the site's domain can be checked with Cloudflare for Families and adult sites blocked, and to stop protection settings being changed without the PIN. Screen content and site addresses are never stored or sent to us.</li>
-      <li><b>VpnService:</b> the VPN runs on the device and handles DNS lookups only. Lookups go directly to <a href="https://one.one.one.one/family/">Cloudflare 1.1.1.1 for Families</a> to filter adult content and malware. No other traffic passes through PerisaiKids. We do not log visited sites.</li>
+      <li><b>Accessibility Service:</b> only to identify which app is open so limits, schedules and blocks can be enforced, to read the browser address bar so the site's domain can be checked with Cloudflare for Families and inappropriate sites blocked, and to stop protection settings being changed without the PIN. Screen content and site addresses are never stored or sent to us.</li>
+      <li><b>VpnService:</b> the VPN runs on the device and handles DNS lookups only. Lookups go directly to <a href="https://one.one.one.one/family/">Cloudflare 1.1.1.1 for Families</a> to filter inappropriate content and malware. No other traffic passes through PerisaiKids. We do not log visited sites.</li>
       <li><b>Usage Access:</b> to count today's minutes on entertainment apps.</li>
       <li><b>Device Admin:</b> to make PerisaiKids harder to remove without a parent.</li>
       <li><b>Installed apps list:</b> so parents can choose which apps to limit or block.</li>
