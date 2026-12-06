@@ -1,12 +1,14 @@
 rules_version = '2';
-// PerisaiKids – Firestore security rules.
-// Parent  = signed in with email/password, uid == family id.
-// Device  = child phone signed in anonymously, uid == device id, paired into one family.
+// PerisaiKids – Firestore security rules (v2: admin approval + 7-day trial).
+// Parent = signed in with email/password, uid == family id.
+// Device = child phone signed in anonymously, uid == device id, paired into one family.
+// Admin  = uruspay.sistem@gmail.com (approves accounts at /admin/).
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function signedIn() { return request.auth != null; }
     function isAnon() { return request.auth.token.firebase.sign_in_provider == 'anonymous'; }
+    function isAdmin() { return signedIn() && !isAnon() && request.auth.token.email == 'uruspay.sistem@gmail.com'; }
     function isParent(fid) { return signedIn() && !isAnon() && request.auth.uid == fid; }
     function isDevice(fid) {
       return signedIn() && exists(/databases/$(database)/documents/families/$(fid)/devices/$(request.auth.uid));
@@ -14,26 +16,39 @@ service cloud.firestore {
     function onlyChanges(keys) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
     }
+    // Approved, or still inside the free trial. Accounts made before approvals existed count as approved.
+    function active(fid) {
+      let f = get(/databases/$(database)/documents/families/$(fid)).data;
+      return f.get('status', 'approved') == 'approved'
+        || (f.get('status', '') == 'trial' && f.get('trialEnds', 0) > request.time.toMillis());
+    }
+    function activeParent(fid) { return isParent(fid) && active(fid); }
 
-    // Family doc: parent only (holds the plain family PIN so the parent can see it).
     match /families/{fid} {
-      allow read, write: if isParent(fid);
+      allow read: if isParent(fid) || isAdmin();
+      allow list: if isAdmin();
+      // New account: always starts as a 7-day trial.
+      allow create: if isParent(fid)
+        && request.resource.data.get('status', '') == 'trial'
+        && request.resource.data.get('trialEnds', 0) <= request.time.toMillis() + 7 * 86400000 + 3600000;
+      // Parent edits own data but never the approval fields; the admin edits only those.
+      allow update: if (activeParent(fid) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['status', 'trialEnds', 'approvedAt', 'note']))
+        || (isParent(fid) && onlyChanges(['email']))
+        || (isAdmin() && onlyChanges(['status', 'trialEnds', 'approvedAt', 'note']));
 
-      // Hashes the child phones need to check the PIN / master password offline.
       match /meta/{doc} {
         allow read: if isParent(fid) || isDevice(fid);
-        allow write: if isParent(fid);
+        allow write: if activeParent(fid);
       }
 
-      // One doc per paired phone. Parent sends commands; the phone reports its status only.
       match /devices/{did} {
         allow read: if isParent(fid) || (signedIn() && request.auth.uid == did);
-        allow create, delete: if isParent(fid);
-        allow update: if isParent(fid)
+        allow create: if activeParent(fid);
+        allow delete: if isParent(fid);
+        allow update: if activeParent(fid)
           || (signedIn() && request.auth.uid == did && onlyChanges(['status']));
       }
 
-      // Events reported by phones (removal attempts, protection off…). Parent reads.
       match /events/{eid} {
         allow read, delete: if isParent(fid);
         allow create: if isDevice(fid)
@@ -43,17 +58,16 @@ service cloud.firestore {
       }
     }
 
-    // Short-lived pairing codes shown on the child phone.
     match /pairings/{code} {
       allow get: if signedIn();
       allow list: if false;
       allow create: if signedIn() && isAnon()
         && request.resource.data.did == request.auth.uid
         && !('fid' in request.resource.data);
-      // Parent claims the code once.
       allow update: if signedIn() && !isAnon()
         && !('fid' in resource.data)
         && request.resource.data.fid == request.auth.uid
+        && active(request.auth.uid)
         && onlyChanges(['fid', 'claimedAt']);
       allow delete: if signedIn()
         && (resource.data.did == request.auth.uid || resource.data.get('fid', '') == request.auth.uid);
