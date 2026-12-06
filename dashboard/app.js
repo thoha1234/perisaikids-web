@@ -121,7 +121,16 @@ function devState(d) {
   const lc = d.cmd?.lock;
   const lockWait = !!(lc && lc.at && lc.at > seen && Date.now() - lc.at < 24 * 3600000);
   if (lockWait) locked = lc.min !== 0 && (lc.min < 0 || lc.at + lc.min * 60000 > Date.now());
-  return { st, seen, online, webOff, locked, lockWait, protectedOk: st.protected !== false && !webOff };
+  // App restrictions OFF: ends by itself at pausedUntil (PIN = 30 min), or what the parent just asked for.
+  let paused = !!st.paused && (!st.pausedUntil || st.pausedUntil > Date.now());
+  let pausedUntil = st.pausedUntil;
+  const pc = d.cmd?.pause;
+  if (pc && pc.at && pc.at > seen && Date.now() - pc.at < 24 * 3600000) {
+    paused = pc.min !== 0 && (pc.min < 0 || pc.at + pc.min * 60000 > Date.now());
+    pausedUntil = pc.min > 0 ? pc.at + pc.min * 60000 : 4e12;
+  }
+  const st2 = { ...st, paused, pausedUntil };
+  return { st: st2, seen, online, webOff, locked, lockWait, protectedOk: st.protected !== false && !webOff };
 }
 const MISSING = { usage: 'Akses penggunaan', accessibility: 'Kebolehcapaian (Accessibility)', web: 'Penapis web keluarga (VPN)', admin: 'Pentadbir peranti' };
 function missingText(st) {
@@ -143,7 +152,8 @@ function pill(d) {
   if (lockWait) return `<span class="pill" style="color:#92400E;background:#FEF3C7">⏳ ${locked ? 'Sedang dikunci' : 'Sedang dibuka'}…</span>`;
   if (webOff) return '<span class="pill bad">● Penapis OFF</span>';
   if (devState(d).locked) return '<span class="pill" style="color:#fff;background:#1E1B4B">● Dikunci</span>';
-  if (st.paused) return '<span class="pill" style="color:#92400E;background:#FEF3C7">● App dibuka</span>';
+  if (st.paused) { const u = st.pausedUntil && st.pausedUntil < 4e12 ? ' · hingga ' + new Date(st.pausedUntil).toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' }) : '';
+    return `<span class="pill" style="color:#92400E;background:#FEF3C7">● Sekatan app OFF${u}</span>`; }
   if (st.protected === false) return '<span class="pill bad">● Tidak lengkap</span>';
   if (!online) return '<span class="pill off">● Luar talian</span>';
   return '<span class="pill ok">● Dilindungi</span>';
