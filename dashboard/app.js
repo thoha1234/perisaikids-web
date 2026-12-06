@@ -448,6 +448,9 @@ function kid() {
       ${lim ? '<span class="sub">Merah = melebihi had harian</span>' : ''}</div>` : ''}
     ${(st.topApps || []).length ? `<div class="card"><b style="font-size:16px">App paling banyak digunakan hari ini</b>${st.topApps.map((a, k) => `<div class="tapp"><i style="background:${TC[k % 5]}22;color:${TC[k % 5]}">${esc((a.label || '?')[0].toUpperCase())}</i>
       <div class="grow"><div class="l"><b>${esc(a.label)}</b><span>${fmt(a.min)}</span></div><div class="track" style="height:6px"><div class="fill" style="height:6px;width:${Math.round(a.min / tmax * 100)}%;background:${TC[k % 5]}"></div></div></div></div>`).join('')}</div>` : ''}
+    ${(() => { const c = st.cfg || {}; return `<button class="card rulescard" data-rules="${d.id}"><div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:16px">Peraturan app</b>${ico('chev', '#94A3B8', 18)}</div>
+      <div class="rsum"><span style="background:#EDE9FE;color:#7C3AED">Hiburan ${(c.ent || []).length} · ${c.entOn === false ? 'tiada had' : fmt(c.lim ?? 60) + '/hari'}</span><span style="background:#FEE2E2;color:#DC2626">Disekat ${(c.blk || []).length}</span><span style="background:#DCFCE7;color:#15803D">Dibenarkan ${(c.alw || []).length}</span></div>
+      <span class="sub">Tekan untuk pilih app dan pindahkan ke kategori</span></button>`; })()}
     <div class="list">
       <button class="li" data-go="pin">${ico('key', '#4338CA')}<span class="t"><b>Tukar PIN &amp; kunci semua telefon</b><span>Semua telefon kembali ke tetapan asal</span></span>${ico('chev', '#94A3B8', 18)}</button>
       <button class="li" data-cmd="relock">${ico('reset', '#4338CA')}<span class="t"><b>Reset telefon ini ke tetapan asal</b><span>Tutup sekatan yang dibuka &amp; batal masa tambahan</span></span></button>
@@ -455,8 +458,48 @@ function kid() {
       <button class="li" data-modal="remove">${ico('warn', '#B91C1C')}<span class="t"><b style="color:#991B1B">Benarkan buang PerisaiKids</b><span>Sah 10 minit · perlu kata laluan utama</span></span></button>
       <button class="li" data-modal="unpair">${ico('ban', '#B91C1C')}<span class="t"><b style="color:#991B1B">Putuskan dari dashboard</b><span>Telefon tidak lagi dikawal dari sini</span></span></button>
     </div>
-    <p class="sub" style="margin:0 4px;line-height:1.5">Had masa, app disekat dan jadual ditetapkan dalam app pada telefon anak (dibuka dengan kata laluan utama).</p>
+    <p class="sub" style="margin:0 4px;line-height:1.5">Jadual (tidur, sekolah, belajar) ditetapkan dalam app pada telefon anak.</p>
   </div>`;
+}
+
+// ---------------------------------------------------------------- app rules editor (categories + daily limit)
+const CAT = { ent: ['Hiburan', '#7C3AED', '#EDE9FE', 'time'], blk: ['Disekat', '#DC2626', '#FEE2E2', 'ban'], alw: ['Dibenarkan', '#15803D', '#DCFCE7', 'check'] };
+function openRules(id) {
+  const d = S.devices.find((x) => x.id === id); const c = d?.status?.cfg || {};
+  const cat = {};
+  (c.alw || []).forEach((p) => (cat[p] = 'alw')); (c.ent || []).forEach((p) => (cat[p] = 'ent')); (c.blk || []).forEach((p) => (cat[p] = 'blk'));
+  S.rd = { id, cat, lim: c.lim ?? 60, entOn: c.entOn !== false, sel: new Set(), tab: 'all', q: '', dirty: false };
+  S.kid = id; S.tab = 'rules'; window.scrollTo(0, 0);
+}
+function rulesView() {
+  const R = S.rd, d = S.devices.find((x) => x.id === R?.id);
+  if (!R || !d) { S.tab = 'home'; return home(); }
+  const apps = d.status?.apps || [];
+  const n = (k) => apps.filter((a) => (R.cat[a.p] || '') === k).length;
+  const q = R.q.trim().toLowerCase();
+  const list = apps.filter((a) => R.tab === 'all' || (R.cat[a.p] || '') === (R.tab === 'none' ? '' : R.tab)).filter((a) => !q || a.l.toLowerCase().includes(q));
+  const allSel = list.length && list.every((a) => R.sel.has(a.p));
+  const tab = (k, label) => `<button aria-pressed="${R.tab === k}" data-rtab="${k}">${label} (${k === 'all' ? apps.length : n(k === 'none' ? '' : k)})</button>`;
+  const LIMS = [30, 60, 90, 120, 180];
+  return `<div class="v2bar"><button class="back" aria-label="Kembali" data-tab="kid">${back}</button><div class="grow"><h1>Peraturan app</h1><small>${esc(d.name)}</small></div></div>
+  <div class="body" style="padding-bottom:120px">
+    ${apps.length ? '' : '<div class="banner" style="background:#FEF3C7;color:#92400E">Senarai app belum diterima. Kemas kini PerisaiKids pada telefon ini ke versi terkini dan buka app sekali (perlu internet).</div>'}
+    <div class="card"><div style="display:flex;align-items:center;gap:10px"><b style="flex:1;font-size:16px">Had hiburan sehari</b>
+      <button class="sw" role="switch" aria-label="Had hiburan" aria-checked="${R.entOn}" data-rent><i></i></button></div>
+      ${R.entOn ? `<div class="kids" style="flex-wrap:wrap">${LIMS.map((m) => `<button aria-pressed="${R.lim === m}" data-rlim="${m}">${fmt(m)}</button>`).join('')}</div>
+      <span class="sub">Masa ini dikongsi oleh semua app dalam kategori <b>Hiburan</b>.</span>` : '<span class="sub">Tiada had masa. App Hiburan boleh digunakan tanpa had (jadual tetap berjalan).</span>'}</div>
+    <div class="kids" style="flex-wrap:wrap">${tab('all', 'Semua')}${tab('ent', 'Hiburan')}${tab('blk', 'Disekat')}${tab('alw', 'Dibenarkan')}${tab('none', 'Biasa')}</div>
+    <input class="search" id="rq" placeholder="Cari app…" value="${esc(R.q)}" style="height:46px;border:1.5px solid #CBD5E1;border-radius:12px;padding:0 14px;font:500 15px Inter,sans-serif">
+    ${list.length ? `<div style="display:flex;justify-content:space-between;align-items:center"><span class="sub">${list.length} app</span><button class="link" style="min-height:36px;font-size:13px" data-rselall>${allSel ? 'Nyahpilih semua' : 'Pilih semua'}</button></div>` : ''}
+    <div class="list">${list.map((a) => { const k = R.cat[a.p] || ''; const on = R.sel.has(a.p);
+      return `<button class="li rapp${on ? ' sel' : ''}" data-rsel="${esc(a.p)}"><span class="cbx">${on ? ico('check', '#fff', 16) : ''}</span>
+        <span class="ai">${esc((a.l || '?')[0].toUpperCase())}</span><span class="t"><b>${esc(a.l)}</b>${a.e ? '<span>App penting</span>' : ''}</span>
+        ${k ? `<span class="badge" style="color:${CAT[k][1]};background:${CAT[k][2]}">${CAT[k][0]}</span>` : ''}</button>`; }).join('') || '<div class="li"><span class="t"><span>Tiada app.</span></span></div>'}</div>
+  </div>
+  <div class="rbar">${R.sel.size ? `<div class="sub" style="text-align:center"><b>${R.sel.size}</b> app dipilih · pindah ke:</div>
+    <div class="qas">${Object.entries(CAT).map(([k, v]) => `<button class="qa" data-rcat="${k}">${ico(v[3], v[1])}<span>${v[0]}</span></button>`).join('')}
+      <button class="qa" data-rcat="">${ico('reset', '#475569')}<span>Biasa</span></button></div>`
+    : `<button class="cta" data-rsave ${R.dirty ? '' : 'disabled'}>${R.dirty ? 'Simpan &amp; hantar ke telefon' : 'Tiada perubahan'}</button>`}</div>`;
 }
 
 function pinView() {
@@ -554,7 +597,7 @@ function modalView() {
 
 let lastHtml = '';
 // Live data arrives while a form may be open: never wipe what the parent is typing.
-function liveRender() { if (S.modal || S.tab === 'pin' || (S.family && !S.family.pin)) return; render(); }
+function liveRender() { if (S.modal || S.tab === 'pin' || S.tab === 'rules' || (S.family && !S.family.pin)) return; render(); }
 
 function render() {
   const nav = $('#nav');
@@ -573,7 +616,7 @@ function render() {
   if (!S.family.pin) { nav.hidden = true; $('#view').innerHTML = needPinView(); lastHtml = ''; return; }
   nav.hidden = false;
   listenEvents(S.tab === 'act');
-  const v = S.tab === 'kid' ? kid() : S.tab === 'pin' ? pinView() : S.tab === 'act' ? act() : S.tab === 'acc' ? acc() : home();
+  const v = S.tab === 'rules' ? rulesView() : S.tab === 'kid' ? kid() : S.tab === 'pin' ? pinView() : S.tab === 'act' ? act() : S.tab === 'acc' ? acc() : home();
   const html = v + modalView();
   if (html === lastHtml) return; // nothing changed: no repaint, no flicker
   lastHtml = html;
@@ -625,6 +668,8 @@ document.addEventListener('submit', async (e) => {
   } catch (err) { toast(err.code ? errMsg(err) : err.message); }
 });
 
+document.addEventListener('input', (e) => { if (e.target.id === 'rq' && S.rd) { S.rd.q = e.target.value; render(); } });
+
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('button,[data-close]');
   if (!b) return;
@@ -634,6 +679,25 @@ document.addEventListener('click', async (e) => {
   if (d.auth) { S.authMode = d.auth; S.authErr = ''; return render(); }
   if ('endreset' in d) { S.reset = null; history.replaceState(null, '', location.pathname); return render(); }
   if (d.tab) { S.tab = d.tab; if (d.tab !== 'kid') S.kid = d.tab === 'home' ? null : S.kid; window.scrollTo(0, 0); return render(); }
+  if (d.rules) { openRules(d.rules); return render(); }
+  if (S.rd && S.tab === 'rules') {
+    const R = S.rd, apps = S.devices.find((x) => x.id === R.id)?.status?.apps || [];
+    if (d.rtab) { R.tab = d.rtab; R.sel.clear(); return render(); }
+    if (d.rsel) { R.sel.has(d.rsel) ? R.sel.delete(d.rsel) : R.sel.add(d.rsel); return render(); }
+    if ('rselall' in d) {
+      const q = R.q.trim().toLowerCase();
+      const list = apps.filter((a) => R.tab === 'all' || (R.cat[a.p] || '') === (R.tab === 'none' ? '' : R.tab)).filter((a) => !q || a.l.toLowerCase().includes(q));
+      const all = list.every((a) => R.sel.has(a.p)); list.forEach((a) => (all ? R.sel.delete(a.p) : R.sel.add(a.p))); return render();
+    }
+    if (d.rcat !== undefined) { R.sel.forEach((p) => { if (d.rcat) R.cat[p] = d.rcat; else delete R.cat[p]; }); const k = R.sel.size; R.sel.clear(); R.dirty = true; render(); return toast(`${k} app dipindah ke ${d.rcat ? CAT[d.rcat][0] : 'Biasa'}`); }
+    if (d.rlim) { R.lim = +d.rlim; R.dirty = true; return render(); }
+    if ('rent' in d) { R.entOn = !R.entOn; R.dirty = true; return render(); }
+    if ('rsave' in d) {
+      const pick = (k) => Object.keys(R.cat).filter((p) => R.cat[p] === k);
+      await sendCmd(R.id, 'rules', { ent: pick('ent'), blk: pick('blk'), alw: pick('alw'), lim: R.lim, entOn: R.entOn }, 'Peraturan dihantar. Telefon dikemas kini dalam beberapa saat.');
+      R.dirty = false; return render();
+    }
+  }
   if (d.kid) { S.kid = d.kid; S.tab = 'kid'; window.scrollTo(0, 0); return render(); }
   if (d.qmodal) { S.kid = d.id; S.modal = d.qmodal; render(); setTimeout(() => document.querySelector('.sheet input')?.focus(), 50); return; }
   if (d.quick) {
