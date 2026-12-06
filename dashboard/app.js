@@ -105,7 +105,7 @@ function errMsg(e) {
 const SEL_KEY = 'pk_sel';
 function loadSel() { try { return JSON.parse(localStorage.getItem(SEL_KEY) || 'null'); } catch { return null; } }
 function saveSel() { try { localStorage.setItem(SEL_KEY, JSON.stringify(S.sel)); } catch {} }
-const S = { sel: loadSel(), reset: null, tab: 'home', user: null, family: null, devices: [], events: [], kid: null, actKid: 'all', modal: null, busy: false, authMode: 'login', authErr: '', showPin: false };
+const S = { sel: loadSel(), reset: null, tab: 'home', user: null, family: null, devices: [], events: [], kid: null, actKid: 'all', modal: null, busy: false, authMode: new URLSearchParams(location.search).has('daftar') ? 'register' : 'login', authErr: '', showPin: false, tEmail: '', tMember: null, tMsg: '', tBusy: false };
 let unsubs = [];
 function stopListeners() { unsubs.forEach((u) => u()); unsubs = []; if (evUnsub) { evUnsub(); evUnsub = null; } }
 
@@ -235,6 +235,39 @@ function quickActs(d, big) {
     ${b('data-qmodal="extra"', 'time', '#1E1B4B', '+Masa')}
     ${webOff ? b('data-quick="webon"', 'web', '#fff', 'Web OFF', true) : b('data-qmodal="weboff"', 'web', '#15803D', 'Web ON')}
   </div>`;
+}
+
+// ---------------------------------------------------------------- install on a child's phone
+// Google Play closed test: the child's Google account must join the tester group before Play shows the app.
+const TESTER_API = 'https://script.google.com/macros/s/AKfycby2LQ1jebamRrW-RvaRngbWFOkYQxNxNQi8Wch0Y8xxzYZOOvJDM3uTs70Pw6CuMvZW/exec';
+const GROUP_URL = 'https://groups.google.com/g/perisaikids-testers';
+const PLAY_URL = 'https://play.google.com/apps/testing/com.perisaikids.app';
+function installSteps() {
+  const m = S.tMember;
+  const st = (n, on, done) => `<span style="flex:0 0 28px;height:28px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;background:${done ? '#15803D' : on ? '#4F46E5' : '#E2E8F0'};color:${done || on ? '#fff' : '#64748B'}">${done ? '✓' : n}</span>`;
+  const row = (n, on, done, body) => `<li style="display:flex;gap:12px;align-items:flex-start">${st(n, on, done)}<div style="flex:1;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.5;color:#334155">${body}</div></li>`;
+  const btn = (href, label, primary) => `<a href="${href}" target="_blank" rel="noopener" style="display:inline-block;text-align:center;padding:11px 14px;border-radius:12px;font-weight:700;text-decoration:none;${primary ? 'background:#4F46E5;color:#fff' : 'background:#EEF2FF;color:#3730A3'}">${label} ↗</a>`;
+  return `<ol style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:18px;text-align:left">
+    ${row(1, true, m === true, `<b>Semak emel Google telefon anak</b><span>Emel Gmail yang log masuk di Play Store telefon anak.</span>
+      <form id="tform" style="display:flex;gap:8px"><input id="tem" type="email" inputmode="email" placeholder="contoh@gmail.com" value="${esc(S.tEmail)}" style="flex:1 1 0;width:0;min-width:0;padding:11px 12px;border:1px solid #CBD5E1;border-radius:12px;font-size:15px" required><button class="cta" style="flex:none;width:auto;padding:0 16px;margin:0" type="submit" ${S.tBusy ? 'disabled' : ''}>${S.tBusy ? '…' : 'Semak'}</button></form>
+      ${S.tMsg ? `<span style="font-weight:600;color:${m === true ? '#15803D' : m === false ? '#B45309' : '#B91C1C'}">${esc(S.tMsg)}</span>` : ''}`)}
+    ${row(2, m !== true, m === true, `<b>Sertai kumpulan penguji</b><span>Pada telefon anak, log masuk dengan emel yang sama dan tekan <b>"Join group"</b>.</span>${btn(GROUP_URL, 'Sertai sebagai penguji', false)}`)}
+    ${row(3, m === true, false, `<b>Muat turun di Google Play</b><span>Pada telefon anak, tekan <b>"Become a tester"</b>, kemudian <b>"Download it on Google Play"</b>.</span>${btn(PLAY_URL, 'Muat turun di Google Play', true)}`)}
+    ${row(4, false, false, `<b>Log masuk dalam app</b><span>Buka PerisaiKids dan log masuk dengan <b>${esc(S.user?.email || '')}</b>. Telefon akan muncul di sini secara automatik.</span>`)}
+  </ol>
+  <p style="margin:4px 0 0;font-size:13px;color:#64748B;text-align:left">Tidak berjaya? <a href="https://wa.me/60149645969" target="_blank" rel="noopener">WhatsApp 014-964 5969</a>, kami bantu daftarkan anda.</p>`;
+}
+async function checkTester() {
+  const e = (S.tEmail || '').trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) { S.tMember = null; S.tMsg = 'Sila masukkan emel yang betul.'; return render(); }
+  S.tBusy = true; S.tMsg = ''; render();
+  try {
+    const d = await (await fetch(TESTER_API + '?email=' + encodeURIComponent(e))).json();
+    if (!d.ok && /Invalid email/i.test(d.error || '')) { S.tMember = null; S.tMsg = 'Emel ini bukan akaun Google. Guna Gmail yang log masuk di Play Store telefon anak.'; }
+    else if (!d.ok) throw new Error();
+    else { S.tMember = !!d.member; S.tMsg = d.member ? 'Sudah penguji. Teruskan ke langkah 3.' : 'Belum penguji. Sertai kumpulan di langkah 2, kemudian semak semula.'; }
+  } catch (_) { S.tMember = null; S.tMsg = 'Tidak dapat menyemak sekarang. Ikut langkah 2 dan 3.'; }
+  S.tBusy = false; render();
 }
 
 // ---------------------------------------------------------------- auth views
@@ -424,7 +457,7 @@ function home() {
     ${trialBanner()}
     ${ds.length ? `<div class="stats"><div><b style="color:#15803D">${ok}</b><span>Dilindungi</span></div><div><b style="color:${warn ? '#B45309' : '#1E1B4B'}">${warn}</b><span>Perlu perhatian</span></div><div><b>${fmt(total)}</b><span>Hiburan hari ini</span></div></div>` : ''}
     <div class="body" style="padding-top:4px">
-    ${ds.length ? '' : `<div class="empty"><b style="font-size:17px">Sambung telefon anak pertama</b><p>Pasang PerisaiKids pada telefon anak dan <b>log masuk dengan akaun ini</b> semasa pemasangan. Telefon akan muncul di sini secara automatik.</p></div>`}
+    ${ds.length ? '' : `<div class="empty" style="align-items:stretch;text-align:left;gap:14px"><b style="font-size:17px">Pasang PerisaiKids pada telefon anak</b>${installSteps()}</div>`}
     ${ds.map((d, i) => {
       const { st, seen } = devState(d);
       const lim = st.limitMin || 0, used = st.usedMin || 0;
@@ -437,6 +470,7 @@ function home() {
         ${seen ? quickActs(d) : '<div class="info" style="font-size:13px">Menunggu telefon bersambung: pastikan internet ON dan buka PerisaiKids sekali.</div>'}
       </div>`;
     }).join('')}
+    ${ds.length ? '<button class="add" data-modal="install">+ Pasang pada telefon baru</button>' : ''}
     <button class="add" data-modal="pair">+ Sambung dengan kod</button>
     <div style="height:70px"></div>
   </div>
@@ -590,6 +624,7 @@ function modalView() {
   const m = S.modal; if (!m) return '';
   const d = S.devices.find((x) => x.id === S.kid);
   let inner = '';
+  if (m === 'install') inner = `<h2>Pasang pada telefon baru</h2>${installSteps()}`;
   if (m === 'pair') inner = `<h2>Sambung telefon anak</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Pada telefon anak: buka PerisaiKids › masukkan PIN › <b>Tetapan › Sambung ke dashboard</b>. Masukkan kod 6 digit yang dipaparkan.</p><div class="info" style="font-size:13px">Selepas disambung, PIN lama pada telefon digantikan dengan <b>PIN keluarga (${esc(S.family?.pin || '')})</b>, dan tetapan app hanya dibuka dengan <b>kata laluan utama</b>.</div>
     <form id="pairform" style="display:flex;flex-direction:column;gap:12px"><div class="field"><label for="pc">Kod 6 digit</label><input id="pc" class="pin" style="width:100%" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></div>
     <div class="field"><label for="pn">Nama telefon</label><input id="pn" placeholder="Contoh: Telefon Abbas" maxlength="30"></div><button class="cta" type="submit">Sambung</button></form>`;
@@ -666,6 +701,7 @@ document.addEventListener('submit', async (e) => {
   const id = e.target.id;
   try {
     if (id === 'authform') return submitAuth();
+    if (id === 'tform') return checkTester();
     if (id === 'resetform') return submitReset();
     if (id === 'pinform') {
       const v = $('#np').value.trim();
@@ -701,6 +737,7 @@ document.addEventListener('submit', async (e) => {
   } catch (err) { toast(err.code ? errMsg(err) : err.message); }
 });
 
+document.addEventListener('input', (e) => { if (e.target.id === 'tem') S.tEmail = e.target.value; });
 document.addEventListener('input', (e) => { if (e.target.id === 'rq' && S.rd) { S.rd.q = e.target.value; render(); } });
 
 document.addEventListener('click', async (e) => {

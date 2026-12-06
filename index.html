@@ -236,24 +236,16 @@ footer a{color:var(--muted);text-decoration:none}footer a:hover{color:var(--ink)
   <section id="sertai"><div class="wrap join">
     <div>
       <p class="eyebrow rv">Muat turun</p>
-      <h2 class="rv">Jadi penguji. <span class="grad">Pasang percuma.</span></h2>
-      <p class="sub rv" style="margin-bottom:0">PerisaiKids kini dalam ujian di Google Play. Masukkan emel Google yang digunakan pada telefon anak. Kami semak sama ada anda sudah penguji, kemudian terus ke muat turun.</p>
+      <h2 class="rv">Daftar akaun. <span class="grad">Pasang percuma.</span></h2>
+      <p class="sub rv" style="margin-bottom:0">Mula dengan daftar akaun ibu bapa. Selepas daftar, dashboard akan tunjuk langkah demi langkah cara muat turun PerisaiKids dari Google Play ke telefon anak.</p>
     </div>
     <div class="jbox rv">
-      <form id="jform" novalidate>
-        <label for="jemail">Emel akaun Google (Gmail) telefon anak</label>
-        <div class="jrow">
-          <input id="jemail" type="email" inputmode="email" autocomplete="email" placeholder="contoh@gmail.com" required>
-          <button class="btn p" type="submit" id="jbtn">Semak</button>
-        </div>
-        <p class="jhint">Emel hanya digunakan untuk semakan ini dan tidak dikongsi.</p>
-      </form>
-      <p class="jmsg" id="jmsg" role="status" aria-live="polite"></p>
       <ol class="jsteps">
-        <li id="js1" class="on"><span class="k">1</span><div><strong>Sertai kumpulan penguji</strong><p>Log masuk dengan emel yang sama, kemudian tekan <b>"Join group"</b>.</p><a class="btn s" href="https://groups.google.com/g/perisaikids-testers" target="_blank" rel="noopener">Sertai sebagai penguji ↗</a><button class="link" type="button" id="jre">Dah sertai? Semak semula</button></div></li>
-        <li id="js2"><span class="k">2</span><div><strong>Muat turun di Google Play</strong><p>Tekan <b>"Become a tester"</b>, kemudian <b>"Download it on Google Play"</b>.</p><a class="btn p" href="https://play.google.com/apps/testing/com.perisaikids.app" target="_blank" rel="noopener">Muat turun di Google Play ↗</a></div></li>
+        <li class="on"><span class="k">1</span><div><strong>Daftar akaun ibu bapa</strong><p>Guna emel anda. Kata laluan ini juga menjadi <b>kata laluan utama</b> untuk telefon anak.</p><a class="btn p" href="/dashboard/?daftar=1">Daftar akaun percuma</a></div></li>
+        <li><span class="k">2</span><div><strong>Muat turun dari Google Play</strong><p>Dashboard tunjuk cara jadi penguji dan muat turun di telefon anak.</p></div></li>
+        <li><span class="k">3</span><div><strong>Log masuk dalam app</strong><p>Buka PerisaiKids di telefon anak dan log masuk dengan akaun yang sama.</p></div></li>
       </ol>
-      <p class="jhint">Tidak berjaya? WhatsApp kami di <a href="https://wa.me/60149645969" style="color:var(--muted)">014-964 5969</a>, kami bantu daftarkan anda.</p>
+      <p class="jhint">Sudah ada akaun? <a href="/dashboard/" style="color:var(--muted);font-weight:700">Log masuk</a> · Perlukan bantuan? <a href="https://wa.me/60149645969" style="color:var(--muted)">WhatsApp 014-964 5969</a></p>
     </div>
   </div></section>
 
@@ -302,12 +294,12 @@ footer a{color:var(--muted);text-decoration:none}footer a:hover{color:var(--ink)
     <h2 class="rv">Cara pasang pada <span class="grad">telefon anak</span></h2>
     <p class="sub rv">Lebih kurang 5 minit, sekali sahaja.</p>
     <ol class="steps">
-      <li class="rv"><span>Di telefon anak, buka laman ini dan masukkan emel Google di bahagian <a href="#sertai"><b>Muat turun</b></a>. Sertai kumpulan penguji jika diminta.</span></li>
-      <li class="rv"><span>Tekan <b>"Become a tester"</b>, kemudian <b>"Download it on Google Play"</b> dan pasang PerisaiKids.</span></li>
-      <li class="rv"><span>Buka PerisaiKids dan tetapkan PIN ibu bapa.</span></li>
+      <li class="rv"><span><a href="/dashboard/?daftar=1"><b>Daftar akaun ibu bapa</b></a> di dashboard.</span></li>
+      <li class="rv"><span>Ikut langkah dalam dashboard: sertai kumpulan penguji dan muat turun PerisaiKids dari Google Play di telefon anak.</span></li>
+      <li class="rv"><span>Buka PerisaiKids dan log masuk dengan akaun ibu bapa. Telefon terus muncul di dashboard.</span></li>
       <li class="rv"><span>Ikut senarai semakan dalam app sehingga semua hijau: Kebolehcapaian, Akses Penggunaan, Pentadbir Peranti dan penapis web (VPN).</span></li>
       <li class="rv"><span>Dalam Tetapan, tekan <b>Kunci penapis web</b> dan hidupkan "Always-on VPN".</span></li>
-      <li class="rv"><span>Siap. Tetapkan had masa, aplikasi disekat dan jadual mengikut keperluan anak.</span></li>
+      <li class="rv"><span>Siap. Tetapkan had masa, aplikasi disekat dan jadual dari dashboard atau dalam app.</span></li>
     </ol>
     <div class="note rv">Akaun Google pada telefon anak perlu didaftarkan sebagai penguji dahulu. Pemasangan hanya melalui Google Play supaya app sentiasa dikemas kini secara automatik. Perlukan bantuan? <a href="https://wa.me/60149645969" style="color:inherit;font-weight:700">WhatsApp 014-964 5969</a>.</div>
   </div></section>
@@ -377,42 +369,6 @@ footer a{color:var(--muted);text-decoration:none}footer a:hover{color:var(--ink)
 </script>
 
 
-<script>
-// Semak emel penguji (Google Apps Script)
-(function(){
-  var API = 'https://script.google.com/macros/s/AKfycby2LQ1jebamRrW-RvaRngbWFOkYQxNxNQi8Wch0Y8xxzYZOOvJDM3uTs70Pw6CuMvZW/exec';
-  var f = document.getElementById('jform'), inp = document.getElementById('jemail'), btn = document.getElementById('jbtn'),
-      msg = document.getElementById('jmsg'), s1 = document.getElementById('js1'), s2 = document.getElementById('js2');
-  function say(t, c){ msg.textContent = t; msg.className = 'jmsg' + (c ? ' ' + c : ''); }
-  function state(member){
-    s1.className = member ? 'done' : 'on';
-    s2.className = member ? 'on' : '';
-    s1.querySelector('.k').textContent = member ? '✓' : '1';
-  }
-  function check(){
-    var e = inp.value.trim().toLowerCase();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) { say('Sila masukkan emel yang betul.', 'err'); inp.focus(); return; }
-    try { localStorage.setItem('pk_email', e); } catch(_) {}
-    btn.disabled = true; btn.textContent = 'Menyemak…'; say('');
-    fetch(API + '?email=' + encodeURIComponent(e))
-      .then(function(r){ return r.json(); })
-      .then(function(d){
-        if (!d.ok && /Invalid email/i.test(d.error || '')) { s1.className = 'on'; s2.className = ''; say('Emel ini bukan akaun Google. Guna emel Gmail yang log masuk di Play Store telefon anak.', 'err'); return; }
-        if (!d.ok) throw new Error(d.error || 'x');
-        state(d.member);
-        say(d.member ? '✓ Anda sudah penguji. Teruskan ke langkah 2.' : 'Emel ini belum penguji. Sertai kumpulan di langkah 1 (beberapa saat sahaja).', d.member ? 'ok' : '');
-      })
-      .catch(function(){
-        s1.className = 'on'; s2.className = 'on';
-        say('Tidak dapat menyemak sekarang. Ikut langkah 1 dan 2 di bawah.', 'err');
-      })
-      .then(function(){ btn.disabled = false; btn.textContent = 'Semak'; });
-  }
-  f.addEventListener('submit', function(ev){ ev.preventDefault(); check(); });
-  document.getElementById('jre').addEventListener('click', check);
-  try { var saved = localStorage.getItem('pk_email'); if (saved) inp.value = saved; } catch(_) {}
-})();
-</script>
 
 <script type="module">
 // 3D scene: glass shield + orbit rings + particle field (Three.js)
