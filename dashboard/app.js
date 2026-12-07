@@ -29,6 +29,7 @@ const RESET_SETTINGS = { url: location.origin + '/dashboard/' };
 // ---------------------------------------------------------------- helpers
 const $ = (s) => document.querySelector(s);
 const lastEmail = () => { try { return localStorage.getItem('pk_email') || ''; } catch (e) { return ''; } };
+const WEB_FOREVER = 100000; // minutes: phone keeps the filter OFF until Web ON (older apps: 2 hours)
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (m) => (m >= 60 ? Math.floor(m / 60) + 'j' + (m % 60 ? ' ' + String(m % 60).padStart(2, '0') + 'm' : '') : (m || 0) + 'm');
 const nonce = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -505,7 +506,7 @@ function kid() {
     !seen && ['#EEF2FF', '#3730A3', 'Menunggu telefon ini bersambung. Pastikan internet ON dan buka PerisaiKids sekali.'],
     locked && ['#1E1B4B', '#FFFFFF', 'Telefon dikunci ' + (st.lockedUntil ? 'hingga ' + t(st.lockedUntil) : 'sehingga anda buka') + '. Panggilan &amp; app dibenarkan masih boleh.'],
     st.paused && ['#FEF3C7', '#92400E', 'Sekatan app dibuka ' + (st.pausedUntil && st.pausedUntil < 4e12 ? 'hingga ' + t(st.pausedUntil) : 'sehingga ON semula') + '. Penapis web kekal ON.'],
-    webOff && ['#FEE2E2', '#991B1B', 'Penapis web keluarga OFF hingga ' + t(st.webOffUntil) + '.'],
+    webOff && ['#FEE2E2', '#991B1B', st.webOffUntil > Date.now() + 365 * 864e5 ? 'Penapis web keluarga OFF sehingga anda tekan Web ON.' : 'Penapis web keluarga OFF hingga ' + t(st.webOffUntil) + '.'],
     st.protected === false && ['#FEF3C7', '#92400E', esc(missingText(st))],
   ].filter(Boolean);
   const week = Array.isArray(st.week) ? st.week.slice(-7) : [];
@@ -667,9 +668,10 @@ function modalView() {
   const selNames = selected().map((x) => esc(x.name)).join(', ');
   if (m === 'lockall') inner = `<h2>Kunci ${selected().length} telefon</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5"><b>${selNames}</b>. ${lockTxt}</p>${opts('data-lockall')}`;
   if (m === 'pauseall') inner = `<h2>Buka sekatan aplikasi · ${selected().length} telefon</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5"><b>${selNames}</b>. Penapis web keluarga kekal ON. Sekatan ON semula secara automatik selepas:</p>${opts('data-pauseall')}`;
-  if (m === 'weboff') inner = `<h2>Matikan penapis web keluarga</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Hanya pada <b>${esc(d?.name)}</b>, untuk sementara. Penapis ON semula secara automatik. Masukkan kata laluan utama untuk sahkan.</p>
+  if (m === 'weboff') inner = `<h2>Matikan penapis web keluarga</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Hanya pada <b>${esc(d?.name)}</b>. Pilih tempoh (penapis ON semula sendiri), atau biarkan OFF sehingga anda tekan <b>Web ON</b>. Masukkan kata laluan utama untuk sahkan.</p>
     <form id="webform" style="display:flex;flex-direction:column;gap:12px"><div class="field"><label for="wp">Kata laluan utama</label><input id="wp" type="password" autocomplete="current-password" required></div>
-    <div class="opts" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button type="submit" data-webmin="15">15 min</button><button type="submit" data-webmin="30">30 min</button><button type="submit" data-webmin="60">1 jam</button></div></form>`;
+    <div class="opts" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button type="submit" data-webmin="15">15 min</button><button type="submit" data-webmin="30">30 min</button><button type="submit" data-webmin="60">1 jam</button></div>
+    <button type="submit" data-webmin="${WEB_FOREVER}" style="min-height:48px;border-radius:14px;font-weight:700;font-size:15px;background:#fff;border:1.5px solid #C7D2FE;color:#3730A3;font-family:inherit;cursor:pointer">Sehingga saya ON semula</button></form>`;
   if (m === 'rename') inner = `<h2>Tukar nama</h2><form id="renameform" style="display:flex;flex-direction:column;gap:12px"><div class="field"><label for="rn">Nama telefon</label><input id="rn" value="${esc(d?.name)}" maxlength="30" required></div><button class="cta" type="submit">Simpan</button></form>`;
   if (m === 'remove') inner = `<h2>Benarkan buang PerisaiKids</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Selepas ini, PerisaiKids boleh dibuang dari <b>${esc(d?.name)}</b> dalam masa 10 minit (Tetapan › Buang PerisaiKids). Telefon perlu ada internet.</p>
     <form id="removeform" style="display:flex;flex-direction:column;gap:12px"><div class="field"><label for="mp">Kata laluan utama</label><input id="mp" type="password" autocomplete="current-password" required></div><button class="cta" style="background:#B91C1C" type="submit">Benarkan 10 minit</button></form>`;
@@ -764,7 +766,7 @@ document.addEventListener('submit', async (e) => {
       const min = +(e.submitter?.dataset.webmin || 15);
       await reauthenticateWithCredential(auth.currentUser, EmailAuthProvider.credential(S.user.email, $('#wp').value));
       S.modal = null; render();
-      await sendCmd(S.kid, 'web', { min }, `Penapis web keluarga OFF ${min} minit pada telefon ini`);
+      await sendCmd(S.kid, 'web', { min }, min >= WEB_FOREVER ? 'Penapis web keluarga OFF sehingga anda tekan Web ON' : `Penapis web keluarga OFF ${min} minit pada telefon ini`);
     }
     if (id === 'renameform') { await updateDoc(devRef(S.kid), { name: $('#rn').value.trim() }); S.modal = null; render(); }
     if (id === 'removeform') {
