@@ -378,10 +378,17 @@ function listenEvents(on) {
   } else if (!on && evUnsub) { evUnsub(); evUnsub = null; }
 }
 const devRef = (id) => doc(db, 'families', S.user.uid, 'devices', id);
+// Push wake-up: tells the chosen phones to fetch their commands now, even with the screen off.
+const PUSH_URL = '';
+function wake(ids) {
+  const t = ids.map((id) => S.devices.find((x) => x.id === id)?.status?.fcm).filter(Boolean);
+  if (!PUSH_URL || !t.length) return;
+  fetch(PUSH_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ t }) }).catch(() => {});
+}
 async function sendCmd(id, key, value, msg) {
   const dv = S.devices.find((x) => x.id === id);
   const off = dv && !devState(dv).online;
-  try { await updateDoc(devRef(id), { ['cmd.' + key]: { ...value, n: nonce(), at: Date.now() } }); toast(off ? msg + '. Telefon luar talian: akan berkuat kuasa bila telefon ada internet.' : msg); }
+  try { await updateDoc(devRef(id), { ['cmd.' + key]: { ...value, n: nonce(), at: Date.now() } }); wake([id]); toast(off ? msg + '. Telefon luar talian: akan berkuat kuasa bila telefon ada internet.' : msg); }
   catch (e) { toast(errMsg(e)); }
 }
 
@@ -394,7 +401,7 @@ async function sendCmdAll(key, value, msg) {
     const b = writeBatch(db);
     const v = { ...value, n: nonce(), at: Date.now() };
     ds.forEach((d) => b.update(devRef(d.id), { ['cmd.' + key]: v }));
-    await b.commit(); toast(msg);
+    await b.commit(); wake(ds.map((d) => d.id)); toast(msg);
   } catch (e) { toast(errMsg(e)); }
 }
 
@@ -597,7 +604,7 @@ async function sendSched(ids, msg) {
   try {
     const b = writeBatch(db); const v = { list, n: nonce(), at: Date.now() };
     ids.forEach((id) => b.update(devRef(id), { 'cmd.sched': v }));
-    await b.commit(); toast(msg);
+    await b.commit(); wake(ids); toast(msg);
   } catch (e) { toast(errMsg(e)); }
 }
 function schedView() {
