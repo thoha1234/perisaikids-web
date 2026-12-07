@@ -120,13 +120,17 @@ function devState(d) {
   let locked = !!st.locked && (!st.lockedUntil || st.lockedUntil > Date.now());
   // A lock/unlock sent after the phone last reported: show what was asked, marked as waiting.
   const lc = d.cmd?.lock;
-  const lockWait = !!(lc && lc.at && lc.at > seen && Date.now() - lc.at < 24 * 3600000);
+  // Waiting = the phone hasn't applied this command yet. New apps say exactly which command they applied (ack);
+  // older apps are judged by time, with 2 minutes' slack for a parent phone whose clock runs ahead.
+  const ack = st.ack || null;
+  const pending = (c, k) => !!(c && c.at && Date.now() - c.at < 24 * 3600000 && (ack ? ack[k] !== c.n : c.at - 120000 > seen));
+  const lockWait = pending(lc, 'lock');
   if (lockWait) locked = lc.min !== 0 && (lc.min < 0 || lc.at + lc.min * 60000 > Date.now());
   // App restrictions OFF: ends by itself at pausedUntil (PIN = 30 min), or what the parent just asked for.
   let paused = !!st.paused && (!st.pausedUntil || st.pausedUntil > Date.now());
   let pausedUntil = st.pausedUntil;
   const pc = d.cmd?.pause;
-  if (pc && pc.at && pc.at > seen && Date.now() - pc.at < 24 * 3600000) {
+  if (pending(pc, 'pause')) {
     paused = pc.min !== 0 && (pc.min < 0 || pc.at + pc.min * 60000 > Date.now());
     pausedUntil = pc.min > 0 ? pc.at + pc.min * 60000 : 4e12;
   }
