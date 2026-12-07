@@ -158,7 +158,7 @@ function pill(d) {
   if (webOff) return '<span class="pill bad">● Penapis OFF</span>';
   if (devState(d).locked) return '<span class="pill" style="color:#fff;background:#1E1B4B">● Dikunci</span>';
   if (st.paused) { const u = st.pausedUntil && st.pausedUntil < 4e12 ? ' · hingga ' + new Date(st.pausedUntil).toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' }) : '';
-    return `<span class="pill" style="color:#92400E;background:#FEF3C7">● Sekatan app OFF${u}</span>`; }
+    return `<span class="pill" style="color:#92400E;background:#FEF3C7">● ${st.pauseKeep ? 'App dibuka (kecuali Disekat)' : 'Sekatan app OFF'}${u}</span>`; }
   if (st.protected === false) return '<span class="pill bad">● Tidak lengkap</span>';
   if (!online) return '<span class="pill off">● Luar talian</span>';
   return '<span class="pill ok">● Dilindungi</span>';
@@ -509,7 +509,7 @@ function kid() {
   const banners = [
     !seen && ['#EEF2FF', '#3730A3', 'Menunggu telefon ini bersambung. Pastikan internet ON dan buka PerisaiKids sekali.'],
     locked && ['#1E1B4B', '#FFFFFF', 'Telefon dikunci ' + (st.lockedUntil ? 'hingga ' + t(st.lockedUntil) : 'sehingga anda buka') + '. Panggilan &amp; app dibenarkan masih boleh.'],
-    st.paused && ['#FEF3C7', '#92400E', 'Sekatan app dibuka ' + (st.pausedUntil && st.pausedUntil < 4e12 ? 'hingga ' + t(st.pausedUntil) : 'sehingga ON semula') + '. Penapis web kekal ON.'],
+    st.paused && ['#FEF3C7', '#92400E', (st.pauseKeep ? 'Semua app dibuka kecuali yang Disekat ' : 'Sekatan app dibuka ') + (st.pausedUntil && st.pausedUntil < 4e12 ? 'hingga ' + t(st.pausedUntil) : 'sehingga ON semula') + '. Penapis web kekal ON.'],
     webOff && ['#FEE2E2', '#991B1B', st.webOffUntil > Date.now() + 365 * 864e5 ? 'Penapis web keluarga OFF sehingga anda tekan Web ON.' : 'Penapis web keluarga OFF hingga ' + t(st.webOffUntil) + '.'],
     st.protected === false && ['#FEF3C7', '#92400E', esc(missingText(st))],
   ].filter(Boolean);
@@ -651,6 +651,11 @@ function modalView() {
   if (m === 'pair') inner = `<h2>Sambung telefon anak</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Pada telefon anak: buka PerisaiKids › masukkan PIN › <b>Tetapan › Sambung ke dashboard</b>. Masukkan kod 6 digit yang dipaparkan.</p><div class="info" style="font-size:13px">Selepas disambung, PIN lama pada telefon digantikan dengan <b>PIN keluarga (${esc(S.family?.pin || '')})</b>, dan tetapan app hanya dibuka dengan <b>kata laluan utama</b>.</div>
     <form id="pairform" style="display:flex;flex-direction:column;gap:12px"><div class="field"><label for="pc">Kod 6 digit</label><input id="pc" class="pin" style="width:100%" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></div>
     <div class="field"><label for="pn">Nama telefon</label><input id="pn" placeholder="Contoh: Telefon Abbas" maxlength="30"></div><button class="cta" type="submit">Sambung</button></form>`;
+  // What a pause opens: by default every app except those on the Blocked list.
+  const keep = S.pkeep !== false;
+  const pick = `<div style="display:grid;gap:8px"><b style="font-size:14px">Apa yang dibuka?</b>
+    <button class="li${keep ? ' sel' : ''}" data-pkeep="1" style="text-align:left"><span class="cbx">${keep ? ico('check', '#fff', 16) : ''}</span><span class="t"><b>Semua app kecuali yang Disekat</b><span>Had masa dan jadual dibuka. App dalam senarai Disekat kekal disekat. (Disyorkan)</span></span></button>
+    <button class="li${keep ? '' : ' sel'}" data-pkeep="0" style="text-align:left"><span class="cbx">${keep ? '' : ico('check', '#fff', 16)}</span><span class="t"><b>Semua app, termasuk yang Disekat</b><span>Semua sekatan app dibuka buat sementara.</span></span></button></div>`;
   const opts = (attr) => `<div class="opts"><button ${attr}="30">30 minit</button><button ${attr}="60">1 jam</button><button ${attr}="120">2 jam</button><button ${attr}="-1">Sehingga ON semula</button></div>`;
   if (m === 'paired') inner = `<h2>Telefon disambung ✓</h2>
     <div class="info" style="font-size:15px">Mulai sekarang, telefon ini guna:<br>• <b>PIN keluarga: ${esc(S.family?.pin || '')}</b> (PIN lama pada telefon tidak lagi berfungsi)<br>• <b>Kata laluan utama</b> = kata laluan akaun dashboard ini, untuk buka tetapan PerisaiKids dan buang app</div>
@@ -671,12 +676,12 @@ function modalView() {
       <button class="qa big" data-cmdall="resume" ${sel.length ? '' : 'disabled'}>${ico('check', '#15803D', 24)}<span>ON semula sekatan</span></button>
       <button class="qa big" style="grid-column:1/-1" data-modal="extraall" ${sel.length ? '' : 'disabled'}>${ico('time', '#4338CA', 24)}<span>Tambah masa hiburan</span></button>
     </div><span class="sub">Penapis web keluarga sentiasa ON.</span>`; }
-  if (m === 'pause') inner = `<h2>Buka sekatan aplikasi · ${esc(d?.name)}</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Semua app yang disekat boleh dibuka. Penapis web keluarga kekal ON. Sekatan ON semula secara automatik selepas:</p>${opts('data-pause')}`;
+  if (m === 'pause') inner = `<h2>Buka sekatan aplikasi · ${esc(d?.name)}</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Penapis web keluarga kekal ON.</p>${pick}<b style="font-size:14px">Sekatan ON semula secara automatik selepas:</b>${opts('data-pause')}`;
   const lockTxt = 'Semua app ditutup kecuali panggilan, SMS dan app "Sentiasa dibenarkan". PIN tidak boleh membukanya; hanya anda di dashboard. Kunci dibuka secara automatik selepas:';
   if (m === 'lock') inner = `<h2>Kunci ${esc(d?.name)}</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">${lockTxt}</p>${opts('data-lock')}`;
   const selNames = selected().map((x) => esc(x.name)).join(', ');
   if (m === 'lockall') inner = `<h2>Kunci ${selected().length} telefon</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5"><b>${selNames}</b>. ${lockTxt}</p>${opts('data-lockall')}`;
-  if (m === 'pauseall') inner = `<h2>Buka sekatan aplikasi · ${selected().length} telefon</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5"><b>${selNames}</b>. Penapis web keluarga kekal ON. Sekatan ON semula secara automatik selepas:</p>${opts('data-pauseall')}`;
+  if (m === 'pauseall') inner = `<h2>Buka sekatan aplikasi · ${selected().length} telefon</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5"><b>${selNames}</b>. Penapis web keluarga kekal ON.</p>${pick}<b style="font-size:14px">Sekatan ON semula secara automatik selepas:</b>${opts('data-pauseall')}`;
   if (m === 'weboff') inner = `<h2>Matikan penapis web keluarga</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Hanya pada <b>${esc(d?.name)}</b>. Pilih tempoh (penapis ON semula sendiri), atau biarkan OFF sehingga anda tekan <b>Web ON</b>. Masukkan kata laluan utama untuk sahkan.</p>
     <form id="webform" style="display:flex;flex-direction:column;gap:12px"><div class="field"><label for="wp">Kata laluan utama</label><input id="wp" type="password" autocomplete="current-password" required></div>
     <div class="opts" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button type="submit" data-webmin="15">15 min</button><button type="submit" data-webmin="30">30 min</button><button type="submit" data-webmin="60">1 jam</button></div>
@@ -850,10 +855,13 @@ document.addEventListener('click', async (e) => {
   if ('selall' in d) { S.sel = selected().length === S.devices.length ? [] : null; saveSel(); return render(); }
   if ('showpin' in d) { S.showPin = !S.showPin; return render(); }
   if ('rand' in d) { $('#np').value = String(Math.floor(1000 + Math.random() * 9000)); return; }
-  if (d.pause) { const m = +d.pause; S.modal = null; render(); return sendCmd(S.kid, 'pause', { min: m }, m < 0 ? 'Sekatan app dibuka sehingga ON semula' : `Sekatan app dibuka ${m} minit`); }
+  if (d.pkeep) { S.pkeep = d.pkeep === '1'; return render(); }
+  const pmsg = (m, where) => { const k = S.pkeep !== false; const what = k ? 'Semua app (kecuali Disekat) dibuka' : 'Semua app dibuka';
+    return `✓ ${what}${where} ${m < 0 ? 'sehingga ON semula' : m >= 60 ? 'selama ' + (m / 60) + ' jam' : 'selama ' + m + ' minit'}`; };
+  if (d.pause) { const m = +d.pause; S.modal = null; render(); return sendCmd(S.kid, 'pause', { min: m, keep: S.pkeep !== false }, pmsg(m, '')); }
   if (d.cmd === 'resume') return sendCmd(S.kid, 'pause', { min: 0 }, 'Sekatan aplikasi ON semula');
   if (d.cmd === 'webon') return sendCmd(S.kid, 'web', { min: 0 }, 'Penapis web keluarga ON semula');
-  if (d.pauseall) { const m = +d.pauseall; S.modal = null; render(); return sendCmdAll('pause', { min: m }, m < 0 ? 'Sekatan app dibuka pada telefon dipilih sehingga ON semula' : `Sekatan app dibuka ${m} minit pada telefon dipilih`); }
+  if (d.pauseall) { const m = +d.pauseall; S.modal = null; render(); return sendCmdAll('pause', { min: m, keep: S.pkeep !== false }, pmsg(m, ' pada telefon dipilih')); }
   if (d.lock) { const m = +d.lock; S.modal = null; render(); return sendCmd(S.kid, 'lock', { min: m }, m < 0 ? 'Telefon dikunci sehingga anda buka' : `Telefon dikunci ${m} minit`); }
   if (d.lockall) { const m = +d.lockall; S.modal = null; render(); return sendCmdAll('lock', { min: m }, m < 0 ? 'Telefon dipilih dikunci sehingga anda buka' : `Telefon dipilih dikunci ${m} minit`); }
   if (d.cmd === 'unlock') return sendCmd(S.kid, 'lock', { min: 0 }, 'Kunci telefon dibuka');
