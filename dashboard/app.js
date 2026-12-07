@@ -1,3 +1,9 @@
+// Everyday Malaysian time, e.g. 9:56 malam (the ms-MY locale says PTG for every afternoon/evening hour).
+function jam(ms) {
+  const d = new Date(ms), h = d.getHours(), m = String(d.getMinutes()).padStart(2, '0');
+  const w = h < 12 ? 'pagi' : h < 14 ? 'tengah hari' : h < 19 ? 'petang' : 'malam';
+  return `${h % 12 || 12}:${m} ${w}`;
+}
 // PerisaiKids – parent dashboard (Firebase Auth + Firestore, no server of our own).
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
@@ -157,8 +163,8 @@ function pill(d) {
   if (lockWait) return `<span class="pill" style="color:#92400E;background:#FEF3C7">⏳ ${locked ? 'Sedang dikunci' : 'Sedang dibuka'}…</span>`;
   if (webOff) return '<span class="pill bad">● Penapis OFF</span>';
   if (devState(d).locked) return '<span class="pill" style="color:#fff;background:#1E1B4B">● Dikunci</span>';
-  if (st.paused) { const u = st.pausedUntil && st.pausedUntil < 4e12 ? ' · hingga ' + new Date(st.pausedUntil).toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' }) : '';
-    return `<span class="pill" style="color:#92400E;background:#FEF3C7">● ${st.pauseKeep ? 'App dibuka (kecuali Disekat)' : 'Sekatan app OFF'}${u}</span>`; }
+  if (st.paused) { const u = st.pausedUntil && st.pausedUntil < 4e12 ? ' · hingga ' + jam(st.pausedUntil) : '';
+    return `<span class="pill" style="color:#92400E;background:#FEF3C7">● ${st.pauseKeep ? 'App dibuka (kecuali Disekat)' : 'Semua app dibuka'}${u}</span>`; }
   if (st.protected === false) return '<span class="pill bad">● Tidak lengkap</span>';
   if (!online) return '<span class="pill off">● Luar talian</span>';
   return '<span class="pill ok">● Dilindungi</span>';
@@ -502,7 +508,7 @@ function kid() {
   const d = S.devices.find((x) => x.id === S.kid);
   if (!d) { S.tab = 'home'; return home(); }
   const { st, seen, locked, webOff } = devState(d);
-  const t = (ms) => new Date(ms).toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' });
+  const t = (ms) => jam(ms);
   const lim = st.limitMin || 0, used = st.usedMin || 0;
   const [rc, rt] = ringColors(d);
   const i = S.devices.indexOf(d);
