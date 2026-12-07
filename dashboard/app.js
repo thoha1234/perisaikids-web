@@ -567,13 +567,36 @@ function kid() {
 
 // ---------------------------------------------------------------- app rules editor (categories + daily limit)
 const CAT = { ent: ['Hiburan', '#7C3AED', '#EDE9FE', 'time'], blk: ['Disekat', '#DC2626', '#FEE2E2', 'ban'], alw: ['Dibenarkan', '#15803D', '#DCFCE7', 'check'] };
-function openRules(id) {
-  const d = S.devices.find((x) => x.id === id); const c = d?.status?.cfg || {};
-  const cat = {};
+function catsFrom(id) {
+  const c = S.devices.find((x) => x.id === id)?.status?.cfg || {}; const cat = {};
   (c.alw || []).forEach((p) => (cat[p] = 'alw')); (c.ent || []).forEach((p) => (cat[p] = 'ent')); (c.blk || []).forEach((p) => (cat[p] = 'blk'));
-  S.rd = { id, cat, lim: c.lim ?? 60, entOn: c.entOn !== false, sel: new Set(), tab: 'all', q: '', dirty: false };
+  return cat;
+}
+function openRules(id) {
+  const c = S.devices.find((x) => x.id === id)?.status?.cfg || {};
+  S.rd = { id, cat: catsFrom(id), lim: c.lim ?? 60, entOn: c.entOn !== false, sel: new Set(), tab: 'all', q: '', dirty: false };
   S.kid = id; S.tab = 'rules'; window.scrollTo(0, 0);
 }
+// One app list for several phones: each phone keeps its own rules, and the apps picked here are moved on every ticked phone.
+function openRulesMany(ids) {
+  const cats = {}; ids.forEach((id) => (cats[id] = catsFrom(id)));
+  S.rd = { multi: true, ids, cats, sel: new Set(), tab: 'all', q: '' };
+  S.tab = 'rules'; window.scrollTo(0, 0);
+}
+// Apps and category for the rules page, whether it is for one phone or several.
+function rulesData(R) {
+  if (!R.multi) {
+    const apps = S.devices.find((x) => x.id === R.id)?.status?.apps || [];
+    return { apps, kOf: (p) => [R.cat[p] || ''] };
+  }
+  const seen = new Map();
+  R.ids.forEach((id) => (S.devices.find((x) => x.id === id)?.status?.apps || []).forEach((a) => { if (!seen.has(a.p)) seen.set(a.p, a); }));
+  // Apps already ruled on a phone but not installed there still count, so the list shows them too.
+  R.ids.forEach((id) => Object.keys(R.cats[id] || {}).forEach((p) => { if (!seen.has(p)) seen.set(p, { p, l: p.split('.').pop() }); }));
+  const apps = [...seen.values()].sort((a, b) => (a.l || '').localeCompare(b.l || ''));
+  return { apps, kOf: (p) => R.ids.map((id) => R.cats[id]?.[p] || '') };
+}
+function inRulesTab(tab, ks) { return tab === 'all' || (tab === 'none' ? ks.every((k) => !k) : ks.includes(tab)); }
 // ---------------------------------------------------------------- schedules (Jadual), applied to the phones the parent picks
 const HARI = ['', 'Isn', 'Sel', 'Rab', 'Kha', 'Jum', 'Sab', 'Ahd'];
 const SCH_DEFAULT = () => [
@@ -654,36 +677,50 @@ function grabSched() {
 }
 
 function rulesView() {
-  const R = S.rd, d = S.devices.find((x) => x.id === R?.id);
-  if (!R || !d) { S.tab = 'home'; return home(); }
-  const apps = d.status?.apps || [];
-  const n = (k) => apps.filter((a) => (R.cat[a.p] || '') === k).length;
+  const R = S.rd, d = R && !R.multi && S.devices.find((x) => x.id === R.id);
+  if (!R || (!R.multi && !d)) { S.tab = 'home'; return home(); }
+  const { apps, kOf } = rulesData(R);
+  const n = (k) => apps.filter((a) => inRulesTab(k === '' ? 'none' : k, kOf(a.p))).length;
   const q = R.q.trim().toLowerCase();
-  const inTab = apps.filter((a) => R.tab === 'all' || (R.cat[a.p] || '') === (R.tab === 'none' ? '' : R.tab));
+  const inTab = apps.filter((a) => inRulesTab(R.tab, kOf(a.p)));
   const list = inTab.filter((a) => !q || (a.l || '').toLowerCase().includes(q));
   const allSel = list.length && list.every((a) => R.sel.has(a.p));
   const tab = (k, label) => `<button aria-pressed="${R.tab === k}" data-rtab="${k}">${label} (${k === 'all' ? apps.length : n(k === 'none' ? '' : k)})</button>`;
   const LIMS = [30, 60, 90, 120, 180];
-  return `<div class="v2bar"><button class="back" aria-label="Kembali" data-tab="kid">${back}</button><div class="grow"><h1>Peraturan app</h1><small>${esc(d.name)}</small></div></div>
+  const badge = (p) => {
+    const ks = kOf(p), set = [...new Set(ks)];
+    if (set.length === 1) return set[0] ? `<span class="badge" style="color:${CAT[set[0]][1]};background:${CAT[set[0]][2]}">${CAT[set[0]][0]}</span>` : '';
+    const top = ['blk', 'ent', 'alw'].find((k) => ks.includes(k));
+    return `<span class="badge" style="color:${CAT[top][1]};background:${CAT[top][2]}">${CAT[top][0]} · ${ks.filter((k) => k === top).length}/${ks.length}</span>`;
+  };
+  const head = R.multi
+    ? `<div class="v2bar"><button class="back" aria-label="Kembali" data-tab="home">${back}</button><div class="grow"><h1>Sekat app</h1><small>Untuk beberapa telefon sekaligus</small></div></div>
   <div class="body" style="padding-bottom:120px">
-    ${apps.length ? '' : '<div class="banner" style="background:#FEF3C7;color:#92400E">Senarai app belum diterima. Kemas kini PerisaiKids pada telefon ini ke versi terkini dan buka app sekali (perlu internet).</div>'}
-    <div class="card"><div style="display:flex;align-items:center;gap:10px"><b style="flex:1;font-size:16px">Had hiburan sehari</b>
+    <div class="card"><b style="font-size:16px">Guna pada telefon</b>
+      <div class="kids" style="flex-wrap:wrap">${S.devices.map((x) => { const on = R.ids.includes(x.id); return `<button aria-pressed="${on}" data-rdev="${x.id}">${on ? '✓ ' : ''}${esc(x.name)}</button>`; }).join('')}</div>
+      <span class="sub">Tandakan app, kemudian pilih <b>Disekat</b>. Sekatan kekal sehingga anda tukar ke <b>Biasa</b>. Label "2/3" bermaksud app itu disekat pada 2 daripada 3 telefon.</span></div>
+    ${apps.length ? '' : '<div class="banner" style="background:#FEF3C7;color:#92400E">Senarai app belum diterima dari telefon yang ditanda.</div>'}`
+    : `<div class="v2bar"><button class="back" aria-label="Kembali" data-tab="kid">${back}</button><div class="grow"><h1>Peraturan app</h1><small>${esc(d.name)}</small></div></div>
+  <div class="body" style="padding-bottom:120px">
+    ${apps.length ? '' : '<div class="banner" style="background:#FEF3C7;color:#92400E">Senarai app belum diterima. Kemas kini PerisaiKids pada telefon ini ke versi terkini dan buka app sekali (perlu internet).</div>'}`;
+  return `${head}
+    ${R.multi ? '' : `<div class="card"><div style="display:flex;align-items:center;gap:10px"><b style="flex:1;font-size:16px">Had hiburan sehari</b>
       <button class="sw" role="switch" aria-label="Had hiburan" aria-checked="${R.entOn}" data-rent><i></i></button></div>
       ${R.entOn ? `<div class="kids" style="flex-wrap:wrap">${LIMS.map((m) => `<button aria-pressed="${R.lim === m}" data-rlim="${m}">${fmt(m)}</button>`).join('')}</div>
-      <span class="sub">Masa ini dikongsi oleh semua app dalam kategori <b>Hiburan</b>.</span>` : '<span class="sub">Tiada had masa. App Hiburan boleh digunakan tanpa had (jadual tetap berjalan).</span>'}</div>
+      <span class="sub">Masa ini dikongsi oleh semua app dalam kategori <b>Hiburan</b>.</span>` : '<span class="sub">Tiada had masa. App Hiburan boleh digunakan tanpa had (jadual tetap berjalan).</span>'}</div>`}
     <div class="kids" style="flex-wrap:wrap">${tab('all', 'Semua')}${tab('ent', 'Hiburan')}${tab('blk', 'Disekat')}${tab('alw', 'Dibenarkan')}${tab('none', 'Biasa')}</div>
     <input class="search" id="rq" placeholder="Cari app…" value="${esc(R.q)}" style="height:46px;border:1.5px solid #CBD5E1;border-radius:12px;padding:0 14px;font:500 15px Inter,sans-serif">
     ${inTab.length ? `<div style="display:flex;justify-content:space-between;align-items:center"><span class="sub" id="rcount">${list.length} app</span><button class="link" style="min-height:36px;font-size:13px" data-rselall>${allSel ? 'Nyahpilih semua' : 'Pilih semua'}</button></div>` : ''}
-    <div class="list">${inTab.map((a) => { const k = R.cat[a.p] || ''; const on = R.sel.has(a.p); const hit = !q || (a.l || '').toLowerCase().includes(q);
+    <div class="list">${inTab.map((a) => { const on = R.sel.has(a.p); const hit = !q || (a.l || '').toLowerCase().includes(q);
       return `<button class="li rapp${on ? ' sel' : ''}" data-rsel="${esc(a.p)}" data-name="${esc((a.l || '').toLowerCase())}"${hit ? '' : ' style="display:none"'}><span class="cbx">${on ? ico('check', '#fff', 16) : ''}</span>
         <span class="ai" data-icp="${esc(a.p)}">${esc((a.l || '?')[0].toUpperCase())}</span><span class="t"><b>${esc(a.l)}</b>${a.e ? '<span>App penting</span>' : ''}</span>
-        ${k ? `<span class="badge" style="color:${CAT[k][1]};background:${CAT[k][2]}">${CAT[k][0]}</span>` : ''}</button>`; }).join('')}
+        ${badge(a.p)}</button>`; }).join('')}
       <div class="li" id="rnone"${list.length ? ' style="display:none"' : ''}><span class="t"><span>Tiada app.</span></span></div></div>
   </div>
   <div class="rbar">${R.sel.size ? `<div class="sub" style="text-align:center"><b>${R.sel.size}</b> app dipilih · pindah ke:</div>
     <div class="qas">${Object.entries(CAT).map(([k, v]) => `<button class="qa" data-rcat="${k}">${ico(v[3], v[1])}<span>${v[0]}</span></button>`).join('')}
       <button class="qa" data-rcat="">${ico('reset', '#475569')}<span>Biasa</span></button></div>`
-    : `<div class="sub" style="text-align:center;padding:6px 0">${R.saving ? '⏳ Menghantar ke telefon…' : '✓ Setiap perubahan dihantar ke telefon secara automatik. Tandakan app untuk ubah.'}</div>`}</div>`;
+    : `<div class="sub" style="text-align:center;padding:6px 0">${R.saving ? '⏳ Menghantar ke telefon…' : R.multi ? `✓ Perubahan terus dihantar ke ${R.ids.length} telefon yang ditanda. Tandakan app untuk ubah.` : '✓ Setiap perubahan dihantar ke telefon secara automatik. Tandakan app untuk ubah.'}</div>`}</div>`;
 }
 
 function pinView() {
@@ -774,6 +811,7 @@ function modalView() {
       <button class="qa big" data-cmdall="unlock" ${sel.length ? '' : 'disabled'}>${ico('unlock', '#1E1B4B', 24)}<span>Buka kunci</span></button>
       <button class="qa big" data-modal="pauseall" ${sel.length ? '' : 'disabled'}>${ico('unlock', '#D97706', 24)}<span>Buka semua app<small style="display:block;font-weight:400;font-size:12px;color:#92400E">kecuali yang Disekat</small></span></button>
       <button class="qa big" data-cmdall="resume" ${sel.length ? '' : 'disabled'}>${ico('check', '#15803D', 24)}<span>ON semula sekatan</span></button>
+      <button class="qa big" style="grid-column:1/-1" data-rulesall ${sel.length ? '' : 'disabled'}>${ico('ban', '#DC2626', 24)}<span>Sekat app<small style="display:block;font-weight:400;font-size:12px;color:#B91C1C">pilih app, guna pada telefon dipilih</small></span></button>
       <button class="qa big" style="grid-column:1/-1" data-modal="extraall" ${sel.length ? '' : 'disabled'}>${ico('time', '#4338CA', 24)}<span>Tambah masa hiburan<small style="display:block;font-weight:400;font-size:12px;color:#4338CA">untuk app Hiburan sahaja</small></span></button>
       <button class="qa big" style="grid-column:1/-1" data-sched="all" ${sel.length ? '' : 'disabled'}>${ico('time', '#7C3AED', 24)}<span>Jadual<small style="display:block;font-weight:400;font-size:12px;color:#7C3AED">waktu tidur, sekolah, belajar</small></span></button>
     </div><span class="sub">Penapis web keluarga sentiasa ON.</span>`; }
@@ -920,6 +958,7 @@ document.addEventListener('click', async (e) => {
   if ('endreset' in d) { S.reset = null; history.replaceState(null, '', location.pathname); return render(); }
   if (d.tab) { S.tab = d.tab; if (d.tab !== 'kid') S.kid = d.tab === 'home' ? null : S.kid; window.scrollTo(0, 0); return render(); }
   if (d.rules) { openRules(d.rules); return render(); }
+  if ('rulesall' in d) { S.modal = null; openRulesMany(selected().map((x) => x.id)); return render(); }
   if (d.sched !== undefined) { S.modal = null; openSched(d.sched === 'all' ? selected().map((x) => x.id) : [d.sched]); return render(); }
   if (S.sd && S.tab === 'sched') {
     const D = S.sd, n = () => `${D.ids.length} telefon`;
@@ -954,12 +993,33 @@ document.addEventListener('click', async (e) => {
     }
   }
   if (S.rd && S.tab === 'rules') {
-    const R = S.rd, apps = S.devices.find((x) => x.id === R.id)?.status?.apps || [];
+    const R = S.rd, { apps, kOf } = rulesData(R);
     if (d.rtab) { R.tab = d.rtab; R.sel.clear(); return render(); }
+    if (R.multi && d.rdev) {
+      if (R.ids.includes(d.rdev)) R.ids = R.ids.filter((x) => x !== d.rdev); else { R.ids = [...R.ids, d.rdev]; R.cats[d.rdev] = catsFrom(d.rdev); }
+      return render();
+    }
+    if (R.multi && d.rcat !== undefined) {
+      if (!R.ids.length) return toast('Tandakan sekurang-kurangnya satu telefon');
+      const k = R.sel.size, ids = [...R.ids];
+      ids.forEach((id) => R.sel.forEach((p) => { if (d.rcat) R.cats[id][p] = d.rcat; else delete R.cats[id][p]; }));
+      R.sel.clear(); R.saving = true; render();
+      try {
+        const b = writeBatch(db), at = Date.now();
+        ids.forEach((id) => {
+          const c = S.devices.find((x) => x.id === id)?.status?.cfg || {}, cat = R.cats[id];
+          const pick = (x) => Object.keys(cat).filter((p) => cat[p] === x);
+          b.update(devRef(id), { 'cmd.rules': { ent: pick('ent'), blk: pick('blk'), alw: pick('alw'), lim: c.lim ?? 60, entOn: c.entOn !== false, n: nonce(), at } });
+        });
+        await b.commit(); wake(ids);
+        toast(`✓ ${k} app dipindah ke ${d.rcat ? CAT[d.rcat][0] : 'Biasa'} pada ${ids.length} telefon`);
+      } catch (err) { toast(errMsg(err)); }
+      R.saving = false; return render();
+    }
     if (d.rsel) { R.sel.has(d.rsel) ? R.sel.delete(d.rsel) : R.sel.add(d.rsel); return render(); }
     if ('rselall' in d) {
       const q = R.q.trim().toLowerCase();
-      const list = apps.filter((a) => R.tab === 'all' || (R.cat[a.p] || '') === (R.tab === 'none' ? '' : R.tab)).filter((a) => !q || a.l.toLowerCase().includes(q));
+      const list = apps.filter((a) => inRulesTab(R.tab, kOf(a.p))).filter((a) => !q || (a.l || '').toLowerCase().includes(q));
       const all = list.every((a) => R.sel.has(a.p)); list.forEach((a) => (all ? R.sel.delete(a.p) : R.sel.add(a.p))); return render();
     }
     // Every change is sent to the phone at once: no separate Save step for parents to forget.
