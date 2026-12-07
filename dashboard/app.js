@@ -678,7 +678,7 @@ function modalView() {
       <button class="qa big" data-cmdall="unlock" ${sel.length ? '' : 'disabled'}>${ico('unlock', '#1E1B4B', 24)}<span>Buka kunci</span></button>
       <button class="qa big" data-modal="pauseall" ${sel.length ? '' : 'disabled'}>${ico('unlock', '#D97706', 24)}<span>Buka semua app<small style="display:block;font-weight:400;font-size:12px;color:#92400E">kecuali yang Disekat</small></span></button>
       <button class="qa big" data-cmdall="resume" ${sel.length ? '' : 'disabled'}>${ico('check', '#15803D', 24)}<span>ON semula sekatan</span></button>
-      <button class="qa big" style="grid-column:1/-1" data-modal="extraall" ${sel.length ? '' : 'disabled'}>${ico('time', '#4338CA', 24)}<span>Tambah masa hiburan</span></button>
+      <button class="qa big" style="grid-column:1/-1" data-modal="extraall" ${sel.length ? '' : 'disabled'}>${ico('time', '#4338CA', 24)}<span>Tambah masa hiburan<small style="display:block;font-weight:400;font-size:12px;color:#4338CA">untuk app Hiburan sahaja</small></span></button>
     </div><span class="sub">Penapis web keluarga sentiasa ON.</span>`; }
   if (m === 'pause') inner = `<h2>Buka semua app · ${esc(d?.name)}</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Penapis web keluarga kekal ON.</p>${pick}<b style="font-size:14px">Sekatan ON semula secara automatik selepas:</b>${opts('data-pause')}`;
   const lockTxt = 'Semua app ditutup kecuali panggilan, SMS dan app "Sentiasa dibenarkan". PIN tidak boleh membukanya; hanya anda di dashboard. Kunci dibuka secara automatik selepas:';
