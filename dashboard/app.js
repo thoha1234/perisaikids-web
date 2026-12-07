@@ -653,9 +653,13 @@ function modalView() {
     <div class="field"><label for="pn">Nama telefon</label><input id="pn" placeholder="Contoh: Telefon Abbas" maxlength="30"></div><button class="cta" type="submit">Sambung</button></form>`;
   // What a pause opens: by default every app except those on the Blocked list.
   const keep = S.pkeep !== false;
-  const pick = `<div style="display:grid;gap:8px"><b style="font-size:14px">Apa yang dibuka?</b>
-    <button class="li${keep ? ' sel' : ''}" data-pkeep="1" style="text-align:left"><span class="cbx">${keep ? ico('check', '#fff', 16) : ''}</span><span class="t"><b>Semua app kecuali yang Disekat</b><span>Had masa dan jadual dibuka. App dalam senarai Disekat kekal disekat. (Disyorkan)</span></span></button>
-    <button class="li${keep ? '' : ' sel'}" data-pkeep="0" style="text-align:left"><span class="cbx">${keep ? '' : ico('check', '#fff', 16)}</span><span class="t"><b>Semua app, termasuk yang Disekat</b><span>Semua sekatan app dibuka buat sementara.</span></span></button></div>`;
+  const choice = (v, on, title, sub) => `<button type="button" data-pkeep="${v}" aria-pressed="${on}" style="display:flex;align-items:flex-start;gap:12px;width:100%;text-align:left;padding:14px;border-radius:14px;cursor:pointer;font:inherit;
+      border:${on ? '2px solid #4338CA' : '1.5px solid #CBD5E1'};background:${on ? '#EEF2FF' : '#fff'}">
+      <span style="flex:none;width:24px;height:24px;margin-top:1px;border-radius:50%;display:flex;align-items:center;justify-content:center;${on ? 'background:#4338CA' : 'border:2px solid #94A3B8'}">${on ? ico('check', '#fff', 15) : ''}</span>
+      <span style="display:block"><b style="display:block;font-size:15px;color:${on ? '#1E1B4B' : '#334155'}">${title}</b><span style="display:block;font-size:13px;line-height:1.45;margin-top:2px;color:${on ? '#4338CA' : '#64748B'}">${sub}</span></span></button>`;
+  const pick = `<div style="display:grid;gap:10px"><b style="font-size:14px">Apa yang dibuka?</b>
+    ${choice(1, keep, 'Semua app kecuali yang Disekat <span style="font-size:11px;font-weight:600;color:#15803D;background:#DCFCE7;border-radius:999px;padding:2px 8px;margin-left:4px">Disyorkan</span>', 'Had masa dan jadual dibuka. App dalam senarai Disekat kekal disekat.')}
+    ${choice(0, !keep, 'Semua app, termasuk yang Disekat', 'Semua sekatan app dibuka buat sementara.')}</div>`;
   const opts = (attr) => `<div class="opts"><button ${attr}="30">30 minit</button><button ${attr}="60">1 jam</button><button ${attr}="120">2 jam</button><button ${attr}="-1">Sehingga ON semula</button></div>`;
   if (m === 'paired') inner = `<h2>Telefon disambung ✓</h2>
     <div class="info" style="font-size:15px">Mulai sekarang, telefon ini guna:<br>• <b>PIN keluarga: ${esc(S.family?.pin || '')}</b> (PIN lama pada telefon tidak lagi berfungsi)<br>• <b>Kata laluan utama</b> = kata laluan akaun dashboard ini, untuk buka tetapan PerisaiKids dan buang app</div>
