@@ -588,7 +588,7 @@ function rulesView() {
   <div class="rbar">${R.sel.size ? `<div class="sub" style="text-align:center"><b>${R.sel.size}</b> app dipilih · pindah ke:</div>
     <div class="qas">${Object.entries(CAT).map(([k, v]) => `<button class="qa" data-rcat="${k}">${ico(v[3], v[1])}<span>${v[0]}</span></button>`).join('')}
       <button class="qa" data-rcat="">${ico('reset', '#475569')}<span>Biasa</span></button></div>`
-    : `<button class="cta" data-rsave ${R.dirty ? '' : 'disabled'}>${R.dirty ? 'Simpan &amp; hantar ke telefon' : 'Tiada perubahan'}</button>`}</div>`;
+    : `<div class="sub" style="text-align:center;padding:6px 0">${R.saving ? '⏳ Menghantar ke telefon…' : '✓ Setiap perubahan dihantar ke telefon secara automatik. Tandakan app untuk ubah.'}</div>`}</div>`;
 }
 
 function pinView() {
@@ -818,14 +818,17 @@ document.addEventListener('click', async (e) => {
       const list = apps.filter((a) => R.tab === 'all' || (R.cat[a.p] || '') === (R.tab === 'none' ? '' : R.tab)).filter((a) => !q || a.l.toLowerCase().includes(q));
       const all = list.every((a) => R.sel.has(a.p)); list.forEach((a) => (all ? R.sel.delete(a.p) : R.sel.add(a.p))); return render();
     }
-    if (d.rcat !== undefined) { R.sel.forEach((p) => { if (d.rcat) R.cat[p] = d.rcat; else delete R.cat[p]; }); const k = R.sel.size; R.sel.clear(); R.dirty = true; render(); return toast(`${k} app dipindah ke ${d.rcat ? CAT[d.rcat][0] : 'Biasa'}`); }
-    if (d.rlim) { R.lim = +d.rlim; R.dirty = true; return render(); }
-    if ('rent' in d) { R.entOn = !R.entOn; R.dirty = true; return render(); }
-    if ('rsave' in d) {
+    // Every change is sent to the phone at once: no separate Save step for parents to forget.
+    const saveRules = async (msg) => {
       const pick = (k) => Object.keys(R.cat).filter((p) => R.cat[p] === k);
-      await sendCmd(R.id, 'rules', { ent: pick('ent'), blk: pick('blk'), alw: pick('alw'), lim: R.lim, entOn: R.entOn }, 'Peraturan dihantar. Telefon dikemas kini dalam beberapa saat.');
-      R.dirty = false; return render();
-    }
+      R.saving = true; render();
+      await sendCmd(R.id, 'rules', { ent: pick('ent'), blk: pick('blk'), alw: pick('alw'), lim: R.lim, entOn: R.entOn }, msg);
+      R.saving = false; R.dirty = false; render();
+    };
+    if (d.rcat !== undefined) { R.sel.forEach((p) => { if (d.rcat) R.cat[p] = d.rcat; else delete R.cat[p]; }); const k = R.sel.size; R.sel.clear();
+      return saveRules(`✓ ${k} app dipindah ke ${d.rcat ? CAT[d.rcat][0] : 'Biasa'} dan dihantar ke telefon`); }
+    if (d.rlim) { R.lim = +d.rlim; return saveRules('✓ Had hiburan ' + fmt(R.lim) + ' sehari dihantar ke telefon'); }
+    if ('rent' in d) { R.entOn = !R.entOn; return saveRules(R.entOn ? '✓ Had hiburan ON dan dihantar ke telefon' : '✓ Had hiburan OFF dan dihantar ke telefon'); }
   }
   if (d.kid) { S.kid = d.kid; S.tab = 'kid'; window.scrollTo(0, 0); return render(); }
   if (d.qmodal) { S.kid = d.id; S.modal = d.qmodal; render(); setTimeout(() => document.querySelector('.sheet input')?.focus(), 50); return; }
