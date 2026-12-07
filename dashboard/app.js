@@ -379,7 +379,7 @@ function listenEvents(on) {
 }
 const devRef = (id) => doc(db, 'families', S.user.uid, 'devices', id);
 // Push wake-up: tells the chosen phones to fetch their commands now, even with the screen off.
-const PUSH_URL = '';
+const PUSH_URL = 'https://script.google.com/macros/s/AKfycbxY7PM4VKJvPbXEq3djdMnsjtaVrgmT4u8TCVCADQJi2ZRjq5X8qbUoiau-H1-B0HHr/exec';
 function wake(ids) {
   const t = ids.map((id) => S.devices.find((x) => x.id === id)?.status?.fcm).filter(Boolean);
   if (!PUSH_URL || !t.length) return;
