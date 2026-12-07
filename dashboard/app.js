@@ -657,6 +657,10 @@ function modalView() {
     <p style="margin:0;color:#475569;font-size:13px;line-height:1.5">PIN keluarga sentiasa boleh dilihat dan ditukar di Akaun.</p><button class="cta" data-close>Faham</button>`;
   if (m === 'extra') inner = `<h2>Masa hiburan tambahan · ${esc(d?.name)}</h2><p style="margin:0;color:#475569;font-size:14px">Untuk hari ini sahaja.</p>
     <div class="opts" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button data-extra="15">+15 min</button><button data-extra="30">+30 min</button><button data-extra="60">+1 jam</button></div>`;
+  if (m === 'extraall') { const n = selected().length; inner = `<h2>Tambah masa hiburan · ${n} telefon</h2>
+    <p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Masa tambahan diberikan kepada setiap telefon yang dipilih, untuk <b>hari ini sahaja</b>. Had harian asal digunakan semula esok.</p>
+    <div class="opts" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button data-extraall="15">+15 min</button><button data-extraall="30">+30 min</button><button data-extraall="60">+1 jam</button></div>
+    <span class="sub">Hanya untuk app kategori Hiburan. Telefon yang dikunci kekal dikunci.</span>`; }
   if (m === 'all') { const sel = selected(), ds = S.devices; inner = `<h2>Semua telefon</h2>
     <div style="display:flex;justify-content:space-between;align-items:center"><span class="sub">${sel.length} daripada ${ds.length} telefon dipilih</span><button class="link" style="min-height:36px;font-size:13px" data-selall>${sel.length === ds.length ? 'Kosongkan' : 'Pilih semua'}</button></div>
     <div class="kids" style="flex-wrap:wrap">${ds.map((x) => `<button aria-pressed="${sel.includes(x)}" data-sel="${x.id}">${sel.includes(x) ? '✓ ' : ''}${esc(x.name)}</button>`).join('')}</div>
@@ -665,6 +669,7 @@ function modalView() {
       <button class="qa big" data-cmdall="unlock" ${sel.length ? '' : 'disabled'}>${ico('unlock', '#1E1B4B', 24)}<span>Buka kunci</span></button>
       <button class="qa big" data-modal="pauseall" ${sel.length ? '' : 'disabled'}>${ico('unlock', '#D97706', 24)}<span>Buka sekatan app</span></button>
       <button class="qa big" data-cmdall="resume" ${sel.length ? '' : 'disabled'}>${ico('check', '#15803D', 24)}<span>ON semula sekatan</span></button>
+      <button class="qa big" style="grid-column:1/-1" data-modal="extraall" ${sel.length ? '' : 'disabled'}>${ico('time', '#4338CA', 24)}<span>Tambah masa hiburan</span></button>
     </div><span class="sub">Penapis web keluarga sentiasa ON.</span>`; }
   if (m === 'pause') inner = `<h2>Buka sekatan aplikasi · ${esc(d?.name)}</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Semua app yang disekat boleh dibuka. Penapis web keluarga kekal ON. Sekatan ON semula secara automatik selepas:</p>${opts('data-pause')}`;
   const lockTxt = 'Semua app ditutup kecuali panggilan, SMS dan app "Sentiasa dibenarkan". PIN tidak boleh membukanya; hanya anda di dashboard. Kunci dibuka secara automatik selepas:';
@@ -857,6 +862,8 @@ document.addEventListener('click', async (e) => {
   if (d.cmdall === 'resume') return sendCmdAll('pause', { min: 0 }, 'Sekatan aplikasi ON semula pada telefon dipilih');
   if (d.cmd === 'relock') return sendCmd(S.kid, 'relock', {}, 'Telefon dikunci semula');
   if (d.extra && S.modal) { S.modal = null; render(); }
+  if (d.extraall) { const n = selected().length, t = +d.extraall === 60 ? '1 jam' : d.extraall + ' min'; S.modal = null; render();
+    return sendCmdAll('extra', { min: +d.extraall, day: new Date().toISOString().slice(0, 10) }, `✓ +${t} masa hiburan diberikan kepada ${n} telefon (hari ini sahaja)`); }
   if (d.extra) return sendCmd(S.kid, 'extra', { min: +d.extra, day: new Date().toISOString().slice(0, 10) }, `+${d.extra} min diberi`);
   if ('unpair' in d) { try { await deleteDoc(devRef(S.kid)); S.modal = null; S.tab = 'home'; S.kid = null; render(); toast('Telefon diputuskan'); } catch (err) { toast(errMsg(err)); } return; }
   if ('resetpw' in d) { try { await sendPasswordResetEmail(auth, S.user.email, RESET_SETTINGS); toast('Pautan reset dihantar ke ' + S.user.email); } catch (err) { toast(errMsg(err)); } return; }
