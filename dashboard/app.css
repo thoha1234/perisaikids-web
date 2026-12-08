@@ -231,3 +231,6 @@ body:has(.fab) main{padding-bottom:calc(160px + env(safe-area-inset-bottom))}
 .wk-days span{font-size:11px;color:#64748B;font-weight:700}
 .wk-days button[aria-pressed="true"]{background:#4338CA;border-color:#4338CA}
 .wk-days button[aria-pressed="true"] b,.wk-days button[aria-pressed="true"] span{color:#fff}
+/* Items in a sheet keep their full height; the sheet itself scrolls */
+.sheet>*{flex-shrink:0}
+.sheet{-webkit-overflow-scrolling:touch}
