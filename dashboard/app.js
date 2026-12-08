@@ -791,6 +791,36 @@ function limitsView() {
     <p class="sub" style="margin:0 6px;line-height:1.55">Bila had sehari habis, semua app ditutup sehingga esok. Panggilan, SMS dan app Dibenarkan masih boleh digunakan. App Disekat sentiasa tertutup.</p>
   </div>`;
 }
+// Scroll wheel of minutes to add or take away today: −2 jam … −5 min, +5 min … +3 jam.
+const WHEEL = [...Array.from({ length: 24 }, (_, i) => -(120 - i * 5)), ...Array.from({ length: 36 }, (_, i) => (i + 1) * 5)];
+const wLabel = (v) => (v > 0 ? '+ ' : '− ') + (Math.abs(v) >= 60 ? fmt(Math.abs(v)) : Math.abs(v) + ' minit');
+function wheel() {
+  if (S.wv == null) S.wv = 15;
+  return `<div class="wheel" id="wheel" tabindex="0" aria-label="Pilih masa">${WHEEL.map((v) => `<div class="wi${v === S.wv ? ' on' : ''}${v < 0 ? ' neg' : ''}" data-wv="${v}">${wLabel(v)}</div>`).join('')}</div>`;
+}
+// Text under the wheel for one phone: what today's limit becomes.
+function wheelNote() {
+  const d = S.devices.find((x) => x.id === S.kid), st = d?.status || {};
+  if (!d || S.modal !== 'today') return '';
+  const lim = st.limitMin || 0, used = st.usedMin || 0, nl = Math.max(0, lim + (S.wv || 0)), left = nl - used;
+  return `Had hari ini jadi <b>${fmt(nl)}</b> · ${left > 0 ? 'baki ' + fmt(left) : '<span style="color:#B91C1C">masa habis, app ditutup</span>'}`;
+}
+function setupWheel() {
+  const w = document.getElementById('wheel'); if (!w) return;
+  const items = [...w.children], h = items[0].offsetHeight;
+  w.scrollTop = Math.max(0, WHEEL.indexOf(S.wv)) * h;
+  let t;
+  w.addEventListener('scroll', () => {
+    clearTimeout(t);
+    t = setTimeout(() => {
+      const i = Math.max(0, Math.min(WHEEL.length - 1, Math.round(w.scrollTop / h)));
+      S.wv = WHEEL[i];
+      items.forEach((el, k) => el.classList.toggle('on', k === i));
+      const n = document.getElementById('wnote'); if (n) n.innerHTML = wheelNote();
+    }, 80);
+  });
+  items.forEach((el, k) => el.addEventListener('click', () => w.scrollTo({ top: k * h, behavior: 'smooth' })));
+}
 function stepper(attr, v) {
   return `<div class="fl-step"><button data-${attr}="-15" aria-label="Tolak 15 minit">−</button><div>${v}</div><button data-${attr}="15" aria-label="Tambah 15 minit">+</button></div>`;
 }
@@ -858,14 +888,11 @@ function modalView() {
   let inner = '';
   if (m === 'install') inner = `<h2>Pasang pada telefon baru</h2>${installSteps()}`;
   if (m === 'today' && d) { const st = d.status || {}, c = st.cfg || {};
-    if (S.td == null) S.td = st.limitMin || c.lim || 60;
-    const left = S.td - (st.usedMin || 0);
     inner = c.entOn === false
-      ? `<h2>Hari ini · ${esc(d.name)}</h2><div class="info" style="font-size:14px">Had sehari OFF untuk telefon ini, jadi tiada had masa hari ini.</div><button class="cta" data-lon>Hidupkan had sehari</button>`
-      : `<h2 style="text-align:center">Hari ini · ${esc(d.name)}</h2><p style="margin:0;text-align:center;color:#475569;font-size:14px">Perubahan di sini tidak mengubah jadual mingguan</p>
-      ${stepper('tstep', fmt(S.td))}
-      <p style="margin:0;text-align:center;font-size:14px;color:${left > 0 ? '#475569' : '#B91C1C'}">Sudah guna ${fmt(st.usedMin || 0)} · ${left > 0 ? 'baki ' + fmt(left) : 'masa habis, app ditutup'}</p>
-      <button class="cta" data-tdone>Siap</button>`; }
+      ? `<h2>Masa hari ini · ${esc(d.name)}</h2><div class="info" style="font-size:14px">Had sehari OFF untuk telefon ini, jadi tiada had masa hari ini.</div><button class="cta" data-lon>Hidupkan had sehari</button>`
+      : `<h2 style="text-align:center">Ubah had hari ini</h2><p style="margin:0;text-align:center;color:#475569;font-size:14px">${esc(d.name)} · had ${fmt(st.limitMin || 0)} · sudah guna ${fmt(st.usedMin || 0)}</p>
+      <div class="wheelbox">${wheel()}<p id="wnote" style="margin:0;text-align:center;font-size:14px;color:#475569">${wheelNote()}</p><button class="cta" data-tdone>Guna</button></div>
+      <button class="li" style="border-radius:18px;background:#fff" data-modal="week"><span class="fl-ic">${ico('cal', '#4338CA', 20)}</span><span class="t"><b>Tetapkan had ikut hari dalam seminggu</b></span>${ico('chev', '#94A3B8', 18)}</button>`; }
   if (m === 'week' && d) { const c = d.status?.cfg || {};
     if (!S.wk) S.wk = Array.isArray(c.wk) && c.wk.length === 7 ? [...c.wk] : Array(7).fill(c.lim ?? 60);
     const names = ['Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu', 'Ahad'];
@@ -916,7 +943,7 @@ function modalView() {
       <button class="cta" data-wadone>Simpan &amp; hantar ke ${sel.length} telefon</button>`; }
   if (m === 'extraall') { const n = selected().length; inner = `<h2>Masa hari ini · ${n} telefon</h2>
     <p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Beri bonus atau kurangkan masa skrin setiap telefon yang dipilih, untuk <b>hari ini sahaja</b>. Had harian asal digunakan semula esok.</p>
-    ${timeBtns('extraall')}<span class="sub">Semua app dikira kecuali app penting dan Dibenarkan. App Disekat kekal tertutup, dan telefon yang dikunci kekal dikunci.</span>`; }
+    <div class="wheelbox">${wheel()}<button class="cta" data-wapply>Guna pada ${n} telefon</button></div><span class="sub">Semua app dikira kecuali app penting dan Dibenarkan. App Disekat kekal tertutup, dan telefon yang dikunci kekal dikunci.</span>`; }
   if (m === 'all') { const sel = selected(), ds = S.devices; inner = `<h2>Semua telefon</h2>
     <div style="display:flex;justify-content:space-between;align-items:center"><span class="sub">${sel.length} daripada ${ds.length} telefon dipilih</span><button class="link" style="min-height:36px;font-size:13px" data-selall>${sel.length === ds.length ? 'Kosongkan' : 'Pilih semua'}</button></div>
     <div class="kids" style="flex-wrap:wrap">${ds.map((x) => `<button aria-pressed="${sel.includes(x)}" data-sel="${x.id}">${sel.includes(x) ? '✓ ' : ''}${esc(x.name)}</button>`).join('')}</div>
@@ -982,6 +1009,7 @@ function render() {
   const cur = ['act', 'acc'].includes(S.tab) ? S.tab : 'home';
   nav.querySelectorAll('button').forEach((b) => (b.dataset.tab === cur ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
   hydrateIcons();
+  setupWheel();
 }
 
 // ---------------------------------------------------------------- app icons
@@ -1078,9 +1106,10 @@ document.addEventListener('click', async (e) => {
   if ('lon' in d && S.kid) { const c = S.devices.find((x) => x.id === S.kid)?.status?.cfg || {}; const on = c.entOn === false; S.modal = null;
     if (c) c.entOn = on; render(); return sendRules(S.kid, { entOn: on }, on ? '✓ Had sehari ON dan dihantar ke telefon' : '✓ Had sehari OFF dan dihantar ke telefon'); }
   if (d.tstep) { S.td = Math.max(0, Math.min(720, (S.td || 0) + +d.tstep)); return render(); }
-  if ('tdone' in d && S.kid) { const st = S.devices.find((x) => x.id === S.kid)?.status || {}; const delta = S.td - (st.limitMin || 0), t = S.td; S.modal = null; S.td = null; render();
-    if (!delta) return toast('Tiada perubahan');
-    return sendCmd(S.kid, 'extra', { min: delta, day: new Date().toISOString().slice(0, 10) }, `✓ Had hari ini ditukar ke ${fmt(t)}`); }
+  if ('tdone' in d && S.kid) { const st = S.devices.find((x) => x.id === S.kid)?.status || {}; const v = S.wv || 0, nl = Math.max(0, (st.limitMin || 0) + v); S.modal = null; S.wv = null; render();
+    return sendCmd(S.kid, 'extra', { min: v, day: new Date().toISOString().slice(0, 10) }, `✓ ${wLabel(v)} · had hari ini jadi ${fmt(nl)}`); }
+  if ('wapply' in d) { const v = S.wv || 0, n = selected().length; S.modal = null; S.wv = null; render();
+    return sendCmdAll('extra', { min: v, day: new Date().toISOString().slice(0, 10) }, `✓ ${wLabel(v)} masa skrin untuk ${n} telefon (hari ini sahaja)`); }
   if (d.wstep) { const [i, v] = d.wstep.split(':').map(Number); S.wk[i] = Math.max(15, Math.min(720, S.wk[i] + v)); return render(); }
   if ('lonall' in d) { S.onAll = !S.onAll; return render(); }
   if (d.wastep) { const [i, v] = d.wastep.split(':').map(Number); S.wkAll[i] = Math.max(15, Math.min(720, S.wkAll[i] + v)); return render(); }
@@ -1178,7 +1207,7 @@ document.addEventListener('click', async (e) => {
     if ('rent' in d) { R.entOn = !R.entOn; return saveRules(R.entOn ? '✓ Had masa skrin ON dan dihantar ke telefon' : '✓ Had masa skrin OFF dan dihantar ke telefon'); }
   }
   if (d.kid) { S.kid = d.kid; S.tab = 'kid'; window.scrollTo(0, 0); return render(); }
-  if (d.qmodal) { S.kid = d.id; S.modal = d.qmodal; S.td = null; S.wk = null; render(); setTimeout(() => document.querySelector('.sheet input')?.focus(), 50); return; }
+  if (d.qmodal) { S.kid = d.id; S.modal = d.qmodal; S.wv = null; S.wk = null; render(); setTimeout(() => document.querySelector('.sheet input')?.focus(), 50); return; }
   if (d.quick) {
     S.kid = d.id;
     if (d.quick === 'unlock') return sendCmd(d.id, 'lock', { min: 0 }, 'Kunci telefon dibuka');
@@ -1186,7 +1215,7 @@ document.addEventListener('click', async (e) => {
     if (d.quick === 'webon') return sendCmd(d.id, 'web', { min: 0 }, 'Penapis web keluarga ON semula');
   }
   if (d.go === 'pin') { S.tab = 'pin'; return render(); }
-  if (d.modal) { if (d.modal === 'today') S.td = null; if (d.modal === 'week') S.wk = null; if (d.modal === 'limitsall') S.wkAll = null; S.modal = d.modal; render(); setTimeout(() => document.querySelector('.sheet input')?.focus(), 50); return; }
+  if (d.modal) { if (d.modal === 'today' || d.modal === 'extraall') S.wv = null; if (d.modal === 'week') S.wk = null; if (d.modal === 'limitsall') S.wkAll = null; S.modal = d.modal; render(); setTimeout(() => document.querySelector('.sheet input')?.focus(), 50); return; }
   if (d.act) { S.actKid = d.act; return render(); }
   if (d.sel) { const ids = selected().map((x) => x.id); S.sel = ids.includes(d.sel) ? ids.filter((x) => x !== d.sel) : [...ids, d.sel]; saveSel(); return render(); }
   if ('selall' in d) { S.sel = selected().length === S.devices.length ? [] : null; saveSel(); return render(); }

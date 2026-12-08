@@ -177,3 +177,11 @@ body:has(.fab) main{padding-bottom:calc(160px + env(safe-area-inset-bottom))}
 .fl-step.sm{grid-template-columns:44px 84px 44px;border-radius:14px}
 .fl-step.sm button{min-height:42px;font-size:22px}
 .fl-step.sm div{font-size:15px}
+/* Scroll wheel for today's time */
+.wheelbox{background:#fff;border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:12px;border:1px solid #EEF0F6}
+.wheel{height:192px;overflow-y:auto;scroll-snap-type:y mandatory;padding:64px 0;box-sizing:border-box;scrollbar-width:none;position:relative;
+  -webkit-mask-image:linear-gradient(#0000,#000 35%,#000 65%,#0000);mask-image:linear-gradient(#0000,#000 35%,#000 65%,#0000);outline:none}
+.wheel::-webkit-scrollbar{display:none}
+.wi{box-sizing:border-box;height:64px;display:flex;align-items:center;justify-content:center;scroll-snap-align:center;font:700 22px Inter,sans-serif;color:#C7C9DE;cursor:pointer;transition:color .15s,font-size .15s}
+.wi.on{color:#1E1B4B;font-size:30px;border:2px solid #E0E7FF;border-radius:20px;margin:0 8px}
+.wi.neg.on{color:#B91C1C}
