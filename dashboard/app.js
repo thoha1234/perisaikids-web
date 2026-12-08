@@ -160,6 +160,20 @@ function seenText(ms) {
   if (h < 24) return `Dilihat ${h} jam lalu`;
   return 'Dilihat ' + new Date(ms).toLocaleDateString('ms-MY');
 }
+// Protection turned off on a phone (accessibility off or killed): the most important thing to tell a parent.
+const guardOff = (d) => (d.status?.missing || []).includes('accessibility');
+const guardSeen = {};
+function guardAlerts() {
+  for (const d of S.devices) {
+    const off = guardOff(d), was = guardSeen[d.id];
+    guardSeen[d.id] = off;
+    if (off && was === false) {
+      const t = `⚠️ ${d.name || 'Telefon anak'}: perlindungan dimatikan. Buka PerisaiKids di telefon anak untuk hidupkan semula.`;
+      toast(t);
+      try { if (window.Notification && Notification.permission === 'granted') new Notification('PerisaiKids', { body: t }); } catch (e) {}
+    }
+  }
+}
 function pill(d) {
   const { st, online, seen, webOff, lockWait, locked } = devState(d);
   if (!seen) return '<span class="pill off">● Menunggu</span>';
@@ -168,6 +182,7 @@ function pill(d) {
   if (devState(d).locked) return '<span class="pill" style="color:#fff;background:#1E1B4B">● Dikunci</span>';
   if (st.paused) { const u = st.pausedUntil && st.pausedUntil < 4e12 ? ' · hingga ' + jam(st.pausedUntil) : '';
     return `<span class="pill" style="color:#92400E;background:#FEF3C7">● ${st.pauseKeep ? 'App dibuka (kecuali Disekat)' : 'Semua app dibuka'}${u}</span>`; }
+  if (guardOff(d)) return '<span class="pill bad">⚠️ Perlindungan dimatikan</span>';
   if (st.protected === false) return '<span class="pill bad">● Tidak lengkap</span>';
   if (!online) return '<span class="pill off">● Luar talian</span>';
   return '<span class="pill ok">● Dilindungi</span>';
@@ -440,6 +455,7 @@ function listen(uid) {
     (e) => { S.loadErr = errMsg(e); render(); }));
   unsubs.push(onSnapshot(collection(db, 'families', uid, 'devices'), (s) => {
     S.devices = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.pairedAt?.toMillis?.() || 0) - (b.pairedAt?.toMillis?.() || 0));
+    guardAlerts();
     liveRender();
   }, (e) => toast(errMsg(e))));
 }
@@ -595,7 +611,8 @@ function kid() {
     locked && ['#1E1B4B', '#FFFFFF', 'Telefon dikunci ' + (st.lockedUntil ? 'hingga ' + t(st.lockedUntil) : 'sehingga anda buka') + '. Panggilan &amp; app dibenarkan masih boleh.'],
     st.paused && ['#FEF3C7', '#92400E', (st.pauseKeep ? 'Semua app dibuka kecuali yang Disekat ' : 'Sekatan app dibuka ') + (st.pausedUntil && st.pausedUntil < 4e12 ? 'hingga ' + t(st.pausedUntil) : 'sehingga ON semula') + '. Penapis web kekal ON.'],
     webOff && ['#FEE2E2', '#991B1B', st.webOffUntil > Date.now() + 365 * 864e5 ? 'Penapis web keluarga OFF sehingga anda tekan Web ON.' : 'Penapis web keluarga OFF hingga ' + t(st.webOffUntil) + '.'],
-    st.protected === false && ['#FEF3C7', '#92400E', esc(missingText(st))],
+    guardOff(d) && ['#FEE2E2', '#991B1B', '⚠️ <b>Perlindungan dimatikan.</b> App tidak disekat sekarang. Ambil telefon anak, buka PerisaiKids dan tekan item yang merah (Kebolehcapaian). Telefon ini disemak setiap 15 minit.'],
+    st.protected === false && !guardOff(d) && ['#FEF3C7', '#92400E', esc(missingText(st))],
   ].filter(Boolean);
   const week = Array.isArray(st.week) ? st.week.slice(-7) : [];
   const wmax = Math.max(lim, ...week.map((w) => w.min || 0), 1);
