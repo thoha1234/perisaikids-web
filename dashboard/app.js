@@ -345,9 +345,20 @@ function deviceBox(d, link) {
   const { st, seen, locked } = devState(d);
   const lim = st.limitMin || 0, used = st.usedMin || 0;
   const color = locked ? '#1E1B4B' : lim && used >= lim ? '#DC2626' : '#4338CA';
-  if (!link) return `<div class="fl-dev"><div class="fl-devrow">${ico(isPC(d) ? 'pc' : 'phone', '#334155', 30)}<div class="grow"><span style="color:${color};font-size:18px">${locked ? 'Dikunci' : leftText(st)}</span>${st.limitMin ? `<small>Had hari ini ${fmt(st.limitMin)}${st.extraMin ? ' (termasuk ' + (st.extraMin > 0 ? '+' : '−') + fmt(Math.abs(st.extraMin)) + ')' : ''}</small>` : ''}</div></div>
-    ${seen ? `<div class="fl-btns">${locked ? `<button class="fl-btn on" data-quick="unlock" data-id="${d.id}">${ico('unlock', '#fff', 18)}Buka kunci</button>` : `<button class="fl-btn" data-qmodal="lock" data-id="${d.id}">${ico('lock', '#3730A3', 18)}Kunci</button>`}
-      <button class="fl-btn" data-qmodal="today" data-id="${d.id}">${ico('time', '#3730A3', 18)}± Masa</button></div>` : ''}</div>`;
+  if (!link) {
+    // Phone page: status (same colours as the home cards), one mode switch, then time.
+    const paused = !!st.paused, lim2 = st.limitMin || 0;
+    const seg = (attr, icon, label, on, cls) => `<button class="pk-seg ${cls}${on ? ' on' : ''}" ${on ? 'aria-pressed="true"' : attr + ` data-id="${d.id}"`}>${ico(icon, on ? '#fff' : '#1E1B4B', 18)}${label}</button>`;
+    const sub = lim2 ? `Had hari ini ${fmt(lim2)}${st.extraMin ? ' (termasuk ' + (st.extraMin > 0 ? '+' : '−') + fmt(Math.abs(st.extraMin)) + ')' : ''} · digunakan ${fmt(usedOf(st))}` : '';
+    return `<div class="fl-dev">${stateChip(d)}${sub ? `<small class="pk-sub">${sub}</small>` : ''}
+    ${seen ? `<div class="pk-segs" role="group" aria-label="Mod telefon">
+      ${seg('data-qmodal="lock"', 'lock', 'Kunci', locked, 'k')}
+      ${seg('data-quick="normal"', 'check', 'Biasa', !locked && !paused, 'b')}
+      ${seg('data-qmodal="pause"', 'unlock', 'Bebas', paused && !locked, 'f')}
+    </div>
+    ${lim2 ? `<button class="fl-btn" data-qmodal="today" data-id="${d.id}">${ico('time', '#3730A3', 18)}± Masa hari ini</button>`
+      : `<button class="fl-btn" data-limits="${d.id}">${ico('hour', '#3730A3', 18)}Set had masa</button>`}` : ''}</div>`;
+  }
   return `<div class="fl-dev">
     <${link ? `button data-kid="${d.id}"` : 'div'} class="fl-devrow">${ico(isPC(d) ? 'pc' : 'phone', '#334155', 30)}
       <div class="grow"><b>${esc(d.name)}${isPC(d) ? ' <small class="pcchip">PC</small>' : ''}</b><span style="color:${color}">${locked ? 'Dikunci' : leftText(st)}</span><small>${seenText(seen)}${st.battery != null ? ' · bateri ' + st.battery + '%' : ''}</small></div>
@@ -643,8 +654,7 @@ function kid() {
   const i = S.devices.indexOf(d);
   const banners = [
     !seen && ['#EEF2FF', '#3730A3', 'Menunggu telefon ini bersambung. Pastikan internet ON dan buka PerisaiKids sekali.'],
-    locked && ['#1E1B4B', '#FFFFFF', 'Telefon dikunci ' + (st.lockedUntil ? 'hingga ' + t(st.lockedUntil) : 'sehingga anda buka') + '. Panggilan &amp; app dibenarkan masih boleh.'],
-    st.paused && ['#FEF3C7', '#92400E', (st.pauseKeep ? 'Semua app dibuka kecuali yang Disekat ' : 'Sekatan app dibuka ') + (st.pausedUntil && st.pausedUntil < 4e12 ? 'hingga ' + t(st.pausedUntil) : 'sehingga ON semula') + '. Penapis web kekal ON.'],
+    // Lock and Mod Bebas show in the coloured status and the mode switch above.
     webOff && ['#FEE2E2', '#991B1B', st.webOffUntil > Date.now() + 365 * 864e5 ? 'Penapis web keluarga OFF sehingga anda tekan Web ON.' : 'Penapis web keluarga OFF hingga ' + t(st.webOffUntil) + '.'],
     guardOff(d) && ['#FEE2E2', '#991B1B', '⚠️ <b>Perlindungan dimatikan.</b> App tidak disekat sekarang. Ambil telefon anak, buka PerisaiKids dan tekan item yang merah (Kebolehcapaian). Telefon ini disemak setiap 15 minit.'],
     st.protected === false && !guardOff(d) && ['#FEF3C7', '#92400E', esc(missingText(st))],
@@ -668,8 +678,6 @@ function kid() {
       ${row(`data-limits="${d.id}"`, 'hour', 'Had masa', c.entOn === false ? 'OFF · tiada had sehari' : weekText(c) + (st.limitMin ? ' · hari ini ' + fmt(st.limitMin) : ''))}
       ${row(`data-sched="${d.id}"`, 'cal', 'Jadual', on.length ? on.map((r) => esc(schName(r)) + ' ' + jamS(r.start) + '–' + jamS(r.end)).join(' · ') : 'Tiada jadual ON')}
       ${row(`data-rules="${d.id}"`, 'apps', 'App', `${(c.blk || []).length} disekat · ${(c.alw || []).length} dibenarkan`)}
-      ${st.paused ? row(`data-quick="resume" data-id="${d.id}"`, 'check', 'Mod Bebas aktif', 'Tekan untuk kembali ke mod Biasa sekarang', '#B45309')
-        : row(`data-qmodal="pause" data-id="${d.id}"`, 'unlock', 'Mod Bebas', 'Buka semua app untuk tempoh tertentu, kecuali yang Disekat')}
       ${webOff ? row(`data-quick="webon" data-id="${d.id}"`, 'web', 'Penapis web OFF', 'Tekan untuk hidupkan semula sekarang', '#B91C1C')
         : row(`data-qmodal="weboff" data-id="${d.id}"`, 'web', 'Penapis web', 'ON · laman dewasa disekat', '#15803D')}
       ${isPC(d) ? '' : st.ringing ? row(`data-ring="stop" data-id="${d.id}"`, 'ring', 'Sedang berbunyi…', 'Tekan untuk hentikan bunyi', '#DC2626')
@@ -1352,6 +1360,14 @@ document.addEventListener('click', async (e) => {
   if (d.quick) {
     S.kid = d.id;
     if (d.quick === 'unlock') return sendCmd(d.id, 'lock', { min: 0 }, 'Kunci telefon dibuka');
+    if (d.quick === 'normal') {
+      const at = Date.now();
+      try {
+        await updateDoc(devRef(d.id), { 'cmd.lock': { min: 0, n: nonce(), at }, 'cmd.pause': { min: 0, n: nonce(), at } });
+        wake([d.id]); toast('✓ Kembali ke mod Biasa: ikut semua peraturan');
+      } catch (err) { toast(errMsg(err)); }
+      return;
+    }
     if (d.quick === 'resume') return sendCmd(d.id, 'pause', { min: 0 }, 'Sekatan aplikasi ON semula');
     if (d.quick === 'webon') return sendCmd(d.id, 'web', { min: 0 }, 'Penapis web keluarga ON semula');
   }
