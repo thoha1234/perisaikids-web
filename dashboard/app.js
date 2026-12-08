@@ -826,6 +826,22 @@ function setupWheel() {
   });
   items.forEach((el, k) => el.addEventListener('click', () => w.scrollTo({ top: k * h, behavior: 'smooth' })));
 }
+// Weekly limits editor: same every day / school days + weekend / each day. key = 'wk' (one phone) or 'wkAll'.
+const DAYS = ['Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu', 'Ahad'];
+function weekMode(a) { return a.every((x) => x === a[0]) ? 'same' : a.slice(0, 5).every((x) => x === a[0]) && a[5] === a[6] ? 'split' : 'each'; }
+function weekEditor(key) {
+  const a = S[key], mk = key + 'Mode';
+  if (!S[mk]) S[mk] = weekMode(a);
+  const m = S[mk];
+  const st = (idx, label, sub, v) => `<div class="wk-row"><div class="wk-l"><b>${label}</b>${sub ? `<span>${sub}</span>` : ''}</div>
+    <div class="wk-step"><button data-wkstep="${key}:${idx}:-15" aria-label="Tolak 15 minit ${label}">−</button><output>${fmt(v)}</output><button data-wkstep="${key}:${idx}:15" aria-label="Tambah 15 minit ${label}">+</button></div></div>`;
+  const tabs = [['same', 'Sama setiap hari'], ['split', 'Sekolah & cuti'], ['each', 'Ikut hari']];
+  return `<div class="wk-tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${m === k}" data-wkmode="${key}:${k}">${l}</button>`).join('')}</div>
+    <div class="wk-box">${m === 'same' ? st('all', 'Setiap hari', 'Isnin – Ahad', a[0])
+      : m === 'split' ? st('wd', 'Hari sekolah', 'Isnin – Jumaat', a[0]) + st('we', 'Hujung minggu', 'Sabtu & Ahad', a[5])
+      : DAYS.map((n, i) => st(i, n, '', a[i])).join('')}</div>
+    <div class="wk-bars" aria-hidden="true">${a.map((v, i) => `<div><i style="height:${Math.max(6, Math.round(v / Math.max(...a) * 44))}px;${i > 4 ? 'background:#A5B4FC' : ''}"></i><span>${HARI[i + 1]}</span></div>`).join('')}</div>`;
+}
 function stepper(attr, v) {
   return `<div class="fl-step"><button data-${attr}="-15" aria-label="Tolak 15 minit">−</button><div>${v}</div><button data-${attr}="15" aria-label="Tambah 15 minit">+</button></div>`;
 }
@@ -899,11 +915,9 @@ function modalView() {
       <div class="wheelbox">${wheel()}<p id="wnote" style="margin:0;text-align:center;font-size:14px;color:#475569">${wheelNote()}</p><button class="cta" data-tdone>Guna</button></div>
       <button class="li" style="border-radius:18px;background:#fff" data-modal="week"><span class="fl-ic">${ico('cal', '#4338CA', 20)}</span><span class="t"><b>Tetapkan had ikut hari dalam seminggu</b></span>${ico('chev', '#94A3B8', 18)}</button>`; }
   if (m === 'week' && d) { const c = d.status?.cfg || {};
-    if (!S.wk) S.wk = Array.isArray(c.wk) && c.wk.length === 7 ? [...c.wk] : Array(7).fill(c.lim ?? 60);
-    const names = ['Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu', 'Ahad'];
-    inner = `<h2>Jadual mingguan · ${esc(d.name)}</h2><p style="margin:0;color:#475569;font-size:14px">Had sehari untuk setiap hari. Contoh: lebih masa pada hujung minggu.</p>
-      <div class="list">${names.map((n, i) => `<div class="li" style="gap:8px"><span class="t"><b>${n}</b></span><div class="fl-step sm"><button data-wstep="${i}:-15" aria-label="Tolak 15 minit ${n}">−</button><div>${fmt(S.wk[i])}</div><button data-wstep="${i}:15" aria-label="Tambah 15 minit ${n}">+</button></div></div>`).join('')}</div>
-      <button class="link" style="min-height:40px" data-wsame>Guna masa Isnin untuk semua hari</button>
+    if (!S.wk) { S.wk = Array.isArray(c.wk) && c.wk.length === 7 ? [...c.wk] : Array(7).fill(c.lim ?? 60); S.wkMode = null; }
+    inner = `<h2>Jadual mingguan</h2><p style="margin:0;color:#475569;font-size:14px">${esc(d.name)} · had masa skrin untuk setiap hari</p>
+      ${weekEditor('wk')}
       <button class="cta" data-wdone>Simpan &amp; hantar ke telefon</button>`; }
   if (m === 'sched' && S.sd?.edit) inner = schedEditor();
   if (m === 'pc') inner = `<h2>Pasang di PC Windows</h2>
@@ -938,14 +952,14 @@ function modalView() {
     ${lim ? `<div class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><b>${fmt(lim)}</b><span>Had hari ini</span></div><div><b>${fmt(used)}</b><span>Digunakan</span></div><div><b style="color:${lim - used > 0 ? '#15803D' : '#DC2626'}">${fmt(Math.max(0, lim - used))}</b><span>Baki</span></div></div>`
       : '<div class="info" style="font-size:13px">Had masa skrin sehari belum ON untuk telefon ini. Hidupkan di <b>Peraturan app</b>.</div>'}
     ${timeBtns('extra')}<span class="sub">Untuk hari ini sahaja. Semua app dikira kecuali app penting dan Dibenarkan; app Disekat kekal tertutup.</span>`; }
-  if (m === 'limitsall') { const sel = selected(), names = ['Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu', 'Ahad'];
-    if (!S.wkAll) { const c = sel[0]?.status?.cfg || {}; S.wkAll = Array.isArray(c.wk) && c.wk.length === 7 ? [...c.wk] : Array(7).fill(c.lim ?? 120); S.onAll = c.entOn !== false; }
+  if (m === 'limitsall') { const sel = selected();
+    if (!S.wkAll) { const c = sel[0]?.status?.cfg || {}; S.wkAll = Array.isArray(c.wk) && c.wk.length === 7 ? [...c.wk] : Array(7).fill(c.lim ?? 120); S.onAll = c.entOn !== false; S.wkAllMode = null; }
     inner = `<h2>Had masa · ${sel.length} telefon</h2>
-      <p style="margin:0;color:#475569;font-size:14px;line-height:1.5"><b>${esc(sel.map((x) => x.name).join(', '))}</b>. Tetapan yang sama dihantar ke setiap telefon; app Disekat dan Dibenarkan setiap telefon tidak berubah.</p>
-      <div class="list"><div class="li"><span class="t"><b>Had sehari</b><span>${S.onAll ? 'ON · semua app dikira kecuali penting dan Dibenarkan' : 'OFF · tiada had masa'}</span></span><button class="sw" role="switch" aria-label="Had sehari" aria-checked="${S.onAll}" data-lonall><i></i></button></div>
-      ${S.onAll ? names.map((n, i) => `<div class="li" style="gap:8px"><span class="t"><b>${n}</b></span><div class="fl-step sm"><button data-wastep="${i}:-15" aria-label="Tolak 15 minit ${n}">−</button><div>${fmt(S.wkAll[i])}</div><button data-wastep="${i}:15" aria-label="Tambah 15 minit ${n}">+</button></div></div>`).join('') : ''}</div>
-      ${S.onAll ? '<button class="link" style="min-height:40px" data-wasame>Guna masa Isnin untuk semua hari</button>' : ''}
-      <button class="cta" data-wadone>Simpan &amp; hantar ke ${sel.length} telefon</button>`; }
+      <p style="margin:0;color:#475569;font-size:14px;line-height:1.5">${esc(sel.map((x) => x.name).join(', '))}</p>
+      <div class="wk-box"><div class="wk-row"><div class="wk-l"><b>Had sehari</b><span>${S.onAll ? 'Semua app dikira kecuali penting dan Dibenarkan' : 'Tiada had masa skrin'}</span></div><button class="sw" role="switch" aria-label="Had sehari" aria-checked="${S.onAll}" data-lonall><i></i></button></div></div>
+      ${S.onAll ? weekEditor('wkAll') : ''}
+      <button class="cta" data-wadone>Simpan &amp; hantar ke ${sel.length} telefon</button>
+      <span class="sub" style="text-align:center">App Disekat dan Dibenarkan setiap telefon tidak berubah.</span>`; }
   if (m === 'extraall') { const n = selected().length; inner = `<h2>Masa hari ini · ${n} telefon</h2>
     <p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Beri bonus atau kurangkan masa skrin setiap telefon yang dipilih, untuk <b>hari ini sahaja</b>. Had harian asal digunakan semula esok.</p>
     <div class="wheelbox">${wheel()}<button class="cta" data-wapply>Guna pada ${n} telefon</button></div><span class="sub">Semua app dikira kecuali app penting dan Dibenarkan. App Disekat kekal tertutup, dan telefon yang dikunci kekal dikunci.</span>`; }
@@ -1123,6 +1137,16 @@ document.addEventListener('click', async (e) => {
     return sendCmd(S.kid, 'extra', { min: v, day: new Date().toISOString().slice(0, 10) }, `✓ ${wLabel(v)} · had hari ini jadi ${fmt(nl)}`); }
   if ('wapply' in d) { const v = S.wv || 0, n = selected().length; S.modal = null; S.wv = null; render();
     return sendCmdAll('extra', { min: v, day: new Date().toISOString().slice(0, 10) }, `✓ ${wLabel(v)} masa skrin untuk ${n} telefon (hari ini sahaja)`); }
+  if (d.wkmode) { const [k, m] = d.wkmode.split(':'); S[k + 'Mode'] = m;
+    if (m === 'same') S[k] = Array(7).fill(S[k][0]);
+    if (m === 'split') S[k] = [...Array(5).fill(S[k][0]), S[k][5], S[k][5]];
+    return render(); }
+  if (d.wkstep) { const [k, i, v] = d.wkstep.split(':'); const a = S[k], n = +v, f = (x) => Math.max(15, Math.min(720, x + n));
+    if (i === 'all') S[k] = Array(7).fill(f(a[0]));
+    else if (i === 'wd') { const x = f(a[0]); for (let j = 0; j < 5; j++) a[j] = x; }
+    else if (i === 'we') { const x = f(a[5]); a[5] = a[6] = x; }
+    else a[+i] = f(a[+i]);
+    return render(); }
   if (d.wstep) { const [i, v] = d.wstep.split(':').map(Number); S.wk[i] = Math.max(15, Math.min(720, S.wk[i] + v)); return render(); }
   if ('lonall' in d) { S.onAll = !S.onAll; return render(); }
   if (d.wastep) { const [i, v] = d.wastep.split(':').map(Number); S.wkAll[i] = Math.max(15, Math.min(720, S.wkAll[i] + v)); return render(); }
