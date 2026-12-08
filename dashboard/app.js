@@ -594,8 +594,8 @@ function kid() {
       ${row(`data-limits="${d.id}"`, 'hour', 'Had masa', c.entOn === false ? 'OFF · tiada had sehari' : weekText(c) + (st.limitMin ? ' · hari ini ' + fmt(st.limitMin) : ''))}
       ${row(`data-sched="${d.id}"`, 'cal', 'Jadual', on.length ? on.map((r) => esc(r.name) + ' ' + jamHM(r.start) + '–' + jamHM(r.end)).join(' · ') : 'Tiada jadual ON')}
       ${row(`data-rules="${d.id}"`, 'apps', 'App', `${(c.blk || []).length} disekat · ${(c.alw || []).length} dibenarkan`)}
-      ${st.paused ? row(`data-quick="resume" data-id="${d.id}"`, 'check', 'Semua app dibuka', 'Tekan untuk ON semula sekatan sekarang', '#B45309')
-        : row(`data-qmodal="pause" data-id="${d.id}"`, 'unlock', 'Buka semua app', 'Untuk tempoh tertentu, kecuali yang Disekat')}
+      ${st.paused ? row(`data-quick="resume" data-id="${d.id}"`, 'check', 'Mod Bebas aktif', 'Tekan untuk kembali ke mod Biasa sekarang', '#B45309')
+        : row(`data-qmodal="pause" data-id="${d.id}"`, 'unlock', 'Mod Bebas', 'Buka semua app untuk tempoh tertentu, kecuali yang Disekat')}
       ${webOff ? row(`data-quick="webon" data-id="${d.id}"`, 'web', 'Penapis web OFF', 'Tekan untuk hidupkan semula sekarang', '#B91C1C')
         : row(`data-qmodal="weboff" data-id="${d.id}"`, 'web', 'Penapis web', 'ON · laman dewasa disekat', '#15803D')}
       </div>`; })()}
@@ -947,22 +947,25 @@ function modalView() {
   if (m === 'all') { const sel = selected(), ds = S.devices; inner = `<h2>Semua telefon</h2>
     <div style="display:flex;justify-content:space-between;align-items:center"><span class="sub">${sel.length} daripada ${ds.length} telefon dipilih</span><button class="link" style="min-height:36px;font-size:13px" data-selall>${sel.length === ds.length ? 'Kosongkan' : 'Pilih semua'}</button></div>
     <div class="kids" style="flex-wrap:wrap">${ds.map((x) => `<button aria-pressed="${sel.includes(x)}" data-sel="${x.id}">${sel.includes(x) ? '✓ ' : ''}${esc(x.name)}</button>`).join('')}</div>
+    <b style="font-size:15px;margin-top:2px">Mod telefon</b>
+    <div class="qas" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+      <button class="qa big" data-modal="lockall" ${sel.length ? '' : 'disabled'}>${ico('lock', '#1E1B4B', 24)}<span>Kunci<small style="display:block;font-weight:400;font-size:12px;color:#64748B">telefon dikunci</small></span></button>
+      <button class="qa big" data-cmdall="normal" ${sel.length ? '' : 'disabled'}>${ico('check', '#15803D', 24)}<span>Biasa<small style="display:block;font-weight:400;font-size:12px;color:#15803D">ikut peraturan</small></span></button>
+      <button class="qa big" data-modal="pauseall" ${sel.length ? '' : 'disabled'}>${ico('unlock', '#D97706', 24)}<span>Bebas<small style="display:block;font-weight:400;font-size:12px;color:#92400E">kecuali Disekat</small></span></button>
+    </div>
+    <b style="font-size:15px;margin-top:6px">Tetapan</b>
     <div class="qas" style="grid-template-columns:repeat(2,minmax(0,1fr))">
-      <button class="qa big" data-modal="lockall" ${sel.length ? '' : 'disabled'}>${ico('lock', '#1E1B4B', 24)}<span>Kunci</span></button>
-      <button class="qa big" data-cmdall="unlock" ${sel.length ? '' : 'disabled'}>${ico('unlock', '#1E1B4B', 24)}<span>Buka kunci</span></button>
-      <button class="qa big" data-modal="pauseall" ${sel.length ? '' : 'disabled'}>${ico('unlock', '#D97706', 24)}<span>Buka semua app<small style="display:block;font-weight:400;font-size:12px;color:#92400E">kecuali yang Disekat</small></span></button>
-      <button class="qa big" data-cmdall="resume" ${sel.length ? '' : 'disabled'}>${ico('check', '#15803D', 24)}<span>ON semula sekatan</span></button>
       <button class="qa big" style="grid-column:1/-1" data-rulesall ${sel.length ? '' : 'disabled'}>${ico('ban', '#DC2626', 24)}<span>Sekat app<small style="display:block;font-weight:400;font-size:12px;color:#B91C1C">pilih app, guna pada telefon dipilih</small></span></button>
       <button class="qa big" style="grid-column:1/-1" data-modal="limitsall" ${sel.length ? '' : 'disabled'}>${ico('hour', '#4338CA', 24)}<span>Had masa<small style="display:block;font-weight:400;font-size:12px;color:#4338CA">had sehari &amp; jadual mingguan</small></span></button>
       <button class="qa big" style="grid-column:1/-1" data-modal="extraall" ${sel.length ? '' : 'disabled'}>${ico('time', '#4338CA', 24)}<span>Masa hari ini<small style="display:block;font-weight:400;font-size:12px;color:#4338CA">beri bonus atau kurangkan masa</small></span></button>
       <button class="qa big" style="grid-column:1/-1" data-sched="all" ${sel.length ? '' : 'disabled'}>${ico('cal', '#7C3AED', 24)}<span>Jadual<small style="display:block;font-weight:400;font-size:12px;color:#7C3AED">waktu tidur, sekolah, belajar</small></span></button>
     </div><span class="sub">Penapis web keluarga sentiasa ON.</span>`; }
-  if (m === 'pause') inner = `<h2>Buka semua app · ${esc(d?.name)}</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Penapis web keluarga kekal ON.</p>${pick}<b style="font-size:14px">Sekatan ON semula secara automatik selepas:</b>${opts('data-pause')}`;
+  if (m === 'pause') inner = `<h2>Mod Bebas · ${esc(d?.name)}</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Penapis web keluarga kekal ON.</p>${pick}<b style="font-size:14px">Sekatan ON semula secara automatik selepas:</b>${opts('data-pause')}`;
   const lockTxt = 'Semua app ditutup kecuali panggilan, SMS dan app "Sentiasa dibenarkan". PIN tidak boleh membukanya; hanya anda di dashboard. Kunci dibuka secara automatik selepas:';
   if (m === 'lock') inner = `<h2>Kunci ${esc(d?.name)}</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">${lockTxt}</p>${opts('data-lock')}`;
   const selNames = selected().map((x) => esc(x.name)).join(', ');
   if (m === 'lockall') inner = `<h2>Kunci ${selected().length} telefon</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5"><b>${selNames}</b>. ${lockTxt}</p>${opts('data-lockall')}`;
-  if (m === 'pauseall') inner = `<h2>Buka semua app · ${selected().length} telefon</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5"><b>${selNames}</b>. Penapis web keluarga kekal ON.</p>${pick}<b style="font-size:14px">Sekatan ON semula secara automatik selepas:</b>${opts('data-pauseall')}`;
+  if (m === 'pauseall') inner = `<h2>Mod Bebas · ${selected().length} telefon</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5"><b>${selNames}</b>. Penapis web keluarga kekal ON.</p>${pick}<b style="font-size:14px">Sekatan ON semula secara automatik selepas:</b>${opts('data-pauseall')}`;
   if (m === 'weboff') inner = `<h2>Matikan penapis web keluarga</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Hanya pada <b>${esc(d?.name)}</b>. Pilih tempoh (penapis ON semula sendiri), atau biarkan OFF sehingga anda tekan <b>Web ON</b>. Masukkan kata laluan utama untuk sahkan.</p>
     <form id="webform" style="display:flex;flex-direction:column;gap:12px"><div class="field"><label for="wp">Kata laluan utama</label><input id="wp" type="password" autocomplete="current-password" required></div>
     <div class="opts" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button type="submit" data-webmin="15">15 min</button><button type="submit" data-webmin="30">30 min</button><button type="submit" data-webmin="60">1 jam</button></div>
@@ -1233,6 +1236,17 @@ document.addEventListener('click', async (e) => {
   if (d.cmd === 'unlock') return sendCmd(S.kid, 'lock', { min: 0 }, 'Kunci telefon dibuka');
   if (d.cmdall && S.modal) { S.modal = null; render(); }
   if (d.cmdall === 'unlock') return sendCmdAll('lock', { min: 0 }, 'Kunci telefon dipilih dibuka');
+  // Back to normal: lock off and app restrictions on again, in one go.
+  if (d.cmdall === 'normal') {
+    const ids = selected().map((x) => x.id), at = Date.now();
+    try {
+      const b = writeBatch(db);
+      ids.forEach((id) => b.update(devRef(id), { 'cmd.lock': { min: 0, n: nonce(), at }, 'cmd.pause': { min: 0, n: nonce(), at } }));
+      await b.commit(); wake(ids);
+      toast(`✓ ${ids.length} telefon kembali ke mod Biasa: ikut semua peraturan`);
+    } catch (err) { toast(errMsg(err)); }
+    return;
+  }
   if (d.cmdall === 'resume') return sendCmdAll('pause', { min: 0 }, 'Sekatan aplikasi ON semula pada telefon dipilih');
   if (d.cmd === 'relock') return sendCmd(S.kid, 'relock', {}, 'Telefon dikunci semula');
   if (d.extra && S.modal) { S.modal = null; render(); }
