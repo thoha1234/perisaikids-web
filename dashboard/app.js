@@ -832,25 +832,24 @@ const DAYS = ['Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu', 'Ahad'];
 // Weekend: Saturday & Sunday (most states) or Friday & Saturday (Kedah, Kelantan, Terengganu). Indexes are Monday = 0.
 const WE = { ss: [5, 6], js: [4, 5] };
 const weDays = (k) => WE[k] || WE.ss;
+const famWe = () => (S.family?.weekend === 'js' ? 'js' : 'ss');
 function splitOk(a, k) { const we = weDays(k), wd = [0, 1, 2, 3, 4, 5, 6].filter((i) => !we.includes(i)); return wd.every((i) => a[i] === a[wd[0]]) && a[we[0]] === a[we[1]]; }
 function weekMode(a, key) {
+  S[key + 'We'] = famWe();
   if (a.every((x) => x === a[0])) return 'same';
-  if (splitOk(a, 'ss')) { S[key + 'We'] = 'ss'; return 'split'; }
-  if (splitOk(a, 'js')) { S[key + 'We'] = 'js'; return 'split'; }
-  return 'each';
+  return splitOk(a, famWe()) ? 'split' : 'each';
 }
 function weekEditor(key) {
   const a = S[key], mk = key + 'Mode';
   if (!S[mk]) S[mk] = weekMode(a, key);
-  const wk = S[key + 'We'] || 'ss', we = weDays(wk), wd = [0, 1, 2, 3, 4, 5, 6].filter((i) => !we.includes(i));
+  const wk = famWe(); S[key + 'We'] = wk; const we = weDays(wk), wd = [0, 1, 2, 3, 4, 5, 6].filter((i) => !we.includes(i));
   const m = S[mk];
   const st = (idx, label, sub, v) => `<div class="wk-row"><div class="wk-l"><b>${label}</b>${sub ? `<span>${sub}</span>` : ''}</div>
     <div class="wk-step"><button data-wkstep="${key}:${idx}:-15" aria-label="Tolak 15 minit ${label}">−</button><output>${fmt(v)}</output><button data-wkstep="${key}:${idx}:15" aria-label="Tambah 15 minit ${label}">+</button></div></div>`;
   const tabs = [['same', 'Sama setiap hari'], ['split', 'Sekolah & cuti'], ['each', 'Ikut hari']];
   return `<div class="wk-tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${m === k}" data-wkmode="${key}:${k}">${l}</button>`).join('')}</div>
     <div class="wk-box">${m === 'same' ? st('all', 'Setiap hari', 'Isnin – Ahad', a[0])
-      : m === 'split' ? `<div class="wk-we"><span>Hujung minggu</span><div>${[['ss', 'Sabtu & Ahad'], ['js', 'Jumaat & Sabtu']].map(([k, l]) => `<button aria-pressed="${wk === k}" data-wkwe="${key}:${k}">${l}</button>`).join('')}</div></div>`
-          + st('wd', 'Hari sekolah', wk === 'js' ? 'Ahad – Khamis' : 'Isnin – Jumaat', a[wd[0]]) + st('we', 'Hujung minggu', wk === 'js' ? 'Jumaat & Sabtu' : 'Sabtu & Ahad', a[we[0]])
+      : m === 'split' ? st('wd', 'Hari sekolah', wk === 'js' ? 'Ahad – Khamis' : 'Isnin – Jumaat', a[wd[0]]) + st('we', 'Hujung minggu', wk === 'js' ? 'Jumaat & Sabtu' : 'Sabtu & Ahad', a[we[0]]) + `<div class="wk-hint">Hujung minggu ditetapkan di <b>Akaun</b>.</div>`
       : (() => { const pk = S[key + 'Pick'] || (S[key + 'Pick'] = [0]);
           return `<div class="wk-days">${DAYS.map((n, i) => `<button aria-pressed="${pk.includes(i)}" data-wkpick="${key}:${i}"><b>${HARI[i + 1]}</b><span>${fmt(a[i])}</span></button>`).join('')}</div>`
             + st('pick', pk.length === 1 ? DAYS[pk[0]] : pk.length + ' hari dipilih', 'Tekan hari di atas untuk pilih', a[pk[0]]); })()}</div>
@@ -897,6 +896,10 @@ function acc() {
     <div class="card" style="flex-direction:row;align-items:center"><div class="grow"><div class="lbl" style="margin:0">PIN KELUARGA</div><div style="font-size:26px;font-weight:800;letter-spacing:6px">${pin ? (S.showPin ? esc(pin) : '••••') : '—'}</div></div>
       <button class="sec" style="border:1px solid #E2E8F0;background:#fff;color:#4338CA;padding:0 14px" data-showpin>${S.showPin ? 'Sorok' : 'Tunjuk'}</button>
       <button class="sec" style="border:1px solid #C7D2FE;background:#EEF2FF;color:#3730A3;padding:0 14px" data-go="pin">Tukar</button></div>
+    <div class="card" style="gap:10px"><b style="font-size:16px">Hujung minggu keluarga</b>
+      <span style="font-size:13px;line-height:1.5;color:#475569">Digunakan untuk had masa <b>Sekolah &amp; cuti</b> semua telefon.</span>
+      <div class="wk-we" style="padding:0;border:0;background:none;justify-content:flex-start"><div>${[['ss', 'Sabtu & Ahad'], ['js', 'Jumaat & Sabtu']].map(([k, l]) => `<button aria-pressed="${famWe() === k}" data-famwe="${k}">${l}</button>`).join('')}</div></div>
+      <span class="sub" style="margin:0;font-size:12.5px">Hari sekolah: ${famWe() === 'js' ? 'Ahad – Khamis' : 'Isnin – Jumaat'}</span></div>
     <div class="card" style="background:#EEF2FF"><b style="font-size:16px">Kata laluan utama</b><span style="font-size:13px;line-height:1.5;color:#3730A3">Kata laluan akaun ini. Diperlukan untuk <b>buka tetapan PerisaiKids, OFF dan buang app</b> pada telefon anak. Jangan beri kepada anak.</span>
       <button class="sec" style="border:0;background:#4338CA;color:#fff" data-modal="master">Tukar kata laluan utama</button>
       <button class="sec" style="border:0;background:none;color:#4338CA;height:44px" data-resetpw>Lupa? Hantar pautan reset ke emel</button></div>
@@ -1154,6 +1157,9 @@ document.addEventListener('click', async (e) => {
   if (d.wkpick) { const [k, i] = d.wkpick.split(':'), j = +i, pk = S[k + 'Pick'] || [0];
     S[k + 'Pick'] = pk.includes(j) ? (pk.length > 1 ? pk.filter((x) => x !== j) : pk) : [...pk, j].sort();
     return render(); }
+  if (d.famwe) { if (d.famwe === famWe()) return; S.family.weekend = d.famwe; render();
+    try { await updateDoc(doc(db, 'families', S.user.uid), { weekend: d.famwe }); toast(d.famwe === 'js' ? '✓ Hujung minggu: Jumaat & Sabtu' : '✓ Hujung minggu: Sabtu & Ahad'); } catch (err) { toast(errMsg(err)); }
+    return; }
   if (d.wkwe) { const [k, w] = d.wkwe.split(':'); const a = S[k], oldWe = weDays(S[k + 'We']), x = a.find((v, i) => !oldWe.includes(i)), y = a[oldWe[0]];
     S[k + 'We'] = w; const we = weDays(w); S[k] = a.map((v, i) => (we.includes(i) ? y : x)); return render(); }
   if (d.wkmode) { const [k, m] = d.wkmode.split(':'); S[k + 'Mode'] = m;

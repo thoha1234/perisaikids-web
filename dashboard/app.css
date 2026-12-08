@@ -239,3 +239,4 @@ body:has(.fab) main{padding-bottom:calc(160px + env(safe-area-inset-bottom))}
 .wk-we div{display:flex;gap:6px}
 .wk-we button{min-height:34px;padding:0 10px;border-radius:17px;border:1.5px solid #E2E8F0;background:#fff;color:#334155;font:700 12.5px Inter,sans-serif;cursor:pointer}
 .wk-we button[aria-pressed="true"]{background:#4338CA;border-color:#4338CA;color:#fff}
+.wk-hint{font-size:12px;color:#64748B;padding:8px 14px;background:#FAFBFF}
