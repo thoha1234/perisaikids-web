@@ -242,6 +242,11 @@ const IC = {
   ban: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
   chev: '<path d="M9 6l6 6-6 6"/>',
   bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  phone: '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/>',
+  pc: '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
+  hour: '<path d="M6 2h12M6 22h12M7 2c0 6 10 6 10 10S7 16 7 22M17 2c0 6-10 6-10 10s10 4 10 10"/>',
+  cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  apps: '<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>',
   bell: '<path d="M6 8a6 6 0 1112 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 004 0"/>',
 };
 const ico = (k, c = 'currentColor', s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
@@ -255,6 +260,51 @@ function ringColors(d) {
   if (st.paused) return ['#D97706', '#FEF3C7'];
   return (st.limitMin && (st.usedMin || 0) >= st.limitMin) ? ['#DC2626', '#FEE2E2'] : ['#4F46E5', '#EEF2FF'];
 }
+// Family Link style pieces: time today with top apps, time left, Lock and ± Time.
+function leftText(st) {
+  const lim = st.limitMin || 0, used = st.usedMin || 0;
+  if (!lim) return 'Tiada had masa';
+  return used >= lim ? 'Masa habis hari ini' : 'Baki ' + fmt(lim - used);
+}
+function usageCard(d, big) {
+  const st = d.status || {};
+  const top = (st.topApps || []).slice(0, 3);
+  const tag = big ? 'div' : 'button';
+  return `<${tag} class="fl-use"${big ? '' : ` data-kid="${d.id}"`}>
+    <div class="grow"><b>${fmt(st.usedMin || 0)}</b><span>Masa skrin hari ini</span></div>
+    <div class="fl-apps">${top.map((a) => `<i${a.p ? ` data-icp="${esc(a.p)}"` : ''} title="${esc(a.label)}">${esc((a.label || '?')[0].toUpperCase())}</i>`).join('')}</div></${tag}>`;
+}
+function deviceBox(d, link) {
+  const { st, seen, locked } = devState(d);
+  const lim = st.limitMin || 0, used = st.usedMin || 0;
+  const color = locked ? '#1E1B4B' : lim && used >= lim ? '#DC2626' : '#4338CA';
+  if (!link) return `<div class="fl-dev"><div class="fl-devrow">${ico(isPC(d) ? 'pc' : 'phone', '#334155', 30)}<div class="grow"><span style="color:${color};font-size:18px">${locked ? 'Dikunci' : leftText(st)}</span>${st.limitMin ? `<small>Had hari ini ${fmt(st.limitMin)}${st.extraMin ? ' (termasuk ' + (st.extraMin > 0 ? '+' : '−') + fmt(Math.abs(st.extraMin)) + ')' : ''}</small>` : ''}</div></div>
+    ${seen ? `<div class="fl-btns">${locked ? `<button class="fl-btn on" data-quick="unlock" data-id="${d.id}">${ico('unlock', '#fff', 18)}Buka kunci</button>` : `<button class="fl-btn" data-qmodal="lock" data-id="${d.id}">${ico('lock', '#3730A3', 18)}Kunci</button>`}
+      <button class="fl-btn" data-qmodal="today" data-id="${d.id}">${ico('time', '#3730A3', 18)}± Masa</button></div>` : ''}</div>`;
+  return `<div class="fl-dev">
+    <${link ? `button data-kid="${d.id}"` : 'div'} class="fl-devrow">${ico(isPC(d) ? 'pc' : 'phone', '#334155', 30)}
+      <div class="grow"><b>${esc(d.name)}${isPC(d) ? ' <small class="pcchip">PC</small>' : ''}</b><span style="color:${color}">${locked ? 'Dikunci' : leftText(st)}</span><small>${seenText(seen)}${st.battery != null ? ' · bateri ' + st.battery + '%' : ''}</small></div>
+      ${link ? ico('chev', '#94A3B8', 20) : pill(d)}</${link ? 'button' : 'div'}>
+    ${seen ? `<div class="fl-btns">${locked ? `<button class="fl-btn on" data-quick="unlock" data-id="${d.id}">${ico('unlock', '#fff', 18)}Buka kunci</button>` : `<button class="fl-btn" data-qmodal="lock" data-id="${d.id}">${ico('lock', '#3730A3', 18)}Kunci</button>`}
+      <button class="fl-btn" data-qmodal="today" data-id="${d.id}">${ico('time', '#3730A3', 18)}± Masa</button></div>`
+      : '<div class="info" style="font-size:13px">Menunggu telefon bersambung: pastikan internet ON dan buka PerisaiKids sekali.</div>'}
+  </div>`;
+}
+function weekText(c) {
+  const wk = Array.isArray(c.wk) && c.wk.length === 7 ? c.wk : null, lim = c.lim ?? 60;
+  if (!wk || wk.every((x) => x === wk[0])) return fmt(wk ? wk[0] : lim) + ' setiap hari';
+  if (wk.slice(0, 5).every((x) => x === wk[0]) && wk[5] === wk[6]) return fmt(wk[0]) + ' Isnin–Jumaat · ' + fmt(wk[5]) + ' Sabtu & Ahad';
+  return HARI.slice(1).map((h, i) => h + ' ' + fmt(wk[i])).join(' · ');
+}
+// Sends this phone's app rules again with some fields changed (limit ON/OFF, minutes, weekly limits).
+function sendRules(id, patch, msg) {
+  const c = S.devices.find((x) => x.id === id)?.status?.cfg || {}, cat = catsFrom(id);
+  const pick = (k) => Object.keys(cat).filter((p) => cat[p] === k);
+  const v = { ent: pick('ent'), blk: pick('blk'), alw: pick('alw'), lim: c.lim ?? 60, entOn: c.entOn !== false, all: true, ...patch };
+  if (Array.isArray(c.wk) && c.wk.length === 7 && !('wk' in patch)) v.wk = c.wk;
+  return sendCmd(id, 'rules', v, msg);
+}
+
 // The 4 quick actions on a child card / child page.
 function quickActs(d, big) {
   const { st, locked, webOff } = devState(d);
@@ -499,13 +549,9 @@ function home() {
       const { st, seen } = devState(d);
       const lim = st.limitMin || 0, used = st.usedMin || 0;
       const [rc, rt] = ringColors(d);
-      return `<div class="kcard${devState(d).webOff || st.protected === false ? ' warn' : ''}">
-        <button class="khead" data-kid="${d.id}">
-          <div class="ringbox">${ring(used, lim, 76, 8, rc, rt)}<div><b>${fmt(used)}</b><span>${lim ? '/ ' + fmt(lim) : 'tiada had'}</span></div></div>
-          <div class="grow" style="display:flex;flex-direction:column;gap:5px;align-items:flex-start"><b style="font-size:19px">${esc(d.name)}${isPC(d) ? ' <span style="font-size:11px;font-weight:800;color:#4338CA;background:#EEF2FF;border-radius:6px;padding:2px 6px;vertical-align:3px">PC</span>' : ''}</b>${pill(d)}<span class="sub">${seenText(seen)}${st.battery != null ? ' · bateri ' + st.battery + '%' : ''}</span></div>
-          ${ico('chev', '#94A3B8', 20)}</button>
-        ${seen ? quickActs(d) : '<div class="info" style="font-size:13px">Menunggu telefon bersambung: pastikan internet ON dan buka PerisaiKids sekali.</div>'}
-      </div>`;
+      const p = pill(d), bad = devState(d).webOff || st.protected === false;
+      return `<div class="fl-card${bad ? ' warn' : ''}">${usageCard(d)}${deviceBox(d, true)}
+        ${/Dilindungi|Dikunci/.test(p) && !/kunci…/.test(p) ? '' : `<div style="padding:0 4px">${p}</div>`}</div>`;
     }).join('')}
     ${ds.length ? '<button class="add" data-modal="install">+ Pasang pada telefon baru</button>' : ''}
     <button class="add" data-modal="pair">+ Sambung dengan kod</button>
@@ -540,24 +586,24 @@ function kid() {
       <div class="grow"><h1>${esc(d.name)}</h1><small>${seenText(seen)}${st.battery != null ? ' · bateri ' + st.battery + '%' : ''}${st.appVersion ? ' · v' + esc(st.appVersion) : ''}</small></div>${pill(d)}</div>
   <div class="body">
     ${banners.map((b) => `<div class="banner" style="background:${b[0]};color:${b[1]}">${b[2]}</div>`).join('')}
-    <div class="card" style="flex-direction:row;align-items:center;gap:18px;padding:20px">
-      <div class="ringbox big">${ring(used, lim, 112, 12, rc, rt)}<div><b>${fmt(used)}</b><span>${lim ? 'daripada ' + fmt(lim) : 'tiada had'}</span></div></div>
-      <div style="display:flex;flex-direction:column;gap:6px"><span class="sub">Masa hiburan hari ini</span>
-        <b style="font-size:17px">${lim ? (used >= lim ? 'Masa habis' : 'Baki ' + fmt(lim - used)) : 'Tiada had ditetapkan'}</b>
-        ${st.extraMin ? `<span class="sub">Termasuk tambahan ${st.extraMin} min</span>` : ''}</div>
-    </div>
-    ${seen ? quickActs(d, true) : ''}
+    ${usageCard(d, true)}
+    ${deviceBox(d, false)}
+    ${(() => { const c = st.cfg || {}; const on = (c.sch || SCH_DEFAULT()).filter((r) => r.on);
+      const row = (attr, icon, title, sub, color) => `<button class="li" ${attr}><span class="fl-ic">${ico(icon, color || '#4338CA', 20)}</span><span class="t"><b>${title}</b><span>${sub}</span></span>${ico('chev', '#94A3B8', 18)}</button>`;
+      return `<div class="list">
+      ${row(`data-limits="${d.id}"`, 'hour', 'Had masa', c.entOn === false ? 'OFF · tiada had sehari' : weekText(c) + (st.limitMin ? ' · hari ini ' + fmt(st.limitMin) : ''))}
+      ${row(`data-sched="${d.id}"`, 'cal', 'Jadual', on.length ? on.map((r) => esc(r.name) + ' ' + jamHM(r.start) + '–' + jamHM(r.end)).join(' · ') : 'Tiada jadual ON')}
+      ${row(`data-rules="${d.id}"`, 'apps', 'App', `${(c.blk || []).length} disekat · ${(c.alw || []).length} dibenarkan`)}
+      ${st.paused ? row(`data-quick="resume" data-id="${d.id}"`, 'check', 'Semua app dibuka', 'Tekan untuk ON semula sekatan sekarang', '#B45309')
+        : row(`data-qmodal="pause" data-id="${d.id}"`, 'unlock', 'Buka semua app', 'Untuk tempoh tertentu, kecuali yang Disekat')}
+      ${webOff ? row(`data-quick="webon" data-id="${d.id}"`, 'web', 'Penapis web OFF', 'Tekan untuk hidupkan semula sekarang', '#B91C1C')
+        : row(`data-qmodal="weboff" data-id="${d.id}"`, 'web', 'Penapis web', 'ON · laman dewasa disekat', '#15803D')}
+      </div>`; })()}
     ${week.length ? `<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:16px">Masa skrin 7 hari</b><span class="sub">Purata ${fmt(Math.round(week.reduce((a, w) => a + (w.min || 0), 0) / week.length))}</span></div>
       <div class="chart">${week.map((w, k) => `<div><i style="height:${Math.max(4, Math.round((w.min || 0) / wmax * 110))}px;background:${k === week.length - 1 ? '#4F46E5' : (lim && w.min > lim ? '#FCA5A5' : '#C7D2FE')}"></i><span${k === week.length - 1 ? ' style="font-weight:700;color:#1E1B4B"' : ''}>${days[new Date(w.d + 'T12:00').getDay()]}</span></div>`).join('')}</div>
       ${lim ? '<span class="sub">Merah = melebihi had harian</span>' : ''}</div>` : ''}
     ${(st.topApps || []).length ? `<div class="card"><b style="font-size:16px">App paling banyak digunakan hari ini</b>${st.topApps.map((a, k) => `<div class="tapp"><i style="background:${TC[k % 5]}22;color:${TC[k % 5]}"${a.p ? ` data-icp="${esc(a.p)}"` : ''}>${esc((a.label || '?')[0].toUpperCase())}</i>
       <div class="grow"><div class="l"><b>${esc(a.label)}</b><span>${fmt(a.min)}</span></div><div class="track" style="height:6px"><div class="fill" style="height:6px;width:${Math.round(a.min / tmax * 100)}%;background:${TC[k % 5]}"></div></div></div></div>`).join('')}</div>` : ''}
-    ${(() => { const c = st.cfg || {}; return `<button class="card rulescard" data-rules="${d.id}"><div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:16px">Peraturan app</b>${ico('chev', '#94A3B8', 18)}</div>
-      <div class="rsum"><span style="background:#EDE9FE;color:#7C3AED">Hiburan ${(c.ent || []).length} · ${c.entOn === false ? 'tiada had' : fmt(c.lim ?? 60) + '/hari'}</span><span style="background:#FEE2E2;color:#DC2626">Disekat ${(c.blk || []).length}</span><span style="background:#DCFCE7;color:#15803D">Dibenarkan ${(c.alw || []).length}</span></div>
-      <span class="sub">Tekan untuk pilih app dan pindahkan ke kategori</span></button>
-      <button class="card rulescard" data-sched="${d.id}"><div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:16px">Jadual</b>${ico('chev', '#94A3B8', 18)}</div>
-      <div class="rsum">${(c.sch || SCH_DEFAULT()).filter((r) => r.on).map((r) => `<span style="background:#EEF2FF;color:#4338CA">${esc(r.name)} ${jamHM(r.start)}–${jamHM(r.end)}</span>`).join('') || '<span style="background:#F1F5F9;color:#64748B">Tiada jadual ON</span>'}</div>
-      <span class="sub">Waktu tidur, sekolah dan lain-lain. Boleh guna pada beberapa telefon sekaligus.</span></button>`; })()}
     <div class="list">
       <button class="li" data-go="pin">${ico('key', '#4338CA')}<span class="t"><b>Tukar PIN &amp; kunci semua telefon</b><span>Semua telefon kembali ke tetapan asal</span></span>${ico('chev', '#94A3B8', 18)}</button>
       <button class="li" data-cmd="relock">${ico('reset', '#4338CA')}<span class="t"><b>Reset telefon ini ke tetapan asal</b><span>Tutup sekatan yang dibuka &amp; batal masa tambahan</span></span></button>
@@ -565,7 +611,6 @@ function kid() {
       <button class="li" data-modal="remove">${ico('warn', '#B91C1C')}<span class="t"><b style="color:#991B1B">Benarkan buang PerisaiKids</b><span>Sah 10 minit · perlu kata laluan utama</span></span></button>
       <button class="li" data-modal="unpair">${ico('ban', '#B91C1C')}<span class="t"><b style="color:#991B1B">Putuskan dari dashboard</b><span>Telefon tidak lagi dikawal dari sini</span></span></button>
     </div>
-    <p class="sub" style="margin:0 4px;line-height:1.5">Jadual (tidur, sekolah, belajar) ditetapkan dalam app pada telefon anak.</p>
   </div>`;
 }
 
@@ -727,6 +772,29 @@ function rulesView() {
     : `<div class="sub" style="text-align:center;padding:6px 0">${R.saving ? '⏳ Menghantar ke telefon…' : R.multi ? `✓ Perubahan terus dihantar ke ${R.ids.length} telefon yang ditanda. Tandakan app untuk ubah.` : '✓ Setiap perubahan dihantar ke telefon secara automatik. Tandakan app untuk ubah.'}</div>`}</div>`;
 }
 
+// ---------------------------------------------------------------- time limits (Had masa)
+function limitsView() {
+  const d = S.devices.find((x) => x.id === S.kid);
+  if (!d) { S.tab = 'home'; return home(); }
+  const st = d.status || {}, c = st.cfg || {}, on = c.entOn !== false;
+  return `<div class="v2bar"><button class="back" aria-label="Kembali" data-tab="kid">${back}</button><div class="grow"><h1>Had masa</h1><small>${esc(d.name)}</small></div></div>
+  <div class="body">
+    <div class="list">
+      <div class="li" style="flex-direction:column;align-items:stretch;gap:8px;padding:16px">
+        <div style="display:flex;justify-content:space-between;align-items:center"><span class="fl-ic">${ico('time', '#4338CA', 20)}</span>
+          <button class="sw" role="switch" aria-label="Had sehari" aria-checked="${on}" data-lon><i></i></button></div>
+        <b style="font-size:16px">Had sehari</b><span class="sub" style="margin:0">Jumlah masa ${esc(d.name)} boleh guna telefon setiap hari</span></div>
+      ${on ? `<button class="li" data-modal="today"><span class="t"><b>Hari ini</b><span>${st.usedMin != null ? 'Sudah guna ' + fmt(st.usedMin || 0) + ' · ' + leftText(st).toLowerCase() : 'Ubah untuk hari ini sahaja'}</span></span><b style="font-size:16px">${st.limitMin ? fmt(st.limitMin) : '–'}</b></button>
+      <button class="li" data-modal="week"><span class="t"><b>Jadual mingguan</b><span>${weekText(c)}</span></span>${ico('chev', '#94A3B8', 18)}</button>` : ''}
+    </div>
+    <button class="li" style="border-radius:18px;background:#fff" data-rulesalw="${d.id}"><span class="fl-ic">${ico('apps', '#4338CA', 20)}</span><span class="t"><b>App tanpa had</b><span>${(c.alw || []).length} app Dibenarkan (contoh: Quran, app sekolah) tidak dikira</span></span>${ico('chev', '#94A3B8', 18)}</button>
+    <p class="sub" style="margin:0 6px;line-height:1.55">Bila had sehari habis, semua app ditutup sehingga esok. Panggilan, SMS dan app Dibenarkan masih boleh digunakan. App Disekat sentiasa tertutup.</p>
+  </div>`;
+}
+function stepper(attr, v) {
+  return `<div class="fl-step"><button data-${attr}="-15" aria-label="Tolak 15 minit">−</button><div>${v}</div><button data-${attr}="15" aria-label="Tambah 15 minit">+</button></div>`;
+}
+
 function pinView() {
   const n = S.devices.length;
   return `<div class="bar"><button class="back" aria-label="Kembali" data-tab="${S.kid ? 'kid' : 'acc'}">${back}</button><h1>Tukar PIN keluarga</h1></div>
@@ -789,6 +857,22 @@ function modalView() {
   const d = S.devices.find((x) => x.id === S.kid);
   let inner = '';
   if (m === 'install') inner = `<h2>Pasang pada telefon baru</h2>${installSteps()}`;
+  if (m === 'today' && d) { const st = d.status || {}, c = st.cfg || {};
+    if (S.td == null) S.td = st.limitMin || c.lim || 60;
+    const left = S.td - (st.usedMin || 0);
+    inner = c.entOn === false
+      ? `<h2>Hari ini · ${esc(d.name)}</h2><div class="info" style="font-size:14px">Had sehari OFF untuk telefon ini, jadi tiada had masa hari ini.</div><button class="cta" data-lon>Hidupkan had sehari</button>`
+      : `<h2 style="text-align:center">Hari ini · ${esc(d.name)}</h2><p style="margin:0;text-align:center;color:#475569;font-size:14px">Perubahan di sini tidak mengubah jadual mingguan</p>
+      ${stepper('tstep', fmt(S.td))}
+      <p style="margin:0;text-align:center;font-size:14px;color:${left > 0 ? '#475569' : '#B91C1C'}">Sudah guna ${fmt(st.usedMin || 0)} · ${left > 0 ? 'baki ' + fmt(left) : 'masa habis, app ditutup'}</p>
+      <button class="cta" data-tdone>Siap</button>`; }
+  if (m === 'week' && d) { const c = d.status?.cfg || {};
+    if (!S.wk) S.wk = Array.isArray(c.wk) && c.wk.length === 7 ? [...c.wk] : Array(7).fill(c.lim ?? 60);
+    const names = ['Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu', 'Ahad'];
+    inner = `<h2>Jadual mingguan · ${esc(d.name)}</h2><p style="margin:0;color:#475569;font-size:14px">Had sehari untuk setiap hari. Contoh: lebih masa pada hujung minggu.</p>
+      <div class="list">${names.map((n, i) => `<div class="li" style="gap:8px"><span class="t"><b>${n}</b></span><div class="fl-step sm"><button data-wstep="${i}:-15" aria-label="Tolak 15 minit ${n}">−</button><div>${fmt(S.wk[i])}</div><button data-wstep="${i}:15" aria-label="Tambah 15 minit ${n}">+</button></div></div>`).join('')}</div>
+      <button class="link" style="min-height:40px" data-wsame>Guna masa Isnin untuk semua hari</button>
+      <button class="cta" data-wdone>Simpan &amp; hantar ke telefon</button>`; }
   if (m === 'sched' && S.sd?.edit) inner = schedEditor();
   if (m === 'pc') inner = `<h2>Pasang di PC Windows</h2>
     <p style="margin:0;color:#475569;font-size:14px;line-height:1.55">Kawal PC Windows 10/11 anak dari dashboard ini: kunci PC, sekat Chrome dan program lain, jadual waktu tidur, had masa dan penapis laman dewasa.</p>
@@ -879,7 +963,7 @@ function render() {
   if (!S.family.pin) { nav.hidden = true; $('#view').innerHTML = needPinView(); lastHtml = ''; return; }
   nav.hidden = false;
   listenEvents(S.tab === 'act');
-  const v = S.tab === 'sched' ? schedView() : S.tab === 'rules' ? rulesView() : S.tab === 'kid' ? kid() : S.tab === 'pin' ? pinView() : S.tab === 'act' ? act() : S.tab === 'acc' ? acc() : home();
+  const v = S.tab === 'limits' ? limitsView() : S.tab === 'sched' ? schedView() : S.tab === 'rules' ? rulesView() : S.tab === 'kid' ? kid() : S.tab === 'pin' ? pinView() : S.tab === 'act' ? act() : S.tab === 'acc' ? acc() : home();
   const html = v + modalView();
   if (html === lastHtml) return; // nothing changed: no repaint, no flicker
   lastHtml = html;
@@ -980,6 +1064,18 @@ document.addEventListener('click', async (e) => {
   if ('endreset' in d) { S.reset = null; history.replaceState(null, '', location.pathname); return render(); }
   if (d.tab) { S.tab = d.tab; if (d.tab !== 'kid') S.kid = d.tab === 'home' ? null : S.kid; window.scrollTo(0, 0); return render(); }
   if (d.rules) { openRules(d.rules); return render(); }
+  if (d.limits) { S.kid = d.limits; S.tab = 'limits'; window.scrollTo(0, 0); return render(); }
+  if (d.rulesalw) { openRules(d.rulesalw); S.rd.tab = 'alw'; return render(); }
+  if ('lon' in d && S.kid) { const c = S.devices.find((x) => x.id === S.kid)?.status?.cfg || {}; const on = c.entOn === false; S.modal = null;
+    if (c) c.entOn = on; render(); return sendRules(S.kid, { entOn: on }, on ? '✓ Had sehari ON dan dihantar ke telefon' : '✓ Had sehari OFF dan dihantar ke telefon'); }
+  if (d.tstep) { S.td = Math.max(0, Math.min(720, (S.td || 0) + +d.tstep)); return render(); }
+  if ('tdone' in d && S.kid) { const st = S.devices.find((x) => x.id === S.kid)?.status || {}; const delta = S.td - (st.limitMin || 0), t = S.td; S.modal = null; S.td = null; render();
+    if (!delta) return toast('Tiada perubahan');
+    return sendCmd(S.kid, 'extra', { min: delta, day: new Date().toISOString().slice(0, 10) }, `✓ Had hari ini ditukar ke ${fmt(t)}`); }
+  if (d.wstep) { const [i, v] = d.wstep.split(':').map(Number); S.wk[i] = Math.max(15, Math.min(720, S.wk[i] + v)); return render(); }
+  if ('wsame' in d) { S.wk = Array(7).fill(S.wk[0]); return render(); }
+  if ('wdone' in d && S.kid) { const wk = [...S.wk]; S.modal = null; S.wk = null; render();
+    return sendRules(S.kid, { wk, lim: wk[0] }, '✓ Jadual mingguan dihantar ke telefon'); }
   if ('rulesall' in d) { S.modal = null; openRulesMany(selected().map((x) => x.id)); return render(); }
   if (d.sched !== undefined) { S.modal = null; openSched(d.sched === 'all' ? selected().map((x) => x.id) : [d.sched]); return render(); }
   if (S.sd && S.tab === 'sched') {
@@ -1057,7 +1153,7 @@ document.addEventListener('click', async (e) => {
     if ('rent' in d) { R.entOn = !R.entOn; return saveRules(R.entOn ? '✓ Had masa skrin ON dan dihantar ke telefon' : '✓ Had masa skrin OFF dan dihantar ke telefon'); }
   }
   if (d.kid) { S.kid = d.kid; S.tab = 'kid'; window.scrollTo(0, 0); return render(); }
-  if (d.qmodal) { S.kid = d.id; S.modal = d.qmodal; render(); setTimeout(() => document.querySelector('.sheet input')?.focus(), 50); return; }
+  if (d.qmodal) { S.kid = d.id; S.modal = d.qmodal; S.td = null; S.wk = null; render(); setTimeout(() => document.querySelector('.sheet input')?.focus(), 50); return; }
   if (d.quick) {
     S.kid = d.id;
     if (d.quick === 'unlock') return sendCmd(d.id, 'lock', { min: 0 }, 'Kunci telefon dibuka');
@@ -1065,7 +1161,7 @@ document.addEventListener('click', async (e) => {
     if (d.quick === 'webon') return sendCmd(d.id, 'web', { min: 0 }, 'Penapis web keluarga ON semula');
   }
   if (d.go === 'pin') { S.tab = 'pin'; return render(); }
-  if (d.modal) { S.modal = d.modal; render(); setTimeout(() => document.querySelector('.sheet input')?.focus(), 50); return; }
+  if (d.modal) { if (d.modal === 'today') S.td = null; if (d.modal === 'week') S.wk = null; S.modal = d.modal; render(); setTimeout(() => document.querySelector('.sheet input')?.focus(), 50); return; }
   if (d.act) { S.actKid = d.act; return render(); }
   if (d.sel) { const ids = selected().map((x) => x.id); S.sel = ids.includes(d.sel) ? ids.filter((x) => x !== d.sel) : [...ids, d.sel]; saveSel(); return render(); }
   if ('selall' in d) { S.sel = selected().length === S.devices.length ? [] : null; saveSel(); return render(); }
