@@ -202,6 +202,8 @@ function cardState(d) {
   return ['open', 'check', lim ? 'Terbuka · baki ' + fmt(Math.max(0, lim - used)) : 'Terbuka · tiada had masa'];
 }
 const ST_ICON = { clock: '⏳', alert: '⚠️', lock: '🔒', unlock: '🔓', moon: '🌙', time: '⌛', wifi: '📵', check: '✅' };
+// During a schedule or Lock, bonus minutes can't come from the daily limit: they open the phone now instead (Mod Bebas).
+const bonusOpens = (d) => { const st = d?.status || {}; return !st.paused && (!!activeSched(st) || devState(d).locked); };
 function stateChip(d) {
   const [k, i, label] = cardState(d);
   const word = { open: 'BOLEH GUNA', free: 'BOLEH GUNA', closed: 'TERTUTUP', danger: 'TAK DILINDUNGI', off: '' }[k];
@@ -892,6 +894,7 @@ function wheelNote() {
   const d = S.devices.find((x) => x.id === S.kid), st = d?.status || {};
   if (!d || S.modal !== 'today') return '';
   const lim = st.limitMin || 0, used = st.usedMin || 0, nl = Math.max(0, lim + (S.wv || 0)), left = nl - used;
+  if ((S.wv || 0) > 0 && bonusOpens(d)) return `App <b>dibuka sekarang</b> selama <b>${fmt(S.wv)}</b>, kemudian ditutup semula`;
   return `Had hari ini jadi <b>${fmt(nl)}</b> · ${left > 0 ? 'baki ' + fmt(left) : '<span style="color:#B91C1C">masa habis, app ditutup</span>'}`;
 }
 function setupWheel() {
@@ -1013,12 +1016,10 @@ function modalView() {
   if (m === 'today' && d) { const st = d.status || {}, c = st.cfg || {};
     // Bonus time only raises the daily limit: during a schedule or a Lock it opens nothing, so offer Mod Bebas.
     const sc = activeSched(st), lk = devState(d).locked;
-    const nowBox = (sc || lk) && !st.paused ? `<div class="info" style="font-size:14px;line-height:1.55;background:#1E1B4B;color:#fff;border:0">${sc ? '🌙 <b>' + esc(schName(sc)) + '</b> sedang aktif hingga ' + jamS(sc.end) : '🔒 Telefon <b>sedang dikunci</b>'}. Masa bonus hanya menambah had harian, jadi app <b>tidak akan dibuka</b>${sc ? ' semasa jadual ini' : ''}.<br><b style="color:#FBBF24">Benarkan anak guna sekarang (Mod Bebas):</b>
-      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px">${[15, 30, 60].map((x) => `<button class="fl-btn" style="background:#FBBF24;color:#1E1B4B" data-pausefor="${x}" data-id="${d.id}">${x === 60 ? '1 jam' : x + ' min'}</button>`).join('')}</div>
-      <small style="display:block;margin-top:8px;opacity:.85">App Disekat kekal tertutup. Selepas itu telefon kembali ke mod Biasa sendiri.</small></div>` : '';
+    const nowBox = bonusOpens(d) ? `<div class="info" style="font-size:14px;line-height:1.55;background:#1E1B4B;color:#fff;border:0">${sc ? '🌙 <b>' + esc(schName(sc)) + '</b> sedang aktif hingga ' + jamS(sc.end) : '🔒 Telefon <b>sedang dikunci</b>'}.<br>Masa yang ditambah <b style="color:#FBBF24">terus membuka app sekarang</b> untuk tempoh itu (kecuali app Disekat), kemudian ${sc ? 'jadual' : 'Kunci'} berkuat kuasa semula.</div>` : '';
     inner = c.entOn === false
       ? `${nowBox}<h2>Masa hari ini · ${esc(d.name)}</h2><div class="info" style="font-size:14px">Had sehari OFF untuk telefon ini, jadi tiada had masa hari ini.</div><button class="cta" data-lon>Hidupkan had sehari</button>`
-      : `${nowBox}<h2 style="text-align:center">Ubah had hari ini</h2><p style="margin:0;text-align:center;color:#475569;font-size:14px">${esc(d.name)} · had ${fmt(st.limitMin || 0)} · sudah guna ${fmt(st.usedMin || 0)}</p>
+      : `${nowBox}<h2 style="text-align:center">${bonusOpens(d) ? 'Beri masa sekarang' : 'Ubah had hari ini'}</h2><p style="margin:0;text-align:center;color:#475569;font-size:14px">${esc(d.name)} · had ${fmt(st.limitMin || 0)} · sudah guna ${fmt(st.usedMin || 0)}</p>
       <div class="wheelbox">${wheel()}<p id="wnote" style="margin:0;text-align:center;font-size:14px;color:#475569">${wheelNote()}</p><button class="cta" data-tdone>Guna</button></div>
       <button class="li" style="border-radius:18px;background:#fff" data-modal="week"><span class="fl-ic">${ico('cal', '#4338CA', 20)}</span><span class="t"><b>Tetapkan had ikut hari dalam seminggu</b></span>${ico('chev', '#94A3B8', 18)}</button>`; }
   if (m === 'week' && d) { const c = d.status?.cfg || {};
@@ -1242,10 +1243,23 @@ document.addEventListener('click', async (e) => {
   if ('lon' in d && S.kid) { const c = S.devices.find((x) => x.id === S.kid)?.status?.cfg || {}; const on = c.entOn === false; S.modal = null;
     if (c) c.entOn = on; render(); return sendRules(S.kid, { entOn: on }, on ? '✓ Had sehari ON dan dihantar ke telefon' : '✓ Had sehari OFF dan dihantar ke telefon'); }
   if (d.tstep) { S.td = Math.max(0, Math.min(720, (S.td || 0) + +d.tstep)); return render(); }
-  if ('tdone' in d && S.kid) { const st = S.devices.find((x) => x.id === S.kid)?.status || {}; const v = S.wv || 0, nl = Math.max(0, (st.limitMin || 0) + v); S.modal = null; S.wv = null; render();
+  if ('tdone' in d && S.kid) { const dv = S.devices.find((x) => x.id === S.kid), st = dv?.status || {}; const v = S.wv || 0, nl = Math.max(0, (st.limitMin || 0) + v); S.modal = null; S.wv = null; render();
+    if (v > 0 && bonusOpens(dv)) return sendCmd(S.kid, 'pause', { min: v, keep: true }, `✓ ${wLabel(v)}: app dibuka sekarang selama ${fmt(v)}, kemudian ditutup semula`);
     return sendCmd(S.kid, 'extra', { min: v, day: new Date().toISOString().slice(0, 10) }, `✓ ${wLabel(v)} · had hari ini jadi ${fmt(nl)}`); }
-  if ('wapply' in d) { const v = S.wv || 0, n = selected().length; S.modal = null; S.wv = null; render();
-    return sendCmdAll('extra', { min: v, day: new Date().toISOString().slice(0, 10) }, `✓ ${wLabel(v)} masa skrin untuk ${n} telefon (hari ini sahaja)`); }
+  if ('wapply' in d) { const v = S.wv || 0, ds = selected(), n = ds.length; S.modal = null; S.wv = null; render();
+    if (!n) return toast('Tandakan sekurang-kurangnya satu telefon');
+    // Phones in a schedule or locked get the minutes as Mod Bebas now; the others get bonus on today's limit.
+    try {
+      const b = writeBatch(db), at = Date.now(), day = new Date().toISOString().slice(0, 10);
+      let opened = 0;
+      ds.forEach((x) => {
+        if (v > 0 && bonusOpens(x)) { opened++; b.update(devRef(x.id), { 'cmd.pause': { min: v, keep: true, n: nonce(), at } }); }
+        else b.update(devRef(x.id), { 'cmd.extra': { min: v, day, n: nonce(), at } });
+      });
+      await b.commit(); wake(ds.map((x) => x.id));
+      toast(`✓ ${wLabel(v)} untuk ${n} telefon` + (opened ? ` · ${opened} dibuka sekarang (jadual/Kunci aktif)` : ' (hari ini sahaja)'));
+    } catch (err) { toast(errMsg(err)); }
+    return; }
   if (d.wkpick) { const [k, i] = d.wkpick.split(':'), j = +i, pk = S[k + 'Pick'] || [weekOrder()[0]], ord = weekOrder();
     S[k + 'Pick'] = (pk.includes(j) ? (pk.length > 1 ? pk.filter((x) => x !== j) : pk) : [...pk, j]).sort((x, y) => ord.indexOf(x) - ord.indexOf(y));
     return render(); }
