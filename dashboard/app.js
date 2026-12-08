@@ -267,6 +267,7 @@ const verNum = (v) => (String(v || '0').split('.').map((x) => parseInt(x, 10) ||
 const oldCount = (st) => !!st.appVersion && verNum(st.appVersion) < verNum('1.0.61') && !st.cfg?.all;
 const usedOf = (st) => (oldCount(st) ? Math.max(st.usedMin || 0, (st.topApps || []).reduce((a, x) => a + (x.min || 0), 0)) : (st.usedMin || 0));
 function leftText(st) {
+  if (oldCount(st)) return 'Had masa perlu v1.0.63';
   const lim = st.limitMin || 0, used = st.usedMin || 0;
   if (!lim) return 'Tiada had masa';
   return used >= lim ? 'Masa habis hari ini' : 'Baki ' + fmt(lim - used);
