@@ -132,5 +132,44 @@ kbd{font-family:inherit;font-weight:700;background:#F1F5F9;border:1px solid #E2E
   render();
 })();
 </script>
+<div id="pkm" class="pkm" role="dialog" aria-modal="true" aria-labelledby="pkm-t" hidden>
+  <div class="pkm-bg"></div>
+  <div class="pkm-card">
+    <div class="pkm-ic" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg></div>
+    <h3 id="pkm-t">Daftar akaun ibu bapa terlebih dahulu</h3>
+    <p>Sebelum memasang PerisaiKids di telefon anak, pastikan anda telah <b>mendaftar akaun ibu bapa</b>. Akaun ini diperlukan untuk menyambungkan telefon anak ke dashboard, supaya anda dapat memantau dan mengurus perlindungan dari mana-mana sahaja.</p>
+    <button class="pkm-b pkm-go" type="button" id="pkm-ok">Sudah daftar, teruskan →</button>
+    <a class="pkm-b pkm-alt" href="/dashboard/?daftar=1">Belum ada akaun? Daftar sekarang</a>
+    <a class="pkm-x" href="/">Batal</a>
+  </div>
+</div>
+<style>
+.pkm{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:18px}
+.pkm[hidden]{display:none}
+.pkm-bg{position:absolute;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(3px)}
+.pkm-card{position:relative;background:#fff;border-radius:22px;max-width:440px;width:100%;box-sizing:border-box;padding:26px 22px 14px;box-shadow:0 30px 70px -20px rgba(15,23,42,.5);display:flex;flex-direction:column;gap:12px;animation:pkmIn .22s ease-out}
+@keyframes pkmIn{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+.pkm-ic{width:52px;height:52px;border-radius:16px;background:#EEF2FF;color:#4F46E5;display:flex;align-items:center;justify-content:center}
+.pkm-card h3{margin:2px 0 0;font-size:21px;line-height:1.3;color:#0F172A}
+.pkm-card p{margin:0 0 6px;font-size:15px;line-height:1.6;color:#475569}
+.pkm-b{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:999px;font-weight:700;font-size:16px;text-align:center;text-decoration:none;font-family:inherit;cursor:pointer;padding:0 16px}
+.pkm-go{border:0;color:#fff;background:linear-gradient(90deg,#4F46E5,#7C6CF0 50%,#0EA5A4)}
+.pkm-alt{border:1.5px solid #E2E8F0;color:#0F172A;background:#fff}
+.pkm-x{align-self:center;color:#64748B;font-weight:600;font-size:14px;padding:10px;text-decoration:none}
+</style>
+<script>
+(function(){
+  // Show "register first" when someone opens /pasang directly (e.g. from the QR or a shared link).
+  var m = document.getElementById('pkm'); if (!m) return;
+  var skip = false;
+  try { skip = /[?&]ok=1/.test(location.search) || sessionStorage.getItem('pk_pasang_ok') === '1' || localStorage.getItem('pk_in') === '1'; } catch (e) {}
+  if (skip) return;
+  m.hidden = false; document.body.style.overflow = 'hidden';
+  document.getElementById('pkm-ok').addEventListener('click', function(){
+    try { sessionStorage.setItem('pk_pasang_ok', '1'); } catch (e) {}
+    m.hidden = true; document.body.style.overflow = '';
+  });
+})();
+</script>
 </body>
 </html>
