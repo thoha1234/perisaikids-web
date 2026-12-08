@@ -914,8 +914,8 @@ function modalView() {
       ${S.onAll ? names.map((n, i) => `<div class="li" style="gap:8px"><span class="t"><b>${n}</b></span><div class="fl-step sm"><button data-wastep="${i}:-15" aria-label="Tolak 15 minit ${n}">−</button><div>${fmt(S.wkAll[i])}</div><button data-wastep="${i}:15" aria-label="Tambah 15 minit ${n}">+</button></div></div>`).join('') : ''}</div>
       ${S.onAll ? '<button class="link" style="min-height:40px" data-wasame>Guna masa Isnin untuk semua hari</button>' : ''}
       <button class="cta" data-wadone>Simpan &amp; hantar ke ${sel.length} telefon</button>`; }
-  if (m === 'extraall') { const n = selected().length; inner = `<h2>Ubah masa skrin · ${n} telefon</h2>
-    <p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Tambah atau tolak masa skrin setiap telefon yang dipilih, untuk <b>hari ini sahaja</b>. Had harian asal digunakan semula esok.</p>
+  if (m === 'extraall') { const n = selected().length; inner = `<h2>Masa hari ini · ${n} telefon</h2>
+    <p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Beri bonus atau kurangkan masa skrin setiap telefon yang dipilih, untuk <b>hari ini sahaja</b>. Had harian asal digunakan semula esok.</p>
     ${timeBtns('extraall')}<span class="sub">Semua app dikira kecuali app penting dan Dibenarkan. App Disekat kekal tertutup, dan telefon yang dikunci kekal dikunci.</span>`; }
   if (m === 'all') { const sel = selected(), ds = S.devices; inner = `<h2>Semua telefon</h2>
     <div style="display:flex;justify-content:space-between;align-items:center"><span class="sub">${sel.length} daripada ${ds.length} telefon dipilih</span><button class="link" style="min-height:36px;font-size:13px" data-selall>${sel.length === ds.length ? 'Kosongkan' : 'Pilih semua'}</button></div>
@@ -927,8 +927,8 @@ function modalView() {
       <button class="qa big" data-cmdall="resume" ${sel.length ? '' : 'disabled'}>${ico('check', '#15803D', 24)}<span>ON semula sekatan</span></button>
       <button class="qa big" style="grid-column:1/-1" data-rulesall ${sel.length ? '' : 'disabled'}>${ico('ban', '#DC2626', 24)}<span>Sekat app<small style="display:block;font-weight:400;font-size:12px;color:#B91C1C">pilih app, guna pada telefon dipilih</small></span></button>
       <button class="qa big" style="grid-column:1/-1" data-modal="limitsall" ${sel.length ? '' : 'disabled'}>${ico('hour', '#4338CA', 24)}<span>Had masa<small style="display:block;font-weight:400;font-size:12px;color:#4338CA">had sehari &amp; jadual mingguan</small></span></button>
-      <button class="qa big" style="grid-column:1/-1" data-modal="extraall" ${sel.length ? '' : 'disabled'}>${ico('time', '#4338CA', 24)}<span>Ubah masa skrin<small style="display:block;font-weight:400;font-size:12px;color:#4338CA">tambah atau tolak masa hari ini</small></span></button>
-      <button class="qa big" style="grid-column:1/-1" data-sched="all" ${sel.length ? '' : 'disabled'}>${ico('time', '#7C3AED', 24)}<span>Jadual<small style="display:block;font-weight:400;font-size:12px;color:#7C3AED">waktu tidur, sekolah, belajar</small></span></button>
+      <button class="qa big" style="grid-column:1/-1" data-modal="extraall" ${sel.length ? '' : 'disabled'}>${ico('time', '#4338CA', 24)}<span>Masa hari ini<small style="display:block;font-weight:400;font-size:12px;color:#4338CA">beri bonus atau kurangkan masa</small></span></button>
+      <button class="qa big" style="grid-column:1/-1" data-sched="all" ${sel.length ? '' : 'disabled'}>${ico('cal', '#7C3AED', 24)}<span>Jadual<small style="display:block;font-weight:400;font-size:12px;color:#7C3AED">waktu tidur, sekolah, belajar</small></span></button>
     </div><span class="sub">Penapis web keluarga sentiasa ON.</span>`; }
   if (m === 'pause') inner = `<h2>Buka semua app · ${esc(d?.name)}</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Penapis web keluarga kekal ON.</p>${pick}<b style="font-size:14px">Sekatan ON semula secara automatik selepas:</b>${opts('data-pause')}`;
   const lockTxt = 'Semua app ditutup kecuali panggilan, SMS dan app "Sentiasa dibenarkan". PIN tidak boleh membukanya; hanya anda di dashboard. Kunci dibuka secara automatik selepas:';
