@@ -949,22 +949,27 @@ function modalView() {
   if (m === 'extraall') { const n = selected().length; inner = `<h2>Masa hari ini · ${n} telefon</h2>
     <p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Beri bonus atau kurangkan masa skrin setiap telefon yang dipilih, untuk <b>hari ini sahaja</b>. Had harian asal digunakan semula esok.</p>
     <div class="wheelbox">${wheel()}<button class="cta" data-wapply>Guna pada ${n} telefon</button></div><span class="sub">Semua app dikira kecuali app penting dan Dibenarkan. App Disekat kekal tertutup, dan telefon yang dikunci kekal dikunci.</span>`; }
-  if (m === 'all') { const sel = selected(), ds = S.devices; inner = `<h2>Semua telefon</h2>
-    <div style="display:flex;justify-content:space-between;align-items:center"><span class="sub">${sel.length} daripada ${ds.length} telefon dipilih</span><button class="link" style="min-height:36px;font-size:13px" data-selall>${sel.length === ds.length ? 'Kosongkan' : 'Pilih semua'}</button></div>
-    <div class="kids" style="flex-wrap:wrap">${ds.map((x) => `<button aria-pressed="${sel.includes(x)}" data-sel="${x.id}">${sel.includes(x) ? '✓ ' : ''}${esc(x.name)}</button>`).join('')}</div>
-    <b style="font-size:15px;margin-top:2px">Mod telefon</b>
-    <div class="qas" style="grid-template-columns:repeat(3,minmax(0,1fr))">
-      <button class="qa big" data-modal="lockall" ${sel.length ? '' : 'disabled'}>${ico('lock', '#1E1B4B', 24)}<span>Kunci<small style="display:block;font-weight:400;font-size:12px;color:#64748B">telefon dikunci</small></span></button>
-      <button class="qa big" data-cmdall="normal" ${sel.length ? '' : 'disabled'}>${ico('check', '#15803D', 24)}<span>Biasa<small style="display:block;font-weight:400;font-size:12px;color:#15803D">ikut peraturan</small></span></button>
-      <button class="qa big" data-modal="pauseall" ${sel.length ? '' : 'disabled'}>${ico('unlock', '#D97706', 24)}<span>Bebas<small style="display:block;font-weight:400;font-size:12px;color:#92400E">kecuali Disekat</small></span></button>
+  if (m === 'all') { const sel = selected(), ds = S.devices, off = sel.length ? '' : ' disabled';
+    const mode = (attr, icon, color, bg, title, sub) => `<button class="am-mode" ${attr}${off}><span class="am-mi" style="background:${bg}">${ico(icon, color, 22)}</span><b>${title}</b><small>${sub}</small></button>`;
+    const row = (attr, icon, color, title, sub) => `<button class="li" ${attr}${off}><span class="fl-ic" style="background:${color}14">${ico(icon, color, 20)}</span><span class="t"><b>${title}</b><span>${sub}</span></span>${ico('chev', '#94A3B8', 18)}</button>`;
+    inner = `<h2>Semua telefon</h2>
+    <div class="card" style="gap:10px;padding:14px;background:#F8FAFC;box-shadow:none;border:1px solid #EEF0F6">
+      <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:14px">${sel.length} daripada ${ds.length} telefon dipilih</b><button class="link" style="min-height:32px;font-size:13px;padding:0" data-selall>${sel.length === ds.length ? 'Kosongkan' : 'Pilih semua'}</button></div>
+      <div class="sch-chips">${ds.map((x) => `<button aria-pressed="${sel.includes(x)}" data-sel="${x.id}">${sel.includes(x) ? '✓ ' : ''}${esc(x.name)}</button>`).join('')}</div></div>
+    <b class="am-h">Mod telefon</b>
+    <div class="am-modes">
+      ${mode('data-modal="lockall"', 'lock', '#fff', '#1E1B4B', 'Kunci', 'telefon dikunci')}
+      ${mode('data-cmdall="normal"', 'check', '#fff', '#16A34A', 'Biasa', 'ikut peraturan')}
+      ${mode('data-modal="pauseall"', 'unlock', '#fff', '#D97706', 'Bebas', 'kecuali Disekat')}
     </div>
-    <b style="font-size:15px;margin-top:6px">Tetapan</b>
-    <div class="qas" style="grid-template-columns:repeat(2,minmax(0,1fr))">
-      <button class="qa big" style="grid-column:1/-1" data-rulesall ${sel.length ? '' : 'disabled'}>${ico('ban', '#DC2626', 24)}<span>Sekat app<small style="display:block;font-weight:400;font-size:12px;color:#B91C1C">pilih app, guna pada telefon dipilih</small></span></button>
-      <button class="qa big" style="grid-column:1/-1" data-modal="limitsall" ${sel.length ? '' : 'disabled'}>${ico('hour', '#4338CA', 24)}<span>Had masa<small style="display:block;font-weight:400;font-size:12px;color:#4338CA">had sehari &amp; jadual mingguan</small></span></button>
-      <button class="qa big" style="grid-column:1/-1" data-modal="extraall" ${sel.length ? '' : 'disabled'}>${ico('time', '#4338CA', 24)}<span>Masa hari ini<small style="display:block;font-weight:400;font-size:12px;color:#4338CA">beri bonus atau kurangkan masa</small></span></button>
-      <button class="qa big" style="grid-column:1/-1" data-sched="all" ${sel.length ? '' : 'disabled'}>${ico('cal', '#7C3AED', 24)}<span>Jadual<small style="display:block;font-weight:400;font-size:12px;color:#7C3AED">waktu tidur, sekolah, belajar</small></span></button>
-    </div><span class="sub">Penapis web keluarga sentiasa ON.</span>`; }
+    <b class="am-h">Tetapan</b>
+    <div class="list" style="border:1px solid #EEF0F6">
+      ${row('data-rulesall', 'ban', '#DC2626', 'Sekat app', 'Pilih app yang nak disekat')}
+      ${row('data-modal="limitsall"', 'hour', '#4338CA', 'Had masa', 'Had sehari dan jadual mingguan')}
+      ${row('data-modal="extraall"', 'time', '#0891B2', 'Masa hari ini', 'Beri bonus atau kurangkan masa')}
+      ${row('data-sched="all"', 'cal', '#7C3AED', 'Jadual', 'Waktu tidur, sekolah, belajar')}
+    </div>
+    <span class="sub" style="text-align:center">${ico('web', '#15803D', 14)} Penapis web keluarga sentiasa ON</span>`; }
   if (m === 'pause') inner = `<h2>Mod Bebas · ${esc(d?.name)}</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Penapis web keluarga kekal ON.</p>${pick}<b style="font-size:14px">Sekatan ON semula secara automatik selepas:</b>${opts('data-pause')}`;
   const lockTxt = 'Semua app ditutup kecuali panggilan, SMS dan app "Sentiasa dibenarkan". PIN tidak boleh membukanya; hanya anda di dashboard. Kunci dibuka secara automatik selepas:';
   if (m === 'lock') inner = `<h2>Kunci ${esc(d?.name)}</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">${lockTxt}</p>${opts('data-lock')}`;
