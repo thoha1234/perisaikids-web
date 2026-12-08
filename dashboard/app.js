@@ -839,8 +839,10 @@ function weekEditor(key) {
   return `<div class="wk-tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${m === k}" data-wkmode="${key}:${k}">${l}</button>`).join('')}</div>
     <div class="wk-box">${m === 'same' ? st('all', 'Setiap hari', 'Isnin – Ahad', a[0])
       : m === 'split' ? st('wd', 'Hari sekolah', 'Isnin – Jumaat', a[0]) + st('we', 'Hujung minggu', 'Sabtu & Ahad', a[5])
-      : DAYS.map((n, i) => st(i, n, '', a[i])).join('')}</div>
-    <div class="wk-bars" aria-hidden="true">${a.map((v, i) => `<div><i style="height:${Math.max(6, Math.round(v / Math.max(...a) * 44))}px;${i > 4 ? 'background:#A5B4FC' : ''}"></i><span>${HARI[i + 1]}</span></div>`).join('')}</div>`;
+      : (() => { const pk = S[key + 'Pick'] || (S[key + 'Pick'] = [0]);
+          return `<div class="wk-days">${DAYS.map((n, i) => `<button aria-pressed="${pk.includes(i)}" data-wkpick="${key}:${i}"><b>${HARI[i + 1]}</b><span>${fmt(a[i])}</span></button>`).join('')}</div>`
+            + st('pick', pk.length === 1 ? DAYS[pk[0]] : pk.length + ' hari dipilih', 'Tekan hari di atas untuk pilih', a[pk[0]]); })()}</div>
+`;
 }
 function stepper(attr, v) {
   return `<div class="fl-step"><button data-${attr}="-15" aria-label="Tolak 15 minit">−</button><div>${v}</div><button data-${attr}="15" aria-label="Tambah 15 minit">+</button></div>`;
@@ -918,7 +920,7 @@ function modalView() {
     if (!S.wk) { S.wk = Array.isArray(c.wk) && c.wk.length === 7 ? [...c.wk] : Array(7).fill(c.lim ?? 60); S.wkMode = null; }
     inner = `<h2>Jadual mingguan</h2><p style="margin:0;color:#475569;font-size:14px">${esc(d.name)} · had masa skrin untuk setiap hari</p>
       ${weekEditor('wk')}
-      <button class="cta" data-wdone>Simpan &amp; hantar ke telefon</button>`; }
+      <button class="cta stick" data-wdone>Simpan &amp; hantar ke telefon</button>`; }
   if (m === 'sched' && S.sd?.edit) inner = schedEditor();
   if (m === 'pc') inner = `<h2>Pasang di PC Windows</h2>
     <p style="margin:0;color:#475569;font-size:14px;line-height:1.55">Kawal PC Windows 10/11 anak dari dashboard ini: kunci PC, sekat Chrome dan program lain, jadual waktu tidur, had masa dan penapis laman dewasa.</p>
@@ -958,7 +960,7 @@ function modalView() {
       <p style="margin:0;color:#475569;font-size:14px;line-height:1.5">${esc(sel.map((x) => x.name).join(', '))}</p>
       <div class="wk-box"><div class="wk-row"><div class="wk-l"><b>Had sehari</b><span>${S.onAll ? 'Semua app dikira kecuali penting dan Dibenarkan' : 'Tiada had masa skrin'}</span></div><button class="sw" role="switch" aria-label="Had sehari" aria-checked="${S.onAll}" data-lonall><i></i></button></div></div>
       ${S.onAll ? weekEditor('wkAll') : ''}
-      <button class="cta" data-wadone>Simpan &amp; hantar ke ${sel.length} telefon</button>
+      <button class="cta stick" data-wadone>Simpan &amp; hantar ke ${sel.length} telefon</button>
       <span class="sub" style="text-align:center">App Disekat dan Dibenarkan setiap telefon tidak berubah.</span>`; }
   if (m === 'extraall') { const n = selected().length; inner = `<h2>Masa hari ini · ${n} telefon</h2>
     <p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Beri bonus atau kurangkan masa skrin setiap telefon yang dipilih, untuk <b>hari ini sahaja</b>. Had harian asal digunakan semula esok.</p>
@@ -1002,7 +1004,7 @@ function modalView() {
     <div class="field"><label for="op">Kata laluan sekarang</label><input id="op" type="password" autocomplete="current-password" required></div>
     <div class="field"><label for="nw">Kata laluan baru</label><input id="nw" type="password" autocomplete="new-password" minlength="8" required><small>Sekurang-kurangnya 8 aksara.</small></div>
     <div class="field"><label for="nw2">Taip semula</label><input id="nw2" type="password" autocomplete="new-password" required></div><button class="cta" type="submit">Simpan</button></form>`;
-  return `<div class="modal" data-close><div class="sheet" role="dialog" aria-modal="true">${inner}<button class="link" data-close>Batal</button></div></div>`;
+  return `<div class="modal" data-close><div class="sheet" role="dialog" aria-modal="true">${inner}<button class="link" data-close>Tutup</button></div></div>`;
 }
 
 let lastHtml = '';
@@ -1137,6 +1139,9 @@ document.addEventListener('click', async (e) => {
     return sendCmd(S.kid, 'extra', { min: v, day: new Date().toISOString().slice(0, 10) }, `✓ ${wLabel(v)} · had hari ini jadi ${fmt(nl)}`); }
   if ('wapply' in d) { const v = S.wv || 0, n = selected().length; S.modal = null; S.wv = null; render();
     return sendCmdAll('extra', { min: v, day: new Date().toISOString().slice(0, 10) }, `✓ ${wLabel(v)} masa skrin untuk ${n} telefon (hari ini sahaja)`); }
+  if (d.wkpick) { const [k, i] = d.wkpick.split(':'), j = +i, pk = S[k + 'Pick'] || [0];
+    S[k + 'Pick'] = pk.includes(j) ? (pk.length > 1 ? pk.filter((x) => x !== j) : pk) : [...pk, j].sort();
+    return render(); }
   if (d.wkmode) { const [k, m] = d.wkmode.split(':'); S[k + 'Mode'] = m;
     if (m === 'same') S[k] = Array(7).fill(S[k][0]);
     if (m === 'split') S[k] = [...Array(5).fill(S[k][0]), S[k][5], S[k][5]];
@@ -1145,6 +1150,7 @@ document.addEventListener('click', async (e) => {
     if (i === 'all') S[k] = Array(7).fill(f(a[0]));
     else if (i === 'wd') { const x = f(a[0]); for (let j = 0; j < 5; j++) a[j] = x; }
     else if (i === 'we') { const x = f(a[5]); a[5] = a[6] = x; }
+    else if (i === 'pick') { const pk = S[k + 'Pick'] || [0], x = f(a[pk[0]]); pk.forEach((j) => (a[j] = x)); }
     else a[+i] = f(a[+i]);
     return render(); }
   if (d.wstep) { const [i, v] = d.wstep.split(':').map(Number); S.wk[i] = Math.max(15, Math.min(720, S.wk[i] + v)); return render(); }
