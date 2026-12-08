@@ -143,7 +143,10 @@ function devState(d) {
   const st2 = { ...st, paused, pausedUntil };
   return { st: st2, seen, online, webOff, locked, lockWait, protectedOk: st.protected !== false && !webOff };
 }
-const MISSING = { usage: 'Akses penggunaan', accessibility: 'Kebolehcapaian (Accessibility)', web: 'Penapis web keluarga (VPN)', admin: 'Pentadbir peranti' };
+const MISSING = { usage: 'Akses penggunaan', accessibility: 'Kebolehcapaian (Accessibility)', web: 'Penapis web keluarga (VPN)', admin: 'Pentadbir peranti',
+  pcui: 'Paparan PerisaiKids di PC tidak berjalan (log keluar dan masuk semula)', pcadmin: 'Akaun Windows anak ialah Administrator: tukar ke akaun biasa' };
+const isPC = (d) => d?.status?.platform === 'windows';
+const PC_URL = '/muat-turun/PerisaiKids-PC-Setup.exe';
 function missingText(st) {
   const m = (st.missing || []).map((k) => MISSING[k] || k);
   return m.length ? 'Belum ON: ' + m.join(', ') + '. Buka PerisaiKids di telefon anak dan tekan item yang merah.' : 'Ada kebenaran yang dimatikan pada telefon anak';
@@ -499,13 +502,14 @@ function home() {
       return `<div class="kcard${devState(d).webOff || st.protected === false ? ' warn' : ''}">
         <button class="khead" data-kid="${d.id}">
           <div class="ringbox">${ring(used, lim, 76, 8, rc, rt)}<div><b>${fmt(used)}</b><span>${lim ? '/ ' + fmt(lim) : 'tiada had'}</span></div></div>
-          <div class="grow" style="display:flex;flex-direction:column;gap:5px;align-items:flex-start"><b style="font-size:19px">${esc(d.name)}</b>${pill(d)}<span class="sub">${seenText(seen)}${st.battery != null ? ' · bateri ' + st.battery + '%' : ''}</span></div>
+          <div class="grow" style="display:flex;flex-direction:column;gap:5px;align-items:flex-start"><b style="font-size:19px">${esc(d.name)}${isPC(d) ? ' <span style="font-size:11px;font-weight:800;color:#4338CA;background:#EEF2FF;border-radius:6px;padding:2px 6px;vertical-align:3px">PC</span>' : ''}</b>${pill(d)}<span class="sub">${seenText(seen)}${st.battery != null ? ' · bateri ' + st.battery + '%' : ''}</span></div>
           ${ico('chev', '#94A3B8', 20)}</button>
         ${seen ? quickActs(d) : '<div class="info" style="font-size:13px">Menunggu telefon bersambung: pastikan internet ON dan buka PerisaiKids sekali.</div>'}
       </div>`;
     }).join('')}
     ${ds.length ? '<button class="add" data-modal="install">+ Pasang pada telefon baru</button>' : ''}
     <button class="add" data-modal="pair">+ Sambung dengan kod</button>
+    <button class="add" data-modal="pc">+ Pasang di PC Windows</button>
     <div style="height:70px"></div>
   </div>
   ${ds.length > 1 ? `<button class="fab" data-modal="all">${ico('bolt', '#FBBF24', 20)}Semua telefon</button>` : ''}`;
@@ -781,9 +785,20 @@ function modalView() {
   let inner = '';
   if (m === 'install') inner = `<h2>Pasang pada telefon baru</h2>${installSteps()}`;
   if (m === 'sched' && S.sd?.edit) inner = schedEditor();
-  if (m === 'pair') inner = `<h2>Sambung telefon anak</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Pada telefon anak: buka PerisaiKids › masukkan PIN › <b>Tetapan › Sambung ke dashboard</b>. Masukkan kod 6 digit yang dipaparkan.</p><div class="info" style="font-size:13px">Selepas disambung, PIN lama pada telefon digantikan dengan <b>PIN keluarga (${esc(S.family?.pin || '')})</b>, dan tetapan app hanya dibuka dengan <b>kata laluan utama</b>.</div>
+  if (m === 'pc') inner = `<h2>Pasang di PC Windows</h2>
+    <p style="margin:0;color:#475569;font-size:14px;line-height:1.55">Kawal PC Windows 10/11 anak dari dashboard ini: kunci PC, sekat Chrome dan program lain, jadual waktu tidur, had masa dan penapis laman dewasa.</p>
+    <ol style="margin:0;padding-left:20px;color:#334155;font-size:14px;line-height:1.7">
+      <li>Di PC anak, log masuk dengan <b>akaun Windows ibu bapa (Administrator)</b>.</li>
+      <li>Muat turun dan buka fail pemasang di bawah. Jika Windows tunjuk "Windows protected your PC", tekan <b>More info › Run anyway</b>.</li>
+      <li>Selepas siap, PC paparkan <b>kod 6 digit</b>. Tekan <b>Sambung dengan kod</b> di sini dan masukkan kod itu.</li>
+      <li>Pastikan anak guna <b>akaun Windows biasa (bukan Administrator)</b>, supaya PerisaiKids tidak boleh ditutup atau dibuang.</li>
+    </ol>
+    <a href="${PC_URL}" download style="display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:14px;font-weight:700;font-size:16px;text-decoration:none;background:linear-gradient(100deg,#4F46E5,#7C6CF0);color:#fff">Muat turun pemasang PC (2 MB)</a>
+    <button class="cta" style="background:#EEF2FF;color:#3730A3" data-modal="pair">Sambung dengan kod</button>
+    <div class="info" style="font-size:13px">Jadual <b>Waktu tidur (10 malam – 6 pagi)</b> ON secara automatik: PC dikunci pada waktu itu. Ubah di halaman PC › Jadual. Ibu bapa boleh buka PC dengan PIN keluarga untuk 30 minit.</div>`;
+  if (m === 'pair') inner = `<h2>Sambung dengan kod</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5"><b>Telefon anak:</b> buka PerisaiKids › masukkan PIN › <b>Tetapan › Sambung ke dashboard</b>.<br><b>PC Windows:</b> kod dipaparkan sendiri selepas PerisaiKids dipasang (atau klik kanan ikon PerisaiKids di bawah kanan skrin).<br>Masukkan kod 6 digit yang dipaparkan.</p><div class="info" style="font-size:13px">Selepas disambung, PIN lama pada telefon digantikan dengan <b>PIN keluarga (${esc(S.family?.pin || '')})</b>, dan tetapan app hanya dibuka dengan <b>kata laluan utama</b>.</div>
     <form id="pairform" style="display:flex;flex-direction:column;gap:12px"><div class="field"><label for="pc">Kod 6 digit</label><input id="pc" class="pin" style="width:100%" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></div>
-    <div class="field"><label for="pn">Nama telefon</label><input id="pn" placeholder="Contoh: Telefon Abbas" maxlength="30"></div><button class="cta" type="submit">Sambung</button></form>`;
+    <div class="field"><label for="pn">Nama telefon / PC</label><input id="pn" placeholder="Contoh: Telefon Abbas atau PC bilik" maxlength="30"></div><button class="cta" type="submit">Sambung</button></form>`;
   // What a pause opens: by default every app except those on the Blocked list.
   const keep = S.pkeep !== false;
   const choice = (v, on, title, sub) => `<button type="button" data-pkeep="${v}" aria-pressed="${on}" style="display:flex;align-items:flex-start;gap:12px;width:100%;text-align:left;padding:14px;border-radius:14px;cursor:pointer;font:inherit;
