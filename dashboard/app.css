@@ -252,3 +252,18 @@ body:has(.fab) main{padding-bottom:calc(160px + env(safe-area-inset-bottom))}
 @keyframes pknow{0%{box-shadow:0 0 0 0 rgba(34,197,94,.55)}70%{box-shadow:0 0 0 8px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
 .fl-now .ai img{width:100%;height:100%;border-radius:inherit;object-fit:cover;display:block}
 .fl-now .ai.hasic{background:none}
+
+/* Card colour = can the child use apps now? */
+.fl-card.s-open{background:#E7F7EC;border-color:#86EFAC}
+.fl-card.s-free{background:#FFF6D6;border-color:#FCD34D}
+.fl-card.s-closed{background:#1E1B4B;border-color:#1E1B4B}
+.fl-card.s-danger{background:#FEE2E2;border-color:#DC2626;border-width:2px}
+.fl-card.s-off{background:#EEF0F4;border-color:#CBD5E1}
+.fl-st{display:flex;align-items:center;gap:8px;padding:6px 8px 2px;font-size:15px;line-height:1.25}
+.fl-st b{font-weight:700;flex:1;min-width:0}
+.fl-st em{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.6px;padding:4px 9px;border-radius:999px;white-space:nowrap}
+.fl-st.s-open{color:#166534}.fl-st.s-open em{background:#BBF7D0;color:#14532D}
+.fl-st.s-free{color:#92400E}.fl-st.s-free em{background:#FDE68A;color:#78350F}
+.fl-st.s-closed{color:#fff}.fl-st.s-closed em{background:#FBBF24;color:#1E1B4B}
+.fl-st.s-danger{color:#991B1B}.fl-st.s-danger em{background:#DC2626;color:#fff}
+.fl-st.s-off{color:#475569}

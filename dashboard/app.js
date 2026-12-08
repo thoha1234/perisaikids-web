@@ -174,6 +174,39 @@ function guardAlerts() {
     }
   }
 }
+// A schedule that closes all apps and is on right now (days 1=Mon…7=Sun, ranges may cross midnight).
+function activeSched(st) {
+  const now = new Date(), dow = ((now.getDay() + 6) % 7) + 1, mins = now.getHours() * 60 + now.getMinutes();
+  const hm = (x) => { const [h, m] = String(x || '0:0').split(':').map(Number); return h * 60 + (m || 0); };
+  return (st.cfg?.sch || []).find((r) => {
+    if (!r.on || !r.all) return false;
+    const a = hm(r.start), b = hm(r.end), days = r.days || [];
+    if (a <= b) return days.includes(dow) && mins >= a && mins < b;
+    const prev = dow === 1 ? 7 : dow - 1;
+    return (days.includes(dow) && mins >= a) || (days.includes(prev) && mins < b);
+  }) || null;
+}
+// One answer per card: can the child use apps right now? Colour = the answer, label = the reason.
+function cardState(d) {
+  const { st, seen, online, locked, lockWait } = devState(d);
+  const lim = st.limitMin || 0, used = usedOf(st);
+  const t = (ms) => jam(ms);
+  if (!seen) return ['off', 'clock', 'Menunggu sambungan'];
+  if (guardOff(d)) return ['danger', 'alert', 'Perlindungan dimatikan'];
+  if (locked) return ['closed', 'lock', (lockWait ? 'Sedang dikunci…' : 'Dikunci') + (st.lockedUntil ? ' · hingga ' + t(st.lockedUntil) : '')];
+  if (st.paused) return ['free', 'unlock', 'Mod Bebas' + (st.pausedUntil && st.pausedUntil < 4e12 ? ' · hingga ' + t(st.pausedUntil) : '')];
+  const sc = activeSched(st);
+  if (sc) return ['closed', 'moon', schName(sc) + ' · hingga ' + jamS(sc.end)];
+  if (lim && used >= lim && !oldCount(st)) return ['closed', 'time', 'Masa habis hari ini'];
+  if (!online) return ['off', 'wifi', 'Luar talian · ' + seenText(seen).replace('Dilihat ', '')];
+  return ['open', 'check', lim ? 'Terbuka · baki ' + fmt(Math.max(0, lim - used)) : 'Terbuka · tiada had masa'];
+}
+const ST_ICON = { clock: '⏳', alert: '⚠️', lock: '🔒', unlock: '🔓', moon: '🌙', time: '⌛', wifi: '📵', check: '✅' };
+function stateChip(d) {
+  const [k, i, label] = cardState(d);
+  const word = { open: 'BOLEH GUNA', free: 'BOLEH GUNA', closed: 'TERTUTUP', danger: 'TAK DILINDUNGI', off: '' }[k];
+  return `<div class="fl-st s-${k}"><span>${ST_ICON[i] || ''}</span><b>${esc(label)}</b>${word ? `<em>${word}</em>` : ''}</div>`;
+}
 function pill(d) {
   const { st, online, seen, webOff, lockWait, locked } = devState(d);
   if (!seen) return '<span class="pill off">● Menunggu</span>';
@@ -586,9 +619,11 @@ function home() {
       const { st, seen } = devState(d);
       const lim = st.limitMin || 0, used = st.usedMin || 0;
       const [rc, rt] = ringColors(d);
-      const p = pill(d), bad = devState(d).webOff || st.protected === false;
-      return `<div class="fl-card${bad ? ' warn' : ''}">${usageCard(d)}${deviceBox(d, true)}
-        ${/Dilindungi|Dikunci/.test(p) && !/kunci…/.test(p) ? '' : `<div style="padding:0 4px">${p}</div>`}</div>`;
+      const ws = devState(d), [k] = cardState(d);
+      // Other warnings (web filter OFF, a permission besides Accessibility missing) stay as a line under the card.
+      const extra = ws.webOff ? '<span class="pill bad">● Penapis web OFF</span>' : (st.protected === false && !guardOff(d) ? '<span class="pill bad">● Tidak lengkap</span>' : '');
+      return `<div class="fl-card s-${k}">${stateChip(d)}${usageCard(d)}${deviceBox(d, true)}
+        ${extra ? `<div style="padding:0 4px">${extra}</div>` : ''}</div>`;
     }).join('')}
     ${ds.length ? '<button class="add" data-modal="install">+ Pasang pada telefon baru</button>' : ''}
     <button class="add" data-modal="pair">+ Sambung dengan kod</button>
