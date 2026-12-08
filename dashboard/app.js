@@ -1011,9 +1011,14 @@ function modalView() {
   let inner = '';
   if (m === 'install') inner = `<h2>Pasang pada telefon baru</h2>${installSteps()}`;
   if (m === 'today' && d) { const st = d.status || {}, c = st.cfg || {};
+    // Bonus time only raises the daily limit: during a schedule or a Lock it opens nothing, so offer Mod Bebas.
+    const sc = activeSched(st), lk = devState(d).locked;
+    const nowBox = (sc || lk) && !st.paused ? `<div class="info" style="font-size:14px;line-height:1.55;background:#1E1B4B;color:#fff;border:0">${sc ? '🌙 <b>' + esc(schName(sc)) + '</b> sedang aktif hingga ' + jamS(sc.end) : '🔒 Telefon <b>sedang dikunci</b>'}. Masa bonus hanya menambah had harian, jadi app <b>tidak akan dibuka</b>${sc ? ' semasa jadual ini' : ''}.<br><b style="color:#FBBF24">Benarkan anak guna sekarang (Mod Bebas):</b>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px">${[15, 30, 60].map((x) => `<button class="fl-btn" style="background:#FBBF24;color:#1E1B4B" data-pausefor="${x}" data-id="${d.id}">${x === 60 ? '1 jam' : x + ' min'}</button>`).join('')}</div>
+      <small style="display:block;margin-top:8px;opacity:.85">App Disekat kekal tertutup. Selepas itu telefon kembali ke mod Biasa sendiri.</small></div>` : '';
     inner = c.entOn === false
-      ? `<h2>Masa hari ini · ${esc(d.name)}</h2><div class="info" style="font-size:14px">Had sehari OFF untuk telefon ini, jadi tiada had masa hari ini.</div><button class="cta" data-lon>Hidupkan had sehari</button>`
-      : `<h2 style="text-align:center">Ubah had hari ini</h2><p style="margin:0;text-align:center;color:#475569;font-size:14px">${esc(d.name)} · had ${fmt(st.limitMin || 0)} · sudah guna ${fmt(st.usedMin || 0)}</p>
+      ? `${nowBox}<h2>Masa hari ini · ${esc(d.name)}</h2><div class="info" style="font-size:14px">Had sehari OFF untuk telefon ini, jadi tiada had masa hari ini.</div><button class="cta" data-lon>Hidupkan had sehari</button>`
+      : `${nowBox}<h2 style="text-align:center">Ubah had hari ini</h2><p style="margin:0;text-align:center;color:#475569;font-size:14px">${esc(d.name)} · had ${fmt(st.limitMin || 0)} · sudah guna ${fmt(st.usedMin || 0)}</p>
       <div class="wheelbox">${wheel()}<p id="wnote" style="margin:0;text-align:center;font-size:14px;color:#475569">${wheelNote()}</p><button class="cta" data-tdone>Guna</button></div>
       <button class="li" style="border-radius:18px;background:#fff" data-modal="week"><span class="fl-ic">${ico('cal', '#4338CA', 20)}</span><span class="t"><b>Tetapkan had ikut hari dalam seminggu</b></span>${ico('chev', '#94A3B8', 18)}</button>`; }
   if (m === 'week' && d) { const c = d.status?.cfg || {};
@@ -1381,6 +1386,8 @@ document.addEventListener('click', async (e) => {
   if (d.pkeep) { S.pkeep = d.pkeep === '1'; return render(); }
   const pmsg = (m, where) => { const k = S.pkeep !== false; const what = k ? 'Semua app (kecuali Disekat) dibuka' : 'Semua app dibuka';
     return `✓ ${what}${where} ${m < 0 ? 'sehingga ON semula' : m >= 60 ? 'selama ' + (m / 60) + ' jam' : 'selama ' + m + ' minit'}`; };
+  if (d.pausefor) { const m = +d.pausefor; S.modal = null; render();
+    return sendCmd(d.id, 'pause', { min: m, keep: true }, `Mod Bebas ${m === 60 ? '1 jam' : m + ' minit'}: semua app (kecuali Disekat) dibuka, kemudian kembali ke mod Biasa`); }
   if (d.pause) { const m = +d.pause; S.modal = null; render(); return sendCmd(S.kid, 'pause', { min: m, keep: S.pkeep !== false }, pmsg(m, '')); }
   if (d.cmd === 'resume') return sendCmd(S.kid, 'pause', { min: 0 }, 'Sekatan aplikasi ON semula');
   if (d.cmd === 'webon') return sendCmd(S.kid, 'web', { min: 0 }, 'Penapis web keluarga ON semula');
