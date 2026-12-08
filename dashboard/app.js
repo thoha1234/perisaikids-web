@@ -592,7 +592,7 @@ function kid() {
       const row = (attr, icon, title, sub, color) => `<button class="li" ${attr}><span class="fl-ic">${ico(icon, color || '#4338CA', 20)}</span><span class="t"><b>${title}</b><span>${sub}</span></span>${ico('chev', '#94A3B8', 18)}</button>`;
       return `<div class="list">
       ${row(`data-limits="${d.id}"`, 'hour', 'Had masa', c.entOn === false ? 'OFF · tiada had sehari' : weekText(c) + (st.limitMin ? ' · hari ini ' + fmt(st.limitMin) : ''))}
-      ${row(`data-sched="${d.id}"`, 'cal', 'Jadual', on.length ? on.map((r) => esc(r.name) + ' ' + jamHM(r.start) + '–' + jamHM(r.end)).join(' · ') : 'Tiada jadual ON')}
+      ${row(`data-sched="${d.id}"`, 'cal', 'Jadual', on.length ? on.map((r) => esc(schName(r)) + ' ' + jamS(r.start) + '–' + jamS(r.end)).join(' · ') : 'Tiada jadual ON')}
       ${row(`data-rules="${d.id}"`, 'apps', 'App', `${(c.blk || []).length} disekat · ${(c.alw || []).length} dibenarkan`)}
       ${st.paused ? row(`data-quick="resume" data-id="${d.id}"`, 'check', 'Mod Bebas aktif', 'Tekan untuk kembali ke mod Biasa sekarang', '#B45309')
         : row(`data-qmodal="pause" data-id="${d.id}"`, 'unlock', 'Mod Bebas', 'Buka semua app untuk tempoh tertentu, kecuali yang Disekat')}
@@ -672,30 +672,35 @@ function openSched(ids) {
 }
 async function sendSched(ids, msg) {
   if (!ids.length) return toast('Tandakan sekurang-kurangnya satu telefon');
-  const list = S.sd.list.map(({ id, name, on, days, start, end, all, ent }) => ({ id, name, on, days, start, end, all: !!all, ent: !!ent }));
+  const list = S.sd.list.map((r) => ({ id: r.id, name: schName(r), on: r.on, days: r.days, start: r.start, end: r.end, all: !!r.all, ent: !!r.ent }));
   try {
     const b = writeBatch(db); const v = { list, n: nonce(), at: Date.now() };
     ids.forEach((id) => b.update(devRef(id), { 'cmd.sched': v }));
     await b.commit(); wake(ids); toast(msg);
   } catch (e) { toast(errMsg(e)); }
 }
+// Names set on the phone in English: show them in Malay.
+const SCH_NAME = { sleep: 'Waktu tidur', school: 'Waktu sekolah', study: 'Waktu belajar' };
+const SCH_EN = /^(sleep|school|study|bedtime|homework)$/i;
+const schName = (r) => (SCH_EN.test(r.name || '') && SCH_NAME[r.id]) ? SCH_NAME[r.id] : (r.name || 'Jadual');
+const schIcon = (r) => r.id === 'sleep' || /tidur/i.test(schName(r)) ? '🌙' : r.id === 'school' || /sekolah/i.test(schName(r)) ? '🏫' : r.id === 'study' || /belajar|mengaji/i.test(schName(r)) ? '📖' : '⏰';
+const jamS = (hm) => jamHM(hm);
 function schedView() {
   const D = S.sd; if (!D) { S.tab = 'home'; return home(); }
   const old = D.ids.map((id) => S.devices.find((x) => x.id === id)).filter((x) => x && !x.status?.cfg?.sch);
   return `<div class="v2bar"><button class="back" aria-label="Kembali" data-tab="${D.from}">${back}</button><div class="grow"><h1>Jadual</h1><small>Sekat app secara automatik pada waktu tertentu</small></div></div>
   <div class="body" style="padding-bottom:120px">
-    <div class="card"><b style="font-size:16px">Guna pada telefon</b>
-      <div class="kids" style="flex-wrap:wrap">${S.devices.map((x) => { const on = D.ids.includes(x.id); return `<button aria-pressed="${on}" data-sdev="${x.id}">${on ? '✓ ' : ''}${esc(x.name)}</button>`; }).join('')}</div>
-      <span class="sub">Setiap perubahan terus dihantar ke telefon yang ditanda. Telefon yang tidak ditanda kekal dengan jadual sendiri.</span>
-      ${old.length ? `<div class="banner" style="background:#FEF3C7;color:#92400E">${old.map((x) => esc(x.name)).join(', ')}: perlu PerisaiKids versi terkini untuk terima jadual dari dashboard.</div>` : ''}</div>
-    ${D.list.map((r, i) => `<div class="card" style="gap:6px"><div style="display:flex;align-items:center;gap:12px">
-      <button data-sedit="${i}" style="flex:1;text-align:left;border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer">
-        <b style="display:block;font-size:16px;color:#1E1B4B">${esc(r.name)}</b>
-        <span style="display:block;font-size:22px;font-weight:800;color:${r.on ? '#1E1B4B' : '#94A3B8'}">${jamHM(r.start)} – ${jamHM(r.end)}</span>
-        <span style="display:block;font-size:14px;color:#64748B">${hariText(r.days)}</span>
-        <span style="display:block;font-size:13px;color:${r.all ? '#4338CA' : r.ent ? '#7C3AED' : '#B45309'};margin-top:2px">${sekatText(r)} · <u>Ubah</u></span></button>
-      <button class="sw" role="switch" aria-label="${esc(r.name)}" aria-checked="${!!r.on}" data-son="${i}"><i></i></button></div></div>`).join('')}
+    <div class="card" style="gap:10px"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:15px">Guna pada telefon</b><span class="sub" style="margin:0">${D.ids.length} dipilih</span></div>
+      <div class="sch-chips">${S.devices.map((x) => { const on = D.ids.includes(x.id); return `<button aria-pressed="${on}" data-sdev="${x.id}">${on ? '✓ ' : ''}${esc(x.name)}</button>`; }).join('')}</div>
+      <span class="sub" style="margin:0;font-size:13px">Perubahan terus dihantar ke telefon yang ditanda.</span>
+      ${old.length ? `<div class="banner" style="background:#FEF3C7;color:#92400E;font-size:13px">${old.map((x) => esc(x.name)).join(', ')}: perlu PerisaiKids versi terkini untuk terima jadual dari dashboard.</div>` : ''}</div>
+    <div class="list">${D.list.map((r, i) => `<div class="li sch-row${r.on ? '' : ' off'}">
+      <button class="sch-main" data-sedit="${i}"><span class="sch-ic">${schIcon(r)}</span>
+        <span class="t"><b>${esc(schName(r))}</b><span class="sch-time">${jamS(r.start)} – ${jamS(r.end)}</span><span>${hariText(r.days)} · ${r.all ? 'semua app ditutup' : r.ent ? 'app Hiburan ditutup' : r.n ? r.n + ' app ditutup' : 'belum pilih app'}</span></span></button>
+      <button class="sw" role="switch" aria-label="${esc(schName(r))}" aria-checked="${!!r.on}" data-son="${i}"><i></i></button></div>`).join('')}
+    </div>
     <button class="cta" data-sedit="-1" style="background:#fff;color:#4338CA;border:1.5px dashed #A5B4FC">+ Tambah jadual</button>
+    <p class="sub" style="margin:0 6px;line-height:1.5">Semasa jadual berjalan, hanya app penting (panggilan, SMS) dan app Dibenarkan boleh dibuka. Tekan jadual untuk ubah masa dan hari.</p>
   </div>`;
 }
 function schedEditor() {
@@ -705,7 +710,7 @@ function schedEditor() {
     <span><b style="display:block;font-size:15px;color:#1E1B4B">${title}</b><span style="display:block;font-size:13px;color:#64748B;line-height:1.4">${sub}</span></span></button>`;
   const kind = r.all ? 'all' : r.ent ? 'ent' : 'pick';
   return `<h2>${D.editIdx < 0 ? 'Tambah jadual' : 'Ubah jadual'}</h2>
-    <div class="field"><label for="sname">Nama</label><input id="sname" maxlength="40" value="${esc(r.name)}" placeholder="Contoh: Waktu mengaji"></div>
+    <div class="field"><label for="sname">Nama</label><input id="sname" maxlength="40" value="${esc(schName(r))}" placeholder="Contoh: Waktu mengaji"></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div class="field"><label for="sstart">Mula</label><input id="sstart" type="time" value="${r.start}"></div>
       <div class="field"><label for="send">Tamat</label><input id="send" type="time" value="${r.end}"></div></div>
     <b style="font-size:14px">Hari</b><div class="kids" style="flex-wrap:wrap">${[1, 2, 3, 4, 5, 6, 7].map((x) => `<button aria-pressed="${r.days.includes(x)}" data-sday="${x}">${HARI[x]}</button>`).join('')}</div>
@@ -1143,7 +1148,7 @@ document.addEventListener('click', async (e) => {
       if (!on) { const nm = S.devices.find((x) => x.id === d.sdev)?.name || 'telefon'; return sendSched([d.sdev], `✓ Jadual dihantar ke ${nm}`); }
       return;
     }
-    if (d.son) { const r = D.list[+d.son]; r.on = !r.on; render(); return sendSched(D.ids, `✓ ${r.name} ${r.on ? 'ON' : 'OFF'} pada ${n()}`); }
+    if (d.son) { const r = D.list[+d.son]; r.on = !r.on; render(); return sendSched(D.ids, `✓ ${schName(r)} ${r.on ? 'ON' : 'OFF'} pada ${n()}`); }
     if (d.sedit) {
       const i = +d.sedit;
       D.editIdx = i;

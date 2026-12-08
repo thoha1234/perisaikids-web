@@ -185,3 +185,13 @@ body:has(.fab) main{padding-bottom:calc(160px + env(safe-area-inset-bottom))}
 .wi{box-sizing:border-box;height:64px;display:flex;align-items:center;justify-content:center;scroll-snap-align:center;font:700 22px Inter,sans-serif;color:#C7C9DE;cursor:pointer;transition:color .15s,font-size .15s}
 .wi.on{color:#1E1B4B;font-size:30px;border:2px solid #E0E7FF;border-radius:20px;margin:0 8px}
 .wi.neg.on{color:#B91C1C}
+/* Schedules page */
+.sch-chips{display:flex;flex-wrap:wrap;gap:8px}
+.sch-chips button{min-height:38px;padding:0 14px;border-radius:19px;border:1.5px solid #E2E8F0;background:#fff;color:#334155;font:600 14px Inter,sans-serif;cursor:pointer}
+.sch-chips button[aria-pressed="true"]{background:#4338CA;border-color:#4338CA;color:#fff}
+.sch-row{gap:10px;padding:12px 14px}
+.sch-main{flex:1;display:flex;align-items:center;gap:12px;border:0;background:none;padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer;min-width:0}
+.sch-ic{width:44px;height:44px;border-radius:22px;background:#EEF2FF;display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}
+.sch-row .t b{font-size:16px}
+.sch-time{display:block;font-size:17px!important;font-weight:800;color:#1E1B4B!important;margin:1px 0;line-height:1.3}
+.sch-row.off .sch-time,.sch-row.off .sch-ic{opacity:.45}
