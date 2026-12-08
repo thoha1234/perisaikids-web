@@ -234,3 +234,8 @@ body:has(.fab) main{padding-bottom:calc(160px + env(safe-area-inset-bottom))}
 /* Items in a sheet keep their full height; the sheet itself scrolls */
 .sheet>*{flex-shrink:0}
 .sheet{-webkit-overflow-scrolling:touch}
+.wk-we{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;border-bottom:1px solid #F1F5F9;background:#FAFBFF}
+.wk-we span{font-size:13px;font-weight:700;color:#475569}
+.wk-we div{display:flex;gap:6px}
+.wk-we button{min-height:34px;padding:0 10px;border-radius:17px;border:1.5px solid #E2E8F0;background:#fff;color:#334155;font:700 12.5px Inter,sans-serif;cursor:pointer}
+.wk-we button[aria-pressed="true"]{background:#4338CA;border-color:#4338CA;color:#fff}
