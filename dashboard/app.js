@@ -262,6 +262,10 @@ function ringColors(d) {
   return (st.limitMin && (st.usedMin || 0) >= st.limitMin) ? ['#DC2626', '#FEE2E2'] : ['#4F46E5', '#EEF2FF'];
 }
 // Family Link style pieces: time today with top apps, time left, Lock and ± Time.
+// Phones before 1.0.61 count only Entertainment apps: estimate from the apps used today instead, and say so.
+const verNum = (v) => (String(v || '0').split('.').map((x) => parseInt(x, 10) || 0).reduce((a, x) => a * 1000 + x, 0));
+const oldCount = (st) => !!st.appVersion && verNum(st.appVersion) < verNum('1.0.61') && !st.cfg?.all;
+const usedOf = (st) => (oldCount(st) ? Math.max(st.usedMin || 0, (st.topApps || []).reduce((a, x) => a + (x.min || 0), 0)) : (st.usedMin || 0));
 function leftText(st) {
   const lim = st.limitMin || 0, used = st.usedMin || 0;
   if (!lim) return 'Tiada had masa';
@@ -272,7 +276,7 @@ function usageCard(d, big) {
   const top = (st.topApps || []).slice(0, 3);
   const tag = big ? 'div' : 'button';
   return `<${tag} class="fl-use"${big ? '' : ` data-kid="${d.id}"`}>
-    <div class="grow"><b>${fmt(st.usedMin || 0)}</b><span>Masa skrin hari ini</span></div>
+    <div class="grow"><b>${oldCount(st) ? '±' : ''}${fmt(usedOf(st))}</b><span>Masa skrin hari ini${oldCount(st) ? ' (anggaran)' : ''}</span>${oldCount(st) && big ? '<small style="display:block;margin-top:6px;font-size:12px;color:#B45309;line-height:1.4">Telefon ini masih versi lama: had masa skrin hanya berfungsi selepas dikemas kini ke v1.0.63 dari Play Store.</small>' : ''}</div>
     <div class="fl-apps">${top.map((a) => `<i${a.p ? ` data-icp="${esc(a.p)}"` : ''} title="${esc(a.label)}">${esc((a.label || '?')[0].toUpperCase())}</i>`).join('')}</div></${tag}>`;
 }
 function deviceBox(d, link) {
@@ -537,7 +541,7 @@ function home() {
   const ds = S.devices;
   const ok = ds.filter((d) => { const x = devState(d); return x.seen && x.online && x.protectedOk; }).length;
   const warn = ds.filter((d) => { const x = devState(d); return x.webOff || x.st.protected === false || (x.seen && !x.online); }).length;
-  const total = ds.reduce((a, d) => a + (d.status?.usedMin || 0), 0);
+  const total = ds.reduce((a, d) => a + usedOf(d.status || {}), 0);
   const h = new Date().getHours();
   const hi = h < 12 ? 'Selamat pagi' : h < 15 ? 'Selamat tengah hari' : h < 19 ? 'Selamat petang' : 'Selamat malam';
   return `<div class="v2h"><div class="av" style="width:44px;height:44px;border-radius:22px;background:#E0E7FF;color:#4338CA">${esc((S.user.email || '?')[0].toUpperCase())}</div>
