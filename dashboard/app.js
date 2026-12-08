@@ -634,7 +634,7 @@ function home() {
       const [rc, rt] = ringColors(d);
       const ws = devState(d), [k] = cardState(d);
       // Other warnings (web filter OFF, a permission besides Accessibility missing) stay as a line under the card.
-      const extra = ws.webOff ? '<span class="pill bad">● Penapis web OFF</span>' : (st.protected === false && !guardOff(d) ? '<span class="pill bad">● Tidak lengkap</span>' : '');
+      const extra = st.netCutUntil > Date.now() ? `<span class="pill bad">🚫 Internet off hingga ${jam(st.netCutUntil)}</span>` : ws.webOff ? '<span class="pill bad">● Penapis web OFF</span>' : (st.protected === false && !guardOff(d) ? '<span class="pill bad">● Tidak lengkap</span>' : '');
       return `<div class="fl-card s-${k}">${stateChip(d)}${usageCard(d)}${deviceBox(d, true)}
         ${extra ? `<div style="padding:0 4px">${extra}</div>` : ''}</div>`;
     }).join('')}
@@ -658,6 +658,7 @@ function kid() {
     !seen && ['#EEF2FF', '#3730A3', 'Menunggu telefon ini bersambung. Pastikan internet ON dan buka PerisaiKids sekali.'],
     // Lock and Mod Bebas show in the coloured status and the mode switch above.
     webOff && ['#FEE2E2', '#991B1B', st.webOffUntil > Date.now() + 365 * 864e5 ? 'Penapis web keluarga OFF sehingga anda tekan Web ON.' : 'Penapis web keluarga OFF hingga ' + t(st.webOffUntil) + '.'],
+    st.netCutUntil > Date.now() && ['#FEE2E2', '#991B1B', `🚫 <b>Internet dimatikan hingga ${t(st.netCutUntil)}</b> kerana terlalu banyak cubaan buka app yang ditutup. Panggilan &amp; SMS biasa masih boleh.<button class="fl-btn" style="margin-top:10px;width:100%;background:#DC2626;color:#fff" data-quick="netcutend" data-id="${d.id}">Hidupkan internet sekarang</button>`],
     guardOff(d) && ['#FEE2E2', '#991B1B', '⚠️ <b>Perlindungan dimatikan.</b> App tidak disekat sekarang. Ambil telefon anak, buka PerisaiKids dan tekan item yang merah (Kebolehcapaian). Telefon ini disemak setiap 15 minit.'],
     st.protected === false && !guardOff(d) && ['#FEF3C7', '#92400E', esc(missingText(st))],
   ].filter(Boolean);
@@ -682,6 +683,8 @@ function kid() {
       ${row(`data-rules="${d.id}"`, 'apps', 'App', `${(c.blk || []).length} disekat · ${(c.alw || []).length} dibenarkan`)}
       ${webOff ? row(`data-quick="webon" data-id="${d.id}"`, 'web', 'Penapis web OFF', 'Tekan untuk hidupkan semula sekarang', '#B91C1C')
         : row(`data-qmodal="weboff" data-id="${d.id}"`, 'web', 'Penapis web', 'ON · laman dewasa disekat', '#15803D')}
+      ${isPC(d) ? '' : row(`data-quick="netcut" data-ncon="${st.netcutOn === false ? 1 : 0}" data-id="${d.id}"`, 'ban', 'Internet off jika banyak cubaan',
+        st.netcutOn === undefined ? 'Perlukan PerisaiKids v1.0.75 di telefon anak' : st.netcutOn === false ? 'OFF · tekan untuk hidupkan' : 'ON · 5 cubaan buka app tertutup dalam 3 min → internet off 15 min', st.netcutOn === false ? '#94A3B8' : '#DC2626')}
       ${isPC(d) ? '' : st.ringing ? row(`data-ring="stop" data-id="${d.id}"`, 'ring', 'Sedang berbunyi…', 'Tekan untuk hentikan bunyi', '#DC2626')
         : row(`data-ring="go" data-id="${d.id}"`, 'ring', 'Bunyikan telefon', 'Bunyi kuat 5 minit untuk cari telefon, walaupun dalam mod senyap', '#0891B2')}
       </div>`; })()}
@@ -961,7 +964,7 @@ function act() {
   const names = Object.fromEntries(S.devices.map((d) => [d.id, d.name]));
   const ev = S.events.filter((e) => S.actKid === 'all' || e.did === S.actKid);
   const TY = { remove: ['warn', '#DC2626', '#FEE2E2'], tamper: ['warn', '#DC2626', '#FEE2E2'], off: ['unlock', '#D97706', '#FEF3C7'],
-    pin: ['key', '#D97706', '#FEF3C7'], adult: ['ban', '#2563EB', '#DBEAFE'], limit: ['time', '#7C3AED', '#EDE9FE'], on: ['check', '#16A34A', '#DCFCE7'] };
+    pin: ['key', '#D97706', '#FEF3C7'], adult: ['ban', '#2563EB', '#DBEAFE'], limit: ['time', '#7C3AED', '#EDE9FE'], netcut: ['web', '#DC2626', '#FEE2E2'], guard: ['warn', '#DC2626', '#FEE2E2'], on: ['check', '#16A34A', '#DCFCE7'] };
   const dayKey = (dt) => dt ? dt.toDateString() : '';
   const today = new Date().toDateString(), yest = new Date(Date.now() - DAY).toDateString();
   const groups = [];
@@ -1388,6 +1391,8 @@ document.addEventListener('click', async (e) => {
       return;
     }
     if (d.quick === 'resume') return sendCmd(d.id, 'pause', { min: 0 }, 'Sekatan aplikasi ON semula');
+    if (d.quick === 'netcutend') return sendCmd(d.id, 'netcut', { stop: true }, '🌐 Internet dihidupkan semula');
+    if (d.quick === 'netcut') { const on = d.ncon === '1'; return sendCmd(d.id, 'netcut', { on }, on ? 'Internet off jika banyak cubaan: ON' : 'Internet off jika banyak cubaan: OFF'); }
     if (d.quick === 'webon') return sendCmd(d.id, 'web', { min: 0 }, 'Penapis web keluarga ON semula');
   }
   if (d.go === 'pin') { S.tab = 'pin'; return render(); }
