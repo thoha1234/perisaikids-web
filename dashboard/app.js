@@ -295,7 +295,7 @@ function weekText(c) {
   if (!wk || wk.every((x) => x === wk[0])) return fmt(wk ? wk[0] : lim) + ' setiap hari';
   if (splitOk(wk, 'ss')) return fmt(wk[0]) + ' Isnin–Jumaat · ' + fmt(wk[5]) + ' Sabtu & Ahad';
   if (splitOk(wk, 'js')) return fmt(wk[0]) + ' Ahad–Khamis · ' + fmt(wk[4]) + ' Jumaat & Sabtu';
-  return HARI.slice(1).map((h, i) => h + ' ' + fmt(wk[i])).join(' · ');
+  return weekOrder().map((i) => HARI[i + 1] + ' ' + fmt(wk[i])).join(' · ');
 }
 // Sends this phone's app rules again with some fields changed (limit ON/OFF, minutes, weekly limits).
 function sendRules(id, patch, msg) {
@@ -833,6 +833,8 @@ const DAYS = ['Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu', 'Ahad'];
 const WE = { ss: [5, 6], js: [4, 5] };
 const weDays = (k) => WE[k] || WE.ss;
 const famWe = () => (S.family?.weekend === 'js' ? 'js' : 'ss');
+// Week order shown to parents: Monday first, or Sunday first when the weekend is Friday & Saturday.
+const weekOrder = () => (famWe() === 'js' ? [6, 0, 1, 2, 3, 4, 5] : [0, 1, 2, 3, 4, 5, 6]);
 function splitOk(a, k) { const we = weDays(k), wd = [0, 1, 2, 3, 4, 5, 6].filter((i) => !we.includes(i)); return wd.every((i) => a[i] === a[wd[0]]) && a[we[0]] === a[we[1]]; }
 function weekMode(a, key) {
   S[key + 'We'] = famWe();
@@ -848,10 +850,10 @@ function weekEditor(key) {
     <div class="wk-step"><button data-wkstep="${key}:${idx}:-15" aria-label="Tolak 15 minit ${label}">−</button><output>${fmt(v)}</output><button data-wkstep="${key}:${idx}:15" aria-label="Tambah 15 minit ${label}">+</button></div></div>`;
   const tabs = [['same', 'Sama setiap hari'], ['split', 'Sekolah & cuti'], ['each', 'Ikut hari']];
   return `<div class="wk-tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${m === k}" data-wkmode="${key}:${k}">${l}</button>`).join('')}</div>
-    <div class="wk-box">${m === 'same' ? st('all', 'Setiap hari', 'Isnin – Ahad', a[0])
+    <div class="wk-box">${m === 'same' ? st('all', 'Setiap hari', wk === 'js' ? 'Ahad – Sabtu' : 'Isnin – Ahad', a[0])
       : m === 'split' ? st('wd', 'Hari sekolah', wk === 'js' ? 'Ahad – Khamis' : 'Isnin – Jumaat', a[wd[0]]) + st('we', 'Hujung minggu', wk === 'js' ? 'Jumaat & Sabtu' : 'Sabtu & Ahad', a[we[0]]) + `<div class="wk-hint">Hujung minggu ditetapkan di <b>Akaun</b>.</div>`
-      : (() => { const pk = S[key + 'Pick'] || (S[key + 'Pick'] = [0]);
-          return `<div class="wk-days">${DAYS.map((n, i) => `<button aria-pressed="${pk.includes(i)}" data-wkpick="${key}:${i}"><b>${HARI[i + 1]}</b><span>${fmt(a[i])}</span></button>`).join('')}</div>`
+      : (() => { const pk = S[key + 'Pick'] || (S[key + 'Pick'] = [weekOrder()[0]]);
+          return `<div class="wk-days">${weekOrder().map((i) => [DAYS[i], i]).map(([n, i]) => `<button aria-pressed="${pk.includes(i)}" data-wkpick="${key}:${i}"><b>${HARI[i + 1]}</b><span>${fmt(a[i])}</span></button>`).join('')}</div>`
             + st('pick', pk.length === 1 ? DAYS[pk[0]] : pk.length + ' hari dipilih', 'Tekan hari di atas untuk pilih', a[pk[0]]); })()}</div>
 `;
 }
@@ -932,7 +934,7 @@ function modalView() {
       <div class="wheelbox">${wheel()}<p id="wnote" style="margin:0;text-align:center;font-size:14px;color:#475569">${wheelNote()}</p><button class="cta" data-tdone>Guna</button></div>
       <button class="li" style="border-radius:18px;background:#fff" data-modal="week"><span class="fl-ic">${ico('cal', '#4338CA', 20)}</span><span class="t"><b>Tetapkan had ikut hari dalam seminggu</b></span>${ico('chev', '#94A3B8', 18)}</button>`; }
   if (m === 'week' && d) { const c = d.status?.cfg || {};
-    if (!S.wk) { S.wk = Array.isArray(c.wk) && c.wk.length === 7 ? [...c.wk] : Array(7).fill(c.lim ?? 60); S.wkMode = null; S.wkWe = null; }
+    if (!S.wk) { S.wk = Array.isArray(c.wk) && c.wk.length === 7 ? [...c.wk] : Array(7).fill(c.lim ?? 60); S.wkMode = null; S.wkWe = null; S.wkPick = null; }
     inner = `<h2>Jadual mingguan</h2><p style="margin:0;color:#475569;font-size:14px">${esc(d.name)} · had masa skrin untuk setiap hari</p>
       ${weekEditor('wk')}
       <button class="cta stick" data-wdone>Simpan &amp; hantar ke telefon</button>`; }
@@ -970,7 +972,7 @@ function modalView() {
       : '<div class="info" style="font-size:13px">Had masa skrin sehari belum ON untuk telefon ini. Hidupkan di <b>Peraturan app</b>.</div>'}
     ${timeBtns('extra')}<span class="sub">Untuk hari ini sahaja. Semua app dikira kecuali app penting dan Dibenarkan; app Disekat kekal tertutup.</span>`; }
   if (m === 'limitsall') { const sel = selected();
-    if (!S.wkAll) { const c = sel[0]?.status?.cfg || {}; S.wkAll = Array.isArray(c.wk) && c.wk.length === 7 ? [...c.wk] : Array(7).fill(c.lim ?? 120); S.onAll = c.entOn !== false; S.wkAllMode = null; S.wkAllWe = null; }
+    if (!S.wkAll) { const c = sel[0]?.status?.cfg || {}; S.wkAll = Array.isArray(c.wk) && c.wk.length === 7 ? [...c.wk] : Array(7).fill(c.lim ?? 120); S.onAll = c.entOn !== false; S.wkAllMode = null; S.wkAllWe = null; S.wkAllPick = null; }
     inner = `<h2>Had masa · ${sel.length} telefon</h2>
       <p style="margin:0;color:#475569;font-size:14px;line-height:1.5">${esc(sel.map((x) => x.name).join(', '))}</p>
       <div class="wk-box"><div class="wk-row"><div class="wk-l"><b>Had sehari</b><span>${S.onAll ? 'Semua app dikira kecuali penting dan Dibenarkan' : 'Tiada had masa skrin'}</span></div><button class="sw" role="switch" aria-label="Had sehari" aria-checked="${S.onAll}" data-lonall><i></i></button></div></div>
@@ -1154,8 +1156,8 @@ document.addEventListener('click', async (e) => {
     return sendCmd(S.kid, 'extra', { min: v, day: new Date().toISOString().slice(0, 10) }, `✓ ${wLabel(v)} · had hari ini jadi ${fmt(nl)}`); }
   if ('wapply' in d) { const v = S.wv || 0, n = selected().length; S.modal = null; S.wv = null; render();
     return sendCmdAll('extra', { min: v, day: new Date().toISOString().slice(0, 10) }, `✓ ${wLabel(v)} masa skrin untuk ${n} telefon (hari ini sahaja)`); }
-  if (d.wkpick) { const [k, i] = d.wkpick.split(':'), j = +i, pk = S[k + 'Pick'] || [0];
-    S[k + 'Pick'] = pk.includes(j) ? (pk.length > 1 ? pk.filter((x) => x !== j) : pk) : [...pk, j].sort();
+  if (d.wkpick) { const [k, i] = d.wkpick.split(':'), j = +i, pk = S[k + 'Pick'] || [weekOrder()[0]], ord = weekOrder();
+    S[k + 'Pick'] = (pk.includes(j) ? (pk.length > 1 ? pk.filter((x) => x !== j) : pk) : [...pk, j]).sort((x, y) => ord.indexOf(x) - ord.indexOf(y));
     return render(); }
   if (d.famwe) { if (d.famwe === famWe()) return; S.family.weekend = d.famwe; render();
     try { await updateDoc(doc(db, 'families', S.user.uid), { weekend: d.famwe }); toast(d.famwe === 'js' ? '✓ Hujung minggu: Jumaat & Sabtu' : '✓ Hujung minggu: Sabtu & Ahad'); } catch (err) { toast(errMsg(err)); }
@@ -1169,7 +1171,7 @@ document.addEventListener('click', async (e) => {
   if (d.wkstep) { const [k, i, v] = d.wkstep.split(':'); const a = S[k], n = +v, f = (x) => Math.max(15, Math.min(720, x + n));
     if (i === 'all') S[k] = Array(7).fill(f(a[0]));
     else if (i === 'wd' || i === 'we') { const we = weDays(S[k + 'We']), idx = [0, 1, 2, 3, 4, 5, 6].filter((j) => (i === 'we') === we.includes(j)), x = f(a[idx[0]]); idx.forEach((j) => (a[j] = x)); }
-    else if (i === 'pick') { const pk = S[k + 'Pick'] || [0], x = f(a[pk[0]]); pk.forEach((j) => (a[j] = x)); }
+    else if (i === 'pick') { const pk = S[k + 'Pick'] || [weekOrder()[0]], x = f(a[pk[0]]); pk.forEach((j) => (a[j] = x)); }
     else a[+i] = f(a[+i]);
     return render(); }
   if (d.wstep) { const [i, v] = d.wstep.split(':').map(Number); S.wk[i] = Math.max(15, Math.min(720, S.wk[i] + v)); return render(); }
