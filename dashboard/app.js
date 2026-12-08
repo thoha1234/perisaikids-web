@@ -906,6 +906,14 @@ function modalView() {
     ${lim ? `<div class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><b>${fmt(lim)}</b><span>Had hari ini</span></div><div><b>${fmt(used)}</b><span>Digunakan</span></div><div><b style="color:${lim - used > 0 ? '#15803D' : '#DC2626'}">${fmt(Math.max(0, lim - used))}</b><span>Baki</span></div></div>`
       : '<div class="info" style="font-size:13px">Had masa skrin sehari belum ON untuk telefon ini. Hidupkan di <b>Peraturan app</b>.</div>'}
     ${timeBtns('extra')}<span class="sub">Untuk hari ini sahaja. Semua app dikira kecuali app penting dan Dibenarkan; app Disekat kekal tertutup.</span>`; }
+  if (m === 'limitsall') { const sel = selected(), names = ['Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu', 'Ahad'];
+    if (!S.wkAll) { const c = sel[0]?.status?.cfg || {}; S.wkAll = Array.isArray(c.wk) && c.wk.length === 7 ? [...c.wk] : Array(7).fill(c.lim ?? 120); S.onAll = c.entOn !== false; }
+    inner = `<h2>Had masa · ${sel.length} telefon</h2>
+      <p style="margin:0;color:#475569;font-size:14px;line-height:1.5"><b>${esc(sel.map((x) => x.name).join(', '))}</b>. Tetapan yang sama dihantar ke setiap telefon; app Disekat dan Dibenarkan setiap telefon tidak berubah.</p>
+      <div class="list"><div class="li"><span class="t"><b>Had sehari</b><span>${S.onAll ? 'ON · semua app dikira kecuali penting dan Dibenarkan' : 'OFF · tiada had masa'}</span></span><button class="sw" role="switch" aria-label="Had sehari" aria-checked="${S.onAll}" data-lonall><i></i></button></div>
+      ${S.onAll ? names.map((n, i) => `<div class="li" style="gap:8px"><span class="t"><b>${n}</b></span><div class="fl-step sm"><button data-wastep="${i}:-15" aria-label="Tolak 15 minit ${n}">−</button><div>${fmt(S.wkAll[i])}</div><button data-wastep="${i}:15" aria-label="Tambah 15 minit ${n}">+</button></div></div>`).join('') : ''}</div>
+      ${S.onAll ? '<button class="link" style="min-height:40px" data-wasame>Guna masa Isnin untuk semua hari</button>' : ''}
+      <button class="cta" data-wadone>Simpan &amp; hantar ke ${sel.length} telefon</button>`; }
   if (m === 'extraall') { const n = selected().length; inner = `<h2>Ubah masa skrin · ${n} telefon</h2>
     <p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Tambah atau tolak masa skrin setiap telefon yang dipilih, untuk <b>hari ini sahaja</b>. Had harian asal digunakan semula esok.</p>
     ${timeBtns('extraall')}<span class="sub">Semua app dikira kecuali app penting dan Dibenarkan. App Disekat kekal tertutup, dan telefon yang dikunci kekal dikunci.</span>`; }
@@ -918,6 +926,7 @@ function modalView() {
       <button class="qa big" data-modal="pauseall" ${sel.length ? '' : 'disabled'}>${ico('unlock', '#D97706', 24)}<span>Buka semua app<small style="display:block;font-weight:400;font-size:12px;color:#92400E">kecuali yang Disekat</small></span></button>
       <button class="qa big" data-cmdall="resume" ${sel.length ? '' : 'disabled'}>${ico('check', '#15803D', 24)}<span>ON semula sekatan</span></button>
       <button class="qa big" style="grid-column:1/-1" data-rulesall ${sel.length ? '' : 'disabled'}>${ico('ban', '#DC2626', 24)}<span>Sekat app<small style="display:block;font-weight:400;font-size:12px;color:#B91C1C">pilih app, guna pada telefon dipilih</small></span></button>
+      <button class="qa big" style="grid-column:1/-1" data-modal="limitsall" ${sel.length ? '' : 'disabled'}>${ico('hour', '#4338CA', 24)}<span>Had masa<small style="display:block;font-weight:400;font-size:12px;color:#4338CA">had sehari &amp; jadual mingguan</small></span></button>
       <button class="qa big" style="grid-column:1/-1" data-modal="extraall" ${sel.length ? '' : 'disabled'}>${ico('time', '#4338CA', 24)}<span>Ubah masa skrin<small style="display:block;font-weight:400;font-size:12px;color:#4338CA">tambah atau tolak masa hari ini</small></span></button>
       <button class="qa big" style="grid-column:1/-1" data-sched="all" ${sel.length ? '' : 'disabled'}>${ico('time', '#7C3AED', 24)}<span>Jadual<small style="display:block;font-weight:400;font-size:12px;color:#7C3AED">waktu tidur, sekolah, belajar</small></span></button>
     </div><span class="sub">Penapis web keluarga sentiasa ON.</span>`; }
@@ -1073,6 +1082,22 @@ document.addEventListener('click', async (e) => {
     if (!delta) return toast('Tiada perubahan');
     return sendCmd(S.kid, 'extra', { min: delta, day: new Date().toISOString().slice(0, 10) }, `✓ Had hari ini ditukar ke ${fmt(t)}`); }
   if (d.wstep) { const [i, v] = d.wstep.split(':').map(Number); S.wk[i] = Math.max(15, Math.min(720, S.wk[i] + v)); return render(); }
+  if ('lonall' in d) { S.onAll = !S.onAll; return render(); }
+  if (d.wastep) { const [i, v] = d.wastep.split(':').map(Number); S.wkAll[i] = Math.max(15, Math.min(720, S.wkAll[i] + v)); return render(); }
+  if ('wasame' in d) { S.wkAll = Array(7).fill(S.wkAll[0]); return render(); }
+  if ('wadone' in d) {
+    const ids = selected().map((x) => x.id), wk = [...S.wkAll], on = S.onAll; S.modal = null; S.wkAll = null; render();
+    try {
+      const b = writeBatch(db), at = Date.now();
+      ids.forEach((id) => {
+        const cat = catsFrom(id), pick = (k) => Object.keys(cat).filter((p) => cat[p] === k);
+        b.update(devRef(id), { 'cmd.rules': { ent: pick('ent'), blk: pick('blk'), alw: pick('alw'), lim: wk[0], entOn: on, all: true, wk, n: nonce(), at } });
+      });
+      await b.commit(); wake(ids);
+      toast(on ? `✓ Had masa (${weekText({ wk })}) dihantar ke ${ids.length} telefon` : `✓ Had sehari OFF pada ${ids.length} telefon`);
+    } catch (err) { toast(errMsg(err)); }
+    return;
+  }
   if ('wsame' in d) { S.wk = Array(7).fill(S.wk[0]); return render(); }
   if ('wdone' in d && S.kid) { const wk = [...S.wk]; S.modal = null; S.wk = null; render();
     return sendRules(S.kid, { wk, lim: wk[0] }, '✓ Jadual mingguan dihantar ke telefon'); }
@@ -1161,7 +1186,7 @@ document.addEventListener('click', async (e) => {
     if (d.quick === 'webon') return sendCmd(d.id, 'web', { min: 0 }, 'Penapis web keluarga ON semula');
   }
   if (d.go === 'pin') { S.tab = 'pin'; return render(); }
-  if (d.modal) { if (d.modal === 'today') S.td = null; if (d.modal === 'week') S.wk = null; S.modal = d.modal; render(); setTimeout(() => document.querySelector('.sheet input')?.focus(), 50); return; }
+  if (d.modal) { if (d.modal === 'today') S.td = null; if (d.modal === 'week') S.wk = null; if (d.modal === 'limitsall') S.wkAll = null; S.modal = d.modal; render(); setTimeout(() => document.querySelector('.sheet input')?.focus(), 50); return; }
   if (d.act) { S.actKid = d.act; return render(); }
   if (d.sel) { const ids = selected().map((x) => x.id); S.sel = ids.includes(d.sel) ? ids.filter((x) => x !== d.sel) : [...ids, d.sel]; saveSel(); return render(); }
   if ('selall' in d) { S.sel = selected().length === S.devices.length ? [] : null; saveSel(); return render(); }
