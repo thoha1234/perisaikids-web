@@ -240,3 +240,15 @@ body:has(.fab) main{padding-bottom:calc(160px + env(safe-area-inset-bottom))}
 .wk-we button{min-height:34px;padding:0 10px;border-radius:17px;border:1.5px solid #E2E8F0;background:#fff;color:#334155;font:700 12.5px Inter,sans-serif;cursor:pointer}
 .wk-we button[aria-pressed="true"]{background:#4338CA;border-color:#4338CA;color:#fff}
 .wk-hint{font-size:12px;color:#64748B;padding:8px 14px;background:#FAFBFF}
+
+.fl-now{display:flex;align-items:center;gap:12px;background:#fff;border-radius:20px;padding:14px 16px;font-size:16px;color:#1E1B4B;line-height:1.3}
+.fl-now.sm{background:#F5F3FF;border-radius:14px;padding:10px 12px;font-size:14px;margin-top:10px}
+.fl-now .grow{display:flex;flex-direction:column;min-width:0}
+.fl-now small{font-size:12.5px;color:#64748B;margin-top:2px}
+.fl-now .dot{flex:none;width:10px;height:10px;border-radius:5px;background:#22C55E;box-shadow:0 0 0 0 rgba(34,197,94,.6);animation:pknow 1.6s infinite}
+.fl-now.idle .dot{background:#94A3B8;animation:none}
+.fl-now .ai{flex:none;width:34px;height:34px;border-radius:10px;background:#EEF2FF;color:#4338CA;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;background-size:cover}
+.fl-now.sm .ai{width:26px;height:26px;border-radius:8px;font-size:12px}
+@keyframes pknow{0%{box-shadow:0 0 0 0 rgba(34,197,94,.55)}70%{box-shadow:0 0 0 8px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+.fl-now .ai img{width:100%;height:100%;border-radius:inherit;object-fit:cover;display:block}
+.fl-now .ai.hasic{background:none}

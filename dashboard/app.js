@@ -280,6 +280,19 @@ function usageCard(d, big) {
     <div class="grow"><b>${oldCount(st) ? '±' : ''}${fmt(usedOf(st))}</b><span>Masa skrin hari ini${oldCount(st) ? ' (anggaran)' : ''}</span>${oldCount(st) && big ? '<small style="display:block;margin-top:6px;font-size:12px;color:#B45309;line-height:1.4">Telefon ini masih versi lama: had masa skrin hanya berfungsi selepas dikemas kini ke v1.0.63 dari Play Store.</small>' : ''}</div>
     <div class="fl-apps">${top.map((a) => `<i${a.p ? ` data-icp="${esc(a.p)}"` : ''} title="${esc(a.label)}">${esc((a.label || '?')[0].toUpperCase())}</i>`).join('')}</div></${tag}>`;
 }
+// Live "now using" (phone v1.0.70+). Elapsed time uses the phone's own clock, so a skewed clock doesn't matter.
+function nowLine(d, big) {
+  const st = d.status || {}, n = st.now;
+  if (!n || isPC(d)) return '';
+  const at = n.at?.toMillis ? n.at.toMillis() : 0;
+  const fresh = at && Date.now() - at < 4 * 60000;
+  if (!fresh) return big ? `<div class="fl-now idle"><i class="dot"></i><span class="grow">Tiada aktiviti live sekarang<small>Telefon mungkin tidak digunakan atau tiada internet</small></span></div>` : '';
+  const mins = Math.max(0, Math.round(((n.t || 0) - (n.since || n.t || 0) + Date.now() - at) / 60000));
+  const since = mins < 1 ? 'baru sahaja' : 'sejak ' + fmt(mins);
+  const what = n.off ? 'Skrin tutup' : n.home ? 'Di skrin utama' : n.blk ? 'Di skrin sekatan PerisaiKids' : `Sedang buka <b>${esc(n.l || n.p || '?')}</b>`;
+  const icon = n.p ? `<i class="ai" data-icp="${esc(n.p)}">${esc((n.l || '?')[0].toUpperCase())}</i>` : '';
+  return `<div class="fl-now${n.off ? ' idle' : ''}${big ? '' : ' sm'}"><i class="dot"></i>${icon}<span class="grow"><span>${what}</span><small>${since} · live</small></span></div>`;
+}
 function deviceBox(d, link) {
   const { st, seen, locked } = devState(d);
   const lim = st.limitMin || 0, used = st.usedMin || 0;
@@ -291,6 +304,7 @@ function deviceBox(d, link) {
     <${link ? `button data-kid="${d.id}"` : 'div'} class="fl-devrow">${ico(isPC(d) ? 'pc' : 'phone', '#334155', 30)}
       <div class="grow"><b>${esc(d.name)}${isPC(d) ? ' <small class="pcchip">PC</small>' : ''}</b><span style="color:${color}">${locked ? 'Dikunci' : leftText(st)}</span><small>${seenText(seen)}${st.battery != null ? ' · bateri ' + st.battery + '%' : ''}</small></div>
       ${link ? ico('chev', '#94A3B8', 20) : pill(d)}</${link ? 'button' : 'div'}>
+    ${nowLine(d, false)}
     ${seen ? `<div class="fl-btns">${locked ? `<button class="fl-btn on" data-quick="unlock" data-id="${d.id}">${ico('unlock', '#fff', 18)}Buka kunci</button>` : `<button class="fl-btn" data-qmodal="lock" data-id="${d.id}">${ico('lock', '#3730A3', 18)}Kunci</button>`}
       <button class="fl-btn" data-qmodal="today" data-id="${d.id}">${ico('time', '#3730A3', 18)}± Masa</button></div>`
       : '<div class="info" style="font-size:13px">Menunggu telefon bersambung: pastikan internet ON dan buka PerisaiKids sekali.</div>'}
@@ -593,6 +607,7 @@ function kid() {
       <div class="grow"><h1>${esc(d.name)}</h1><small>${seenText(seen)}${st.battery != null ? ' · bateri ' + st.battery + '%' : ''}${st.appVersion ? ' · v' + esc(st.appVersion) : ''}</small></div>${pill(d)}</div>
   <div class="body">
     ${banners.map((b) => `<div class="banner" style="background:${b[0]};color:${b[1]}">${b[2]}</div>`).join('')}
+    ${nowLine(d, true)}
     ${usageCard(d, true)}
     ${deviceBox(d, false)}
     ${(() => { const c = st.cfg || {}; const on = (c.sch || SCH_DEFAULT()).filter((r) => r.on);
