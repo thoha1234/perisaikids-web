@@ -120,7 +120,8 @@ function stopListeners() { unsubs.forEach((u) => u()); unsubs = []; if (evUnsub)
 const ONLINE_MS = 35 * 60 * 1000; // phones report every 15 min (and at once on any change)
 function devState(d) {
   const st = d.status || {};
-  const seen = st.lastSeen?.toMillis ? st.lastSeen.toMillis() : 0;
+  // Latest sign of life: the full report (every 15 min) or the live "now using" update, whichever is newer.
+  const seen = Math.max(st.lastSeen?.toMillis ? st.lastSeen.toMillis() : 0, st.now?.at?.toMillis ? st.now.at.toMillis() : 0);
   const online = seen && Date.now() - seen < ONLINE_MS;
   const webOff = !!(st.webOffUntil && st.webOffUntil > Date.now());
   let locked = !!st.locked && (!st.lockedUntil || st.lockedUntil > Date.now());
