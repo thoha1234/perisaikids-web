@@ -147,6 +147,9 @@ const MISSING = { usage: 'Akses penggunaan', accessibility: 'Kebolehcapaian (Acc
   pcui: 'Paparan PerisaiKids di PC tidak berjalan (log keluar dan masuk semula)', pcadmin: 'Akaun Windows anak ialah Administrator: tukar ke akaun biasa' };
 const isPC = (d) => d?.status?.platform === 'windows';
 const PC_URL = '/muat-turun/PerisaiKids-PC-Setup.exe';
+// Short names for the badge on the cards.
+const MISSING_SHORT = { usage: 'Akses penggunaan', accessibility: 'Kebolehcapaian', web: 'Penapis web (VPN)', admin: 'Pentadbir peranti', battery: 'Bateri tanpa had', notif: 'Notifikasi' };
+const missingShort = (st) => { const m = (st.missing || []).filter((k) => k !== 'accessibility').map((k) => MISSING_SHORT[k] || MISSING[k] || k); return m.length ? 'Belum ON: ' + m.join(', ') : 'Tidak lengkap'; };
 function missingText(st) {
   const m = (st.missing || []).map((k) => MISSING[k] || k);
   return m.length ? 'Belum ON: ' + m.join(', ') + '. Buka PerisaiKids di telefon anak dan tekan item yang merah.' : 'Ada kebenaran yang dimatikan pada telefon anak';
@@ -218,7 +221,7 @@ function pill(d) {
   if (st.paused) { const u = st.pausedUntil && st.pausedUntil < 4e12 ? ' · hingga ' + jam(st.pausedUntil) : '';
     return `<span class="pill" style="color:#92400E;background:#FEF3C7">● ${st.pauseKeep ? 'App dibuka (kecuali Disekat)' : 'Semua app dibuka'}${u}</span>`; }
   if (guardOff(d)) return '<span class="pill bad">⚠️ Perlindungan dimatikan</span>';
-  if (st.protected === false) return '<span class="pill bad">● Tidak lengkap</span>';
+  if (st.protected === false) return `<span class="pill bad">● ${esc(missingShort(st))}</span>`;
   if (!online) return '<span class="pill off">● Luar talian</span>';
   return '<span class="pill ok">● Dilindungi</span>';
 }
@@ -651,7 +654,7 @@ function home() {
       const [rc, rt] = ringColors(d);
       const ws = devState(d), [k] = cardState(d);
       // Other warnings (web filter OFF, a permission besides Accessibility missing) stay as a line under the card.
-      const extra = st.netCutUntil > Date.now() ? `<span class="pill bad">🚫 Internet off hingga ${jam(st.netCutUntil)}</span>` : ws.webOff ? '<span class="pill bad">● Penapis web OFF</span>' : (st.protected === false && !guardOff(d) ? '<span class="pill bad">● Tidak lengkap</span>' : '');
+      const extra = st.netCutUntil > Date.now() ? `<span class="pill bad">🚫 Internet off hingga ${jam(st.netCutUntil)}</span>` : ws.webOff ? '<span class="pill bad">● Penapis web OFF</span>' : (st.protected === false && !guardOff(d) ? `<span class="pill bad">● ${esc(missingShort(st))}</span>` : '');
       return `<div class="fl-card s-${k}">${stateChip(d)}${usageCard(d)}${deviceBox(d, true)}
         ${extra ? `<div style="padding:0 4px">${extra}</div>` : ''}</div>`;
     }).join('')}
