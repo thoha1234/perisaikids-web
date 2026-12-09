@@ -286,6 +286,7 @@ const IC = {
   time: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',
   web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/>',
   check: '<path d="M5 12l5 5 9-10"/>',
+  set: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>',
   reset: '<path d="M3 12a9 9 0 109-9 9 9 0 00-6.4 2.6L3 8"/><path d="M3 3v5h5"/>',
   warn: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/>',
   key: '<circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3M16 7l3 3"/>',
@@ -330,6 +331,25 @@ function usageCard(d, big) {
     <div class="grow"><b>${oldCount(st) ? '±' : ''}${fmt(usedOf(st))}</b><span>Masa skrin hari ini${oldCount(st) ? ' (anggaran)' : ''}</span>${oldCount(st) && big ? '<small style="display:block;margin-top:6px;font-size:12px;color:#B45309;line-height:1.4">Telefon ini masih versi lama: had masa skrin hanya berfungsi selepas dikemas kini ke v1.0.63 dari Play Store.</small>' : ''}</div>
     <div class="fl-apps">${top.map((a) => `<i${a.p ? ` data-icp="${esc(a.p)}"` : ''} title="${esc(a.label)}">${esc((a.label || '?')[0].toUpperCase())}</i>`).join('')}</div></${tag}>`;
 }
+// Phone page: everything about time in one box (used / limit, bar, top apps, ± Masa, Tukar had).
+function timeBox(d) {
+  const st = d.status || {}, c = st.cfg || {}, lim = st.limitMin || 0, used = usedOf(st), left = lim - used;
+  const top = (st.topApps || []).slice(0, 3);
+  const pct = lim ? Math.min(100, Math.round(used / lim * 100)) : 0;
+  const col = !lim ? '#94A3B8' : left <= 0 ? '#DC2626' : left <= 15 ? '#F59E0B' : '#16A34A';
+  const seen = !!d.status;
+  return `<div class="card pk-time">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:10px">
+      <div><span class="pk-big">${oldCount(st) ? '±' : ''}${fmt(used)}</span>${lim ? ` <span class="sub">/ ${fmt(lim)}</span>` : ''}
+        <div style="font-size:13px;font-weight:700;color:${col};margin-top:4px">${!lim ? 'Tiada had masa' : left > 0 ? 'Baki ' + fmt(left) : 'Masa habis hari ini'}</div></div>
+      <div class="fl-apps">${top.map((a) => `<i${a.p ? ` data-icp="${esc(a.p)}"` : ''} title="${esc(a.label)}">${esc((a.label || '?')[0].toUpperCase())}</i>`).join('')}</div>
+    </div>
+    ${lim ? `<div class="pk-bar"><i style="width:${pct}%;background:${col}"></i></div>` : ''}
+    <small class="sub" style="display:block;margin-top:${lim ? 0 : 8}px">${c.entOn === false || !lim ? 'Had harian OFF' : 'Had: ' + weekText(c) + (st.extraMin ? ` · hari ini ${st.extraMin > 0 ? '+' : '−'}${fmt(Math.abs(st.extraMin))}` : '')}</small>
+    ${seen ? `<div class="pk-2">${lim ? `<button class="fl-btn" data-qmodal="today" data-id="${d.id}">${ico('time', '#3730A3', 18)}± Masa hari ini</button>` : ''}
+      <button class="fl-btn" data-limits="${d.id}">${ico('hour', '#3730A3', 18)}${lim ? 'Tukar had' : 'Set had masa'}</button></div>` : ''}
+  </div>`;
+}
 // Live "now using" (phone v1.0.70+). Elapsed time uses the phone's own clock, so a skewed clock doesn't matter.
 function nowLine(d, big) {
   const st = d.status || {}, n = st.now;
@@ -348,18 +368,15 @@ function deviceBox(d, link) {
   const lim = st.limitMin || 0, used = st.usedMin || 0;
   const color = locked ? '#1E1B4B' : lim && used >= lim ? '#DC2626' : '#4338CA';
   if (!link) {
-    // Phone page: status (same colours as the home cards), one mode switch, then time.
-    const paused = !!st.paused, lim2 = st.limitMin || 0;
+    // Phone page: status (same colours as the home cards) and one mode switch. Time lives in timeBox().
+    const paused = !!st.paused;
     const seg = (attr, icon, label, on, cls) => `<button class="pk-seg ${cls}${on ? ' on' : ''}" ${on ? 'aria-pressed="true"' : attr + ` data-id="${d.id}"`}>${ico(icon, on ? '#fff' : '#1E1B4B', 18)}${label}</button>`;
-    const sub = lim2 ? `Had hari ini ${fmt(lim2)}${st.extraMin ? ' (termasuk ' + (st.extraMin > 0 ? '+' : '−') + fmt(Math.abs(st.extraMin)) + ')' : ''} · digunakan ${fmt(usedOf(st))}` : '';
-    return `<div class="fl-dev">${stateChip(d)}${sub ? `<small class="pk-sub">${sub}</small>` : ''}
+    return `<div class="fl-dev">${stateChip(d)}
     ${seen ? `<div class="pk-segs" role="group" aria-label="Mod telefon">
       ${seg('data-qmodal="lock"', 'lock', 'Kunci', locked, 'k')}
-      ${seg('data-quick="normal"', 'check', 'Biasa', !locked && !paused, 'b')}
+      ${seg('data-quick="normal"', 'set', 'Ikut peraturan', !locked && !paused, 'b')}
       ${seg('data-qmodal="pause"', 'unlock', 'Bebas', paused && !locked, 'f')}
-    </div>
-    ${lim2 ? `<button class="fl-btn" data-qmodal="today" data-id="${d.id}">${ico('time', '#3730A3', 18)}± Masa hari ini</button>`
-      : `<button class="fl-btn" data-limits="${d.id}">${ico('hour', '#3730A3', 18)}Set had masa</button>`}` : ''}</div>`;
+    </div><small class="pk-hint">Ikut peraturan = had masa, jadual &amp; app Disekat berjalan seperti biasa.</small>` : ''}</div>`;
   }
   return `<div class="fl-dev">
     <${link ? `button data-kid="${d.id}"` : 'div'} class="fl-devrow">${ico(isPC(d) ? 'pc' : 'phone', '#334155', 30)}
@@ -658,7 +675,7 @@ function kid() {
     !seen && ['#EEF2FF', '#3730A3', 'Menunggu telefon ini bersambung. Pastikan internet ON dan buka PerisaiKids sekali.'],
     // Lock and Mod Bebas show in the coloured status and the mode switch above.
     webOff && ['#FEE2E2', '#991B1B', st.webOffUntil > Date.now() + 365 * 864e5 ? 'Penapis web keluarga OFF sehingga anda tekan Web ON.' : 'Penapis web keluarga OFF hingga ' + t(st.webOffUntil) + '.'],
-    st.netCutUntil > Date.now() && ['#FEE2E2', '#991B1B', `🚫 <b>Internet dimatikan hingga ${t(st.netCutUntil)}</b> kerana terlalu banyak cubaan buka app yang ditutup. Panggilan &amp; SMS biasa masih boleh.<button class="fl-btn" style="margin-top:10px;width:100%;background:#DC2626;color:#fff" data-quick="netcutend" data-id="${d.id}">Hidupkan internet sekarang</button>`],
+    st.netCutUntil > Date.now() && ['#FEE2E2', '#991B1B', `🚫 <b>Internet dimatikan ${st.netCutUntil > Date.now() + 365 * 864e5 ? 'sehingga anda ON semula' : 'hingga ' + t(st.netCutUntil)}</b>${st.netCutBy === 'parent' ? ' oleh anda' : ' kerana terlalu banyak cubaan buka app yang ditutup'}. Panggilan &amp; SMS biasa masih boleh.<button class="fl-btn" style="margin-top:10px;width:100%;background:#DC2626;color:#fff" data-quick="netcutend" data-id="${d.id}">Hidupkan internet sekarang</button>`],
     guardOff(d) && ['#FEE2E2', '#991B1B', '⚠️ <b>Perlindungan dimatikan.</b> App tidak disekat sekarang. Ambil telefon anak, buka PerisaiKids dan tekan item yang merah (Kebolehcapaian). Telefon ini disemak setiap 15 minit.'],
     st.protected === false && !guardOff(d) && ['#FEF3C7', '#92400E', esc(missingText(st))],
   ].filter(Boolean);
@@ -672,19 +689,21 @@ function kid() {
       <div class="grow"><h1>${esc(d.name)}</h1><small>${seenText(seen)}${st.battery != null ? ' · bateri ' + st.battery + '%' : ''}${st.appVersion ? ' · v' + esc(st.appVersion) : ''}</small></div>${pill(d)}</div>
   <div class="body">
     ${banners.map((b) => `<div class="banner" style="background:${b[0]};color:${b[1]}">${b[2]}</div>`).join('')}
-    ${nowLine(d, true)}
-    ${usageCard(d, true)}
+    <div class="pk-lbl">STATUS &amp; MOD</div>
     ${deviceBox(d, false)}
+    ${nowLine(d, true)}
+    <div class="pk-lbl">MASA SKRIN HARI INI</div>
+    ${timeBox(d)}
+    <div class="pk-lbl">TETAPAN</div>
     ${(() => { const c = st.cfg || {}; const on = (c.sch || SCH_DEFAULT()).filter((r) => r.on);
       const row = (attr, icon, title, sub, color) => `<button class="li" ${attr}><span class="fl-ic">${ico(icon, color || '#4338CA', 20)}</span><span class="t"><b>${title}</b><span>${sub}</span></span>${ico('chev', '#94A3B8', 18)}</button>`;
       return `<div class="list">
-      ${row(`data-limits="${d.id}"`, 'hour', 'Had masa', c.entOn === false ? 'OFF · tiada had sehari' : weekText(c) + (st.limitMin ? ' · hari ini ' + fmt(st.limitMin) : ''))}
       ${row(`data-sched="${d.id}"`, 'cal', 'Jadual', on.length ? on.map((r) => esc(schName(r)) + ' ' + jamS(r.start) + '–' + jamS(r.end)).join(' · ') : 'Tiada jadual ON')}
       ${row(`data-rules="${d.id}"`, 'apps', 'App', `${(c.blk || []).length} disekat · ${(c.alw || []).length} dibenarkan`)}
       ${webOff ? row(`data-quick="webon" data-id="${d.id}"`, 'web', 'Penapis web OFF', 'Tekan untuk hidupkan semula sekarang', '#B91C1C')
         : row(`data-qmodal="weboff" data-id="${d.id}"`, 'web', 'Penapis web', 'ON · laman dewasa disekat', '#15803D')}
-      ${isPC(d) ? '' : row(`data-quick="netcut" data-ncon="${st.netcutOn === false ? 1 : 0}" data-id="${d.id}"`, 'ban', 'Internet off jika banyak cubaan',
-        st.netcutOn === undefined ? 'Perlukan PerisaiKids v1.0.75 di telefon anak' : st.netcutOn === false ? 'OFF · tekan untuk hidupkan' : 'ON · 5 cubaan buka app tertutup dalam 3 min → internet off 15 min', st.netcutOn === false ? '#94A3B8' : '#DC2626')}
+      ${isPC(d) ? '' : st.netCutUntil > Date.now() ? row(`data-quick="netcutend" data-id="${d.id}"`, 'web', 'Internet OFF', (st.netCutUntil > Date.now() + 365 * 864e5 ? 'Sehingga anda ON semula' : 'Hingga ' + t(st.netCutUntil)) + ' · tekan untuk ON sekarang', '#DC2626')
+        : row(`data-qmodal="netoff" data-id="${d.id}"`, 'web', 'Internet', st.netCutBy === undefined && st.netcutOn === undefined ? 'Perlukan PerisaiKids v1.0.76 di telefon anak' : 'ON · tekan untuk matikan internet telefon ini', '#15803D')}
       ${isPC(d) ? '' : st.ringing ? row(`data-ring="stop" data-id="${d.id}"`, 'ring', 'Sedang berbunyi…', 'Tekan untuk hentikan bunyi', '#DC2626')
         : row(`data-ring="go" data-id="${d.id}"`, 'ring', 'Bunyikan telefon', 'Bunyi kuat 5 minit untuk cari telefon, walaupun dalam mod senyap', '#0891B2')}
       </div>`; })()}
@@ -1105,6 +1124,9 @@ function modalView() {
     <form id="webform" style="display:flex;flex-direction:column;gap:12px"><div class="field"><label for="wp">Kata laluan utama</label><input id="wp" type="password" autocomplete="current-password" required></div>
     <div class="opts" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button type="submit" data-webmin="15">15 min</button><button type="submit" data-webmin="30">30 min</button><button type="submit" data-webmin="60">1 jam</button></div>
     <button type="submit" data-webmin="${WEB_FOREVER}" style="min-height:48px;border-radius:14px;font-weight:700;font-size:15px;background:#fff;border:1.5px solid #C7D2FE;color:#3730A3;font-family:inherit;cursor:pointer">Sehingga saya ON semula</button></form>`;
+  if (m === 'netoff') inner = `<h2>Matikan internet</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.55">Semua app di <b>${esc(d?.name)}</b> tiada internet, termasuk WhatsApp. Panggilan telefon &amp; SMS biasa masih boleh, dan anda masih boleh kawal telefon ini.</p>
+    <div class="opts" style="grid-template-columns:repeat(2,minmax(0,1fr))">${[[15, '15 min'], [30, '30 min'], [60, '1 jam'], [120, '2 jam']].map(([v, l]) => `<button data-netoff="${v}" data-id="${d?.id}">${l}</button>`).join('')}</div>
+    <button data-netoff="0" data-id="${d?.id}" style="min-height:48px;border-radius:14px;font-weight:700;font-size:15px;background:#fff;border:1.5px solid #FCA5A5;color:#B91C1C;font-family:inherit;cursor:pointer">Sehingga saya ON semula</button>`;
   if (m === 'rename') inner = `<h2>Tukar nama</h2><form id="renameform" style="display:flex;flex-direction:column;gap:12px"><div class="field"><label for="rn">Nama telefon</label><input id="rn" value="${esc(d?.name)}" maxlength="30" required></div><button class="cta" type="submit">Simpan</button></form>`;
   if (m === 'remove') inner = `<h2>Benarkan buang PerisaiKids</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Selepas ini, PerisaiKids boleh dibuang dari <b>${esc(d?.name)}</b> dalam masa 10 minit (Tetapan › Buang PerisaiKids). Telefon perlu ada internet.</p>
     <form id="removeform" style="display:flex;flex-direction:column;gap:12px"><div class="field"><label for="mp">Kata laluan utama</label><input id="mp" type="password" autocomplete="current-password" required></div><button class="cta" style="background:#B91C1C" type="submit">Benarkan 10 minit</button></form>`;
@@ -1405,6 +1427,8 @@ document.addEventListener('click', async (e) => {
   if (d.pkeep) { S.pkeep = d.pkeep === '1'; return render(); }
   const pmsg = (m, where) => { const k = S.pkeep !== false; const what = k ? 'Semua app (kecuali Disekat) dibuka' : 'Semua app dibuka';
     return `✓ ${what}${where} ${m < 0 ? 'sehingga ON semula' : m >= 60 ? 'selama ' + (m / 60) + ' jam' : 'selama ' + m + ' minit'}`; };
+  if (d.netoff !== undefined) { const m = +d.netoff; S.modal = null; render();
+    return sendCmd(d.id, 'netcut', { off: true, min: m }, m ? `🚫 Internet dimatikan ${m >= 60 ? m / 60 + ' jam' : m + ' minit'}` : '🚫 Internet dimatikan sehingga anda ON semula'); }
   if (d.pausefor) { const m = +d.pausefor; S.modal = null; render();
     return sendCmd(d.id, 'pause', { min: m, keep: true }, `Mod Bebas ${m === 60 ? '1 jam' : m + ' minit'}: semua app (kecuali Disekat) dibuka, kemudian kembali ke mod Biasa`); }
   if (d.pause) { const m = +d.pause; S.modal = null; render(); return sendCmd(S.kid, 'pause', { min: m, keep: S.pkeep !== false }, pmsg(m, '')); }
