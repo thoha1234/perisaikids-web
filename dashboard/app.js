@@ -695,6 +695,7 @@ function kid() {
     <div class="pk-lbl">STATUS &amp; MOD</div>
     ${deviceBox(d, false)}
     ${nowLine(d, true)}
+    ${st.err && st.errAt?.toMillis && Date.now() - st.errAt.toMillis() < 30 * 60000 ? `<small style="display:block;margin:0 8px;color:#94A3B8;font-size:11.5px">Nota teknikal (laporan penuh gagal): ${esc(st.err)}</small>` : ''}
     <div class="pk-lbl">MASA SKRIN HARI INI</div>
     ${timeBox(d)}
     <div class="pk-lbl">TETAPAN</div>
