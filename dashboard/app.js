@@ -516,7 +516,7 @@ async function syncMaster(user, pw, isNew) {
 // ---------------------------------------------------------------- data
 function listen(uid) {
   stopListeners();
-  unsubs.push(onSnapshot(doc(db, 'families', uid), (s) => { const first = S.family === null; S.loadErr = ''; S.family = s.data() || {}; first ? render() : liveRender();
+  unsubs.push(onSnapshot(doc(db, 'families', uid), (s) => { const first = S.family === null; S.loadErr = ''; S.family = s.data() || {}; first ? render() : liveRender(); if (first) checkInvites();
     // Phones show the family PIN (behind the master password): keep a copy where they can read it.
     if (first && S.family.pin && !S.pinSynced) { S.pinSynced = true; setDoc(doc(db, 'families', uid, 'meta', 'lock'), { pinShow: S.family.pin }, { merge: true }).catch(() => {}); } },
     (e) => { S.loadErr = errMsg(e); render(); }));
@@ -572,6 +572,27 @@ async function setFamilyPin(pin) {
     tx.set(doc(db, 'families', uid), { pin, pinAt: serverTimestamp() }, { merge: true });
   });
 }
+
+// Codes made on the dashboard: the child's phone claims one by creating pairings/{code}; finish it here.
+let invBusy = false;
+async function checkInvites() {
+  const inv = S.family?.invites; if (!inv || invBusy || !S.user) return;
+  const live = Object.entries(inv); if (!live.length) return;
+  invBusy = true;
+  try {
+    const left = { ...inv }; let changed = false, joined = '';
+    for (const [code, v] of live) {
+      if ((v.exp || 0) + 24 * 3600000 < Date.now()) { delete left[code]; changed = true; continue; }
+      const p = await getDoc(doc(db, 'pairings', code)).catch(() => null);
+      if (!p || !p.exists() || p.data().fid || !p.data().join) continue;
+      await pairDevice(code, v.name).catch(() => null);
+      delete left[code]; changed = true; joined = v.name || p.data().model || 'Telefon anak';
+    }
+    if (changed) await updateDoc(doc(db, 'families', S.user.uid), { invites: left });
+    if (joined) { if (S.modal === 'invite') S.modal = null; toast(`${joined} disambung ✓`); render(); }
+  } finally { invBusy = false; }
+}
+setInterval(() => { if (document.visibilityState === 'visible') checkInvites(); }, 15000);
 
 async function pairDevice(code, name) {
   const pref = doc(db, 'pairings', code);
@@ -660,6 +681,7 @@ function home() {
         ${extra ? `<div style="padding:0 4px">${extra}</div>` : ''}</div>`;
     }).join('')}
     ${ds.length ? '<button class="add" data-modal="install">+ Pasang pada telefon baru</button>' : ''}
+    <button class="add" data-modal="invite">+ Tambah telefon jauh (jana kod)</button>
     <button class="add" data-modal="pair">+ Sambung dengan kod</button>
     <button class="add" data-modal="pc">+ Pasang di PC Windows</button>
     <div style="height:70px"></div>
@@ -1066,6 +1088,19 @@ function modalView() {
     <a href="${PC_URL}" download style="display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:14px;font-weight:700;font-size:16px;text-decoration:none;background:linear-gradient(100deg,#4F46E5,#7C6CF0);color:#fff">Muat turun pemasang PC (2 MB)</a>
     <button class="cta" style="background:#EEF2FF;color:#3730A3" data-modal="pair">Sambung dengan kod</button>
     <div class="info" style="font-size:13px">Jadual <b>Waktu tidur (10 malam – 6 pagi)</b> ON secara automatik: PC dikunci pada waktu itu. Ubah di halaman PC › Jadual. Ibu bapa boleh buka PC dengan PIN keluarga untuk 30 minit.</div>`;
+  if (m === 'invite') {
+    const iv = Object.entries(S.family?.invites || {}).filter(([, v]) => (v.exp || 0) > Date.now()).sort((a, b) => b[1].at - a[1].at)[0];
+    inner = iv ? `<h2>Kod untuk telefon jauh</h2>
+    <div style="text-align:center;font-size:44px;font-weight:800;letter-spacing:10px;color:#3730A3;background:#EEF2FF;border-radius:16px;padding:16px 0">${iv[0]}</div>
+    <p style="margin:0;color:#475569;font-size:14px;line-height:1.55">Untuk: <b>${esc(iv[1].name || 'Telefon anak')}</b> · sah sehingga <b>${new Date(iv[1].exp).toLocaleString('ms-MY', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</b><br>
+    Hantar kod ini kepada anak atau penjaga. Di telefon anak: pasang PerisaiKids › pada langkah sambung, tekan <b>Guna kod pengaktifan</b> › masukkan kod.<br>
+    Telefon akan muncul di sini sendiri. Tak perlu tunggu di skrin ini.</p>
+    <a class="cta" style="display:flex;align-items:center;justify-content:center;text-decoration:none;background:#16A34A" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Kod PerisaiKids: ${iv[0]}\n1. Pasang app: https://perisaikids.ktlabs.my/pasang/?ok=1\n2. Pada langkah sambung, tekan "Guna kod pengaktifan"\n3. Masukkan kod ${iv[0]}`)}">Hantar melalui WhatsApp</a>
+    <button class="cta" style="background:#EEF2FF;color:#3730A3" data-copyinv="${iv[0]}">Salin kod</button>
+    <button class="cta" style="background:#fff;color:#B91C1C;border:1.5px solid #FECACA" data-delinv="${iv[0]}">Batal kod ini</button>`
+    : `<h2>Tambah telefon jauh</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Jana kod 6 digit, kemudian hantar kepada anak atau penjaga (contohnya WhatsApp). Kod sah 24 jam dan hanya untuk satu telefon.</p>
+    <form id="inviteform" style="display:flex;flex-direction:column;gap:12px"><div class="field"><label for="ivn">Nama telefon</label><input id="ivn" placeholder="Contoh: Telefon Abbas" maxlength="30"></div><button class="cta" type="submit">Jana kod</button></form>`;
+  }
   if (m === 'pair') inner = `<h2>Sambung dengan kod</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5"><b>Telefon anak baru:</b> masa pemasangan, tekan <b>Guna kod pengaktifan</b>.<br><b>Telefon yang dah dipasang:</b> buka PerisaiKids › masukkan PIN › <b>Tetapan › Sambung ke dashboard</b>.<br>Anak boleh hantar kod kepada anda melalui WhatsApp, jadi telefon tak perlu berada dekat dengan anda.<br><b>PC Windows:</b> kod dipaparkan sendiri selepas PerisaiKids dipasang (atau klik kanan ikon PerisaiKids di bawah kanan skrin).<br>Masukkan kod 6 digit yang dipaparkan.</p><div class="info" style="font-size:13px">Selepas disambung, PIN lama pada telefon digantikan dengan <b>PIN keluarga (${esc(S.family?.pin || '')})</b>, dan tetapan app hanya dibuka dengan <b>kata laluan utama</b>.</div>
     <form id="pairform" style="display:flex;flex-direction:column;gap:12px"><div class="field"><label for="pc">Kod 6 digit</label><input id="pc" class="pin" style="width:100%" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></div>
     <div class="field"><label for="pn">Nama telefon / PC</label><input id="pn" placeholder="Contoh: Telefon Abbas atau PC bilik" maxlength="30"></div><button class="cta" type="submit">Sambung</button></form>`;
@@ -1223,6 +1258,15 @@ document.addEventListener('submit', async (e) => {
       const v = $('#np').value.trim();
       if (!/^\d{4,6}$/.test(v)) return toast('PIN mesti 4 hingga 6 nombor');
       await setFamilyPin(v); S.tab = S.kid ? 'kid' : 'home'; render(); toast('PIN keluarga disimpan dan dihantar ke semua telefon');
+    }
+    if (id === 'inviteform') {
+      const inv = { ...(S.family?.invites || {}) };
+      for (const k of Object.keys(inv)) if ((inv[k].exp || 0) < Date.now()) delete inv[k];
+      const a = new Uint32Array(1); crypto.getRandomValues(a);
+      const code = String(100000 + (a[0] % 900000));
+      inv[code] = { name: $('#ivn').value.trim(), at: Date.now(), exp: Date.now() + 24 * 3600000 };
+      await updateDoc(doc(db, 'families', S.user.uid), { invites: inv });
+      S.modal = 'invite'; render();
     }
     if (id === 'pairform') {
       const code = $('#pc').value.trim();
@@ -1449,6 +1493,8 @@ document.addEventListener('click', async (e) => {
   if (d.lock) { const m = +d.lock; S.modal = null; render(); return sendCmd(S.kid, 'lock', { min: m }, m < 0 ? 'Telefon dikunci sehingga anda buka' : `Telefon dikunci ${m} minit`); }
   if (d.lockall) { const m = +d.lockall; S.modal = null; render(); return sendCmdAll('lock', { min: m }, m < 0 ? 'Telefon dipilih dikunci sehingga anda buka' : `Telefon dipilih dikunci ${m} minit`); }
   if (d.cmd === 'unlock') return sendCmd(S.kid, 'lock', { min: 0 }, 'Kunci telefon dibuka');
+  if (d.copyinv) { try { await navigator.clipboard.writeText(d.copyinv); toast('Kod disalin'); } catch { toast('Kod: ' + d.copyinv); } return; }
+  if (d.delinv) { const inv = { ...(S.family?.invites || {}) }; delete inv[d.delinv]; await updateDoc(doc(db, 'families', S.user.uid), { invites: inv }); S.modal = null; render(); return toast('Kod dibatalkan'); }
   if (d.netall !== undefined) { const v = d.netall; S.modal = null; render();
     if (v === 'on') return sendCmdAll('netcut', { stop: true }, '🌐 Internet dihidupkan semula untuk telefon dipilih');
     const m = +v; return sendCmdAll('netcut', { off: true, min: m }, m ? `🚫 Internet dimatikan ${m >= 60 ? m / 60 + ' jam' : m + ' minit'} untuk telefon dipilih` : '🚫 Internet dimatikan sehingga anda ON semula'); }
