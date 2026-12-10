@@ -19,20 +19,16 @@ const PRICE_DEF = { price: 30, oldPrice: 0, tagline: 'Langganan tahunan · telef
 const YEAR = 365 * 86400000;
 const paidUntil = (f) => (f?.approvedAt ? f.approvedAt + YEAR : 0);
 
-// Tell the customer by e-mail (FormSubmit auto-reply goes to `email`; the admin inbox gets a copy as a record).
-function mailCustomer(f, kind) {
-  if (!f?.email) return;
-  const SITE = 'https://perisaikids.ktlabs.my';
-  const hi = `Assalamualaikum dan salam sejahtera${f.name ? ' ' + f.name : ''},`;
-  const end = `Sebarang pertanyaan, hubungi kami di WhatsApp 014-964 5969.\n\nSalam hormat,\nPasukan PerisaiKids\n${SITE}`;
-  const text = kind === 'approve'
-    ? `${hi}\n\nTahniah! Langganan tahunan PerisaiKids anda (${f.email}) telah DIAKTIFKAN. Terima kasih atas pembayaran dan sokongan anda.\n\nAktif hingga: ${new Date(paidUntil(f)).toLocaleDateString('ms-MY', { day: 'numeric', month: 'long', year: 'numeric' })}\nTelefon anak: tanpa had\n\nSemua fungsi boleh digunakan sepenuhnya:\n- Kunci dan buka telefon anak dari jauh\n- Had masa skrin dan jadual\n- Penapis web keluarga dan kawalan internet\n- Lihat app yang sedang dibuka secara live\n\nDashboard: ${SITE}/dashboard/\nTambah telefon anak: tekan "+ Tambah telefon" di dashboard.\n\n${end}`
-    : `${hi}\n\nTempoh percubaan percuma akaun PerisaiKids anda (${f.email}) telah dilanjutkan 7 hari lagi. Semua fungsi boleh terus digunakan.\n\nUntuk langganan tahunan (RM${({ ...PRICE_DEF, ...(S.cfg?.yearly ? S.cfg : {}) }).price} setahun, telefon anak tanpa had), sila rujuk "Cara bayar (DuitNow QR)" di dashboard: ${SITE}/dashboard/\n\n${end}`;
-  fetch('https://formsubmit.co/ajax/66f564d6991d1d5837d2093ff74e88eb', {
-    method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ _subject: kind === 'approve' ? `PerisaiKids: langganan aktif · ${f.email}` : `PerisaiKids: percubaan dilanjutkan · ${f.email}`,
-      _template: 'table', _captcha: 'false', _autoresponse: text, email: f.email, Nama: f.name || '-', Tindakan: kind === 'approve' ? 'Diluluskan' : 'Percubaan +7 hari' }),
-  }).catch(() => {});
+// Tell the customer by e-mail: Google Apps Script web app (firebase/mailer.gs), same URL as the dashboard's MAIL_URL.
+const MAIL_URL = '';
+async function mailCustomer(f, kind) {
+  if (!MAIL_URL || !f?.email || !S.user) return;
+  try {
+    const idToken = await S.user.getIdToken();
+    const P = { ...PRICE_DEF, ...(S.cfg?.yearly ? S.cfg : {}) };
+    await fetch(MAIL_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ idToken, kind, to: f.email, name: f.name || '', price: P.price, until: paidUntil(f), trialEnds: f.trialEnds || 0 }) });
+  } catch {}
 }
 
 function state(f) {

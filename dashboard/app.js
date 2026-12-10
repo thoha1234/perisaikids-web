@@ -258,39 +258,21 @@ function waLink() {
 const waBtn = (label) => `<a class="wa" href="${waLink()}" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .6l-.4.6-.3.4c.1.2.5.9 1.2 1.5.9.8 1.6 1 1.8 1.1.2.1.4.1.5-.1l.7-.9c.2-.2.4-.2.6-.1l1.9.9c.2.1.4.2.4.3.1.2.1.7-.1 1.3z"/></svg>${label}</a>`;
 // New sign-up: e-mail the admin (FormSubmit, no server of our own). Best effort, never blocks sign-up.
 const SITE = 'https://perisaikids.ktlabs.my';
-function welcomeText(name) {
-  const P = price();
-  return `Assalamualaikum dan salam sejahtera${name ? ' ' + name : ''},
-
-Terima kasih kerana mendaftar PerisaiKids. Akaun anda telah berjaya dicipta.
-
-STATUS AKAUN
-Percubaan percuma 7 hari. Semua fungsi boleh digunakan sepanjang tempoh ini.
-
-LANGKAH SETERUSNYA
-1. Log masuk dashboard dan tetapkan PIN keluarga: ${SITE}/dashboard/
-2. Pasang PerisaiKids di telefon anak: ${SITE}/pasang/?ok=1
-3. Di dashboard, tekan "+ Tambah telefon" untuk dapatkan kod 6 digit, kemudian masukkan kod di telefon anak.
-
-AKAUN PENUH
-Harga: RM${P.price} setahun, untuk telefon anak tanpa had.
-Cara bayar:
-1. Imbas DuitNow QR (AHMAD KHAIRI BIN MAT ALI): ${SITE}${QR_IMG}
-2. Hantar resit melalui WhatsApp: https://wa.me/${ADMIN_WA}
-3. Akaun diaktifkan untuk 1 tahun dalam masa 24 jam, dan anda akan terima emel pengesahan.
-
-Sebarang pertanyaan, hubungi kami di WhatsApp 014-964 5969.
-
-Salam hormat,
-Pasukan PerisaiKids
-${SITE}`;
+// Customer e-mails: Google Apps Script web app (firebase/mailer.gs) sending from the admin Gmail. Empty = off.
+const MAIL_URL = '';
+async function sendMail(user, kind, extra) {
+  if (!MAIL_URL || !user) return;
+  try {
+    const idToken = await user.getIdToken();
+    await fetch(MAIL_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ idToken, kind, price: price().price, ...extra }) });
+  } catch {}
 }
 function notifyAdmin(email, name = '', phone = '') {
   try {
     fetch(`https://formsubmit.co/ajax/66f564d6991d1d5837d2093ff74e88eb`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({ _subject: 'PerisaiKids: pendaftaran baru menunggu kelulusan', _template: 'table', _captcha: 'false',
-        _autoresponse: welcomeText(name), email,
+        email,
         Nama: name || '-', Telefon: phone || '-', WhatsApp: phone ? `https://wa.me/${phone.replace(/^0/, '60').replace(/\D/g, '')}` : '-', Masa: new Date().toLocaleString('ms-MY'), Luluskan: 'https://perisaikids.ktlabs.my/admin/' }),
     }).catch(() => {});
   } catch {}
@@ -545,6 +527,7 @@ async function submitAuth() {
       await syncMaster(cred.user, pw, true);
       updateDoc(doc(db, 'families', cred.user.uid), { name: nm, phone: ph }).catch(() => {});
       notifyAdmin(cred.user.email, nm, ph);
+      sendMail(cred.user, 'welcome', { name: nm, trialEnds: Date.now() + 7 * 86400000 });
     } else {
       const cred = await signInWithEmailAndPassword(auth, email, pw);
       await syncMaster(cred.user, pw, false);
