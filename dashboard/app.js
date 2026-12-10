@@ -587,10 +587,18 @@ function wake(ids) {
   if (!PUSH_URL || !t.length) return;
   fetch(PUSH_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ t }) }).catch(() => {});
 }
+// More time / apps opened by the parent: lift an automatic internet cut (too many tries) at the same time.
+// A cut the parent switched OFF on purpose stays.
+function liftsAutoCut(dv, key, value) {
+  const st = dv?.status || {};
+  return (key === 'extra' || key === 'pause') && (value.min || 0) > 0 && st.netCutUntil > Date.now() && st.netCutBy !== 'parent';
+}
 async function sendCmd(id, key, value, msg) {
   const dv = S.devices.find((x) => x.id === id);
   const off = dv && !devState(dv).online;
-  try { await updateDoc(devRef(id), { ['cmd.' + key]: { ...value, n: nonce(), at: Date.now() } }); wake([id]); toast(off ? msg + '. Telefon luar talian: akan berkuat kuasa bila telefon ada internet.' : msg); }
+  const at = Date.now(), ch = { ['cmd.' + key]: { ...value, n: nonce(), at } };
+  if (liftsAutoCut(dv, key, value)) { ch['cmd.netcut'] = { stop: true, n: nonce(), at }; msg += ' · internet dihidupkan semula'; }
+  try { await updateDoc(devRef(id), ch); wake([id]); toast(off ? msg + '. Telefon luar talian: akan berkuat kuasa bila telefon ada internet.' : msg); }
   catch (e) { toast(errMsg(e)); }
 }
 
@@ -602,7 +610,8 @@ async function sendCmdAll(key, value, msg) {
   try {
     const b = writeBatch(db);
     const v = { ...value, n: nonce(), at: Date.now() };
-    ds.forEach((d) => b.update(devRef(d.id), { ['cmd.' + key]: v }));
+    ds.forEach((d) => b.update(devRef(d.id), liftsAutoCut(d, key, value)
+      ? { ['cmd.' + key]: v, 'cmd.netcut': { stop: true, n: nonce(), at: v.at } } : { ['cmd.' + key]: v }));
     await b.commit(); wake(ds.map((d) => d.id)); toast(msg);
   } catch (e) { toast(errMsg(e)); }
 }
