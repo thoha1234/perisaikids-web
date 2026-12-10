@@ -865,7 +865,7 @@ function rulesView() {
   <div class="body" style="padding-bottom:120px">
     <div class="card"><b style="font-size:16px">Guna pada telefon</b>
       <div class="kids" style="flex-wrap:wrap">${S.devices.map((x) => { const on = R.ids.includes(x.id); return `<button aria-pressed="${on}" data-rdev="${x.id}">${on ? '✓ ' : ''}${esc(x.name)}</button>`; }).join('')}</div>
-      <span class="sub">Tandakan app, kemudian pilih <b>Disekat</b>. Sekatan kekal sehingga anda tukar ke <b>Biasa</b>. Label "2/3" bermaksud app itu disekat pada 2 daripada 3 telefon.</span></div>
+      <span class="sub">Tandakan app, kemudian pilih <b>Disekat</b>. Sekatan kekal sehingga anda tukar ke <b>Ikut had</b>. Label "2/3" bermaksud app itu disekat pada 2 daripada 3 telefon.</span></div>
     ${apps.length ? '' : '<div class="banner" style="background:#FEF3C7;color:#92400E">Senarai app belum diterima dari telefon yang ditanda.</div>'}`
     : `<div class="v2bar"><button class="back" aria-label="Kembali" data-tab="kid">${back}</button><div class="grow"><h1>Peraturan app</h1><small>${esc(d.name)}</small></div></div>
   <div class="body" style="padding-bottom:120px">
@@ -874,8 +874,8 @@ function rulesView() {
     ${R.multi ? '' : `<div class="card"><div style="display:flex;align-items:center;gap:10px"><b style="flex:1;font-size:16px">Had masa skrin sehari</b>
       <button class="sw" role="switch" aria-label="Had hiburan" aria-checked="${R.entOn}" data-rent><i></i></button></div>
       ${R.entOn ? `<div class="kids" style="flex-wrap:wrap">${LIMS.map((m) => `<button aria-pressed="${R.lim === m}" data-rlim="${m}">${fmt(m)}</button>`).join('')}</div>
-      <span class="sub">Dikira untuk <b>semua app</b> kecuali app penting (telefon, SMS) dan <b>Dibenarkan</b>. Bila masa habis, app ditutup sehingga esok. App <b>Disekat</b> sentiasa tertutup.</span>` : '<span class="sub">Tiada had masa skrin. Jadual dan app Disekat tetap berjalan.</span>'}</div>`}
-    <div class="kids" style="flex-wrap:wrap">${tab('all', 'Semua')}${tab('blk', 'Disekat')}${tab('alw', 'Dibenarkan')}${n('ent') ? tab('ent', 'Hiburan') : ''}${tab('none', 'Biasa')}</div>
+      <span class="sub">Dikira untuk <b>semua app</b> kecuali app penting (telefon, SMS) dan <b>Dibenarkan</b>. Bila masa habis, app ditutup sehingga esok. App <b>Disekat</b> sentiasa tertutup. App <b>Ikut had</b> dikira dalam had masa dan ditutup semasa jadual.</span>` : '<span class="sub">Tiada had masa skrin. Jadual dan app Disekat tetap berjalan.</span>'}</div>`}
+    <div class="kids" style="flex-wrap:wrap">${tab('all', 'Semua')}${tab('blk', 'Disekat')}${tab('alw', 'Dibenarkan')}${n('ent') ? tab('ent', 'Hiburan') : ''}${tab('none', 'Ikut had')}</div>
     <input class="search" id="rq" placeholder="Cari app…" value="${esc(R.q)}" style="height:46px;border:1.5px solid #CBD5E1;border-radius:12px;padding:0 14px;font:500 15px Inter,sans-serif">
     ${inTab.length ? `<div style="display:flex;justify-content:space-between;align-items:center"><span class="sub" id="rcount">${list.length} app</span><button class="link" style="min-height:36px;font-size:13px" data-rselall>${allSel ? 'Nyahpilih semua' : 'Pilih semua'}</button></div>` : ''}
     <div class="list">${inTab.map((a) => { const on = R.sel.has(a.p); const hit = !q || (a.l || '').toLowerCase().includes(q);
@@ -886,7 +886,7 @@ function rulesView() {
   </div>
   <div class="rbar">${R.sel.size ? `<div class="sub" style="text-align:center"><b>${R.sel.size}</b> app dipilih · pindah ke:</div>
     <div class="qas">${Object.entries(CAT).filter(([k]) => k !== 'ent' || n('ent')).map(([k, v]) => `<button class="qa" data-rcat="${k}">${ico(v[3], v[1])}<span>${v[0]}</span></button>`).join('')}
-      <button class="qa" data-rcat="">${ico('reset', '#475569')}<span>Biasa</span></button></div>`
+      <button class="qa" data-rcat="">${ico('reset', '#475569')}<span>Ikut had</span></button></div>`
     : `<div class="sub" style="text-align:center;padding:6px 0">${R.saving ? '⏳ Menghantar ke telefon…' : R.multi ? `✓ Perubahan terus dihantar ke ${R.ids.length} telefon yang ditanda. Tandakan app untuk ubah.` : '✓ Setiap perubahan dihantar ke telefon secara automatik. Tandakan app untuk ubah.'}</div>`}</div>`;
 }
 
@@ -1388,7 +1388,7 @@ document.addEventListener('click', async (e) => {
           b.update(devRef(id), { 'cmd.rules': { ent: pick('ent'), blk: pick('blk'), alw: pick('alw'), lim: c.lim ?? 60, entOn: c.entOn !== false, all: true, n: nonce(), at } });
         });
         await b.commit(); wake(ids);
-        toast(`✓ ${k} app dipindah ke ${d.rcat ? CAT[d.rcat][0] : 'Biasa'} pada ${ids.length} telefon`);
+        toast(`✓ ${k} app dipindah ke ${d.rcat ? CAT[d.rcat][0] : 'Ikut had'} pada ${ids.length} telefon`);
       } catch (err) { toast(errMsg(err)); }
       R.saving = false; return render();
     }
@@ -1406,7 +1406,7 @@ document.addEventListener('click', async (e) => {
       R.saving = false; R.dirty = false; render();
     };
     if (d.rcat !== undefined) { R.sel.forEach((p) => { if (d.rcat) R.cat[p] = d.rcat; else delete R.cat[p]; }); const k = R.sel.size; R.sel.clear();
-      return saveRules(`✓ ${k} app dipindah ke ${d.rcat ? CAT[d.rcat][0] : 'Biasa'} dan dihantar ke telefon`); }
+      return saveRules(`✓ ${k} app dipindah ke ${d.rcat ? CAT[d.rcat][0] : 'Ikut had'} dan dihantar ke telefon`); }
     if (d.rlim) { R.lim = +d.rlim; return saveRules('✓ Had masa skrin ' + fmt(R.lim) + ' sehari dihantar ke telefon'); }
     if ('rent' in d) { R.entOn = !R.entOn; return saveRules(R.entOn ? '✓ Had masa skrin ON dan dihantar ke telefon' : '✓ Had masa skrin OFF dan dihantar ke telefon'); }
   }
