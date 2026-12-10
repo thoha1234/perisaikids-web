@@ -254,12 +254,12 @@ function waLink() {
 }
 const waBtn = (label) => `<a class="wa" href="${waLink()}" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .6l-.4.6-.3.4c.1.2.5.9 1.2 1.5.9.8 1.6 1 1.8 1.1.2.1.4.1.5-.1l.7-.9c.2-.2.4-.2.6-.1l1.9.9c.2.1.4.2.4.3.1.2.1.7-.1 1.3z"/></svg>${label}</a>`;
 // New sign-up: e-mail the admin (FormSubmit, no server of our own). Best effort, never blocks sign-up.
-function notifyAdmin(email) {
+function notifyAdmin(email, name = '', phone = '') {
   try {
     fetch(`https://formsubmit.co/ajax/66f564d6991d1d5837d2093ff74e88eb`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({ _subject: 'PerisaiKids: pendaftaran baru menunggu kelulusan', _template: 'table', _captcha: 'false',
-        Emel: email, Masa: new Date().toLocaleString('ms-MY'), Luluskan: 'https://perisaikids.ktlabs.my/admin/' }),
+        Nama: name || '-', Telefon: phone || '-', WhatsApp: phone ? `https://wa.me/${phone.replace(/^0/, '60').replace(/\D/g, '')}` : '-', Emel: email, Masa: new Date().toLocaleString('ms-MY'), Luluskan: 'https://perisaikids.ktlabs.my/admin/' }),
     }).catch(() => {});
   } catch {}
 }
@@ -459,6 +459,7 @@ function authView() {
     ${m === 'reset' ? '<div class="info">Kami akan hantar pautan untuk set kata laluan baru ke emel anda. Semak juga folder <b>Spam</b>. Pautan membawa anda terus ke dashboard.</div>' : ''}
     ${S.authErr ? `<div class="err">${esc(S.authErr)}</div>` : ''}
     <form id="authform" style="display:flex;flex-direction:column;gap:14px">
+      ${m === 'register' ? '<div class="field"><label for="nm">Nama penuh</label><input id="nm" autocomplete="name" maxlength="60" required></div><div class="field"><label for="ph">No. telefon (WhatsApp)</label><input id="ph" type="tel" autocomplete="tel" inputmode="tel" placeholder="Contoh: 0123456789" maxlength="15" required></div>' : ''}
       <div class="field"><label for="em">Emel</label><input id="em" type="email" autocomplete="email" inputmode="email" value="${m === 'login' ? esc(lastEmail()) : ''}" required></div>
       ${m !== 'reset' ? `<div class="field"><label for="pw">${m === 'register' ? 'Kata laluan utama' : 'Kata laluan'}</label><input id="pw" type="password" autocomplete="${m === 'register' ? 'new-password' : 'current-password'}" minlength="${m === 'register' ? 8 : 1}" required>${m === 'register' ? '<small>Sekurang-kurangnya 8 aksara.</small>' : ''}</div>` : ''}
       ${m === 'register' ? '<div class="field"><label for="pw2">Taip semula kata laluan utama</label><input id="pw2" type="password" autocomplete="new-password" required></div>' : ''}
@@ -473,7 +474,9 @@ async function submitAuth() {
   const email = $('#em').value.trim();
   const pw = $('#pw')?.value || '';
   S.authErr = '';
+  const nm = ($('#nm')?.value || '').trim(), ph = ($('#ph')?.value || '').replace(/[^0-9+]/g, '');
   if (S.authMode === 'register' && pw !== $('#pw2').value) { S.authErr = 'Kata laluan tidak sama.'; return render(); }
+  if (S.authMode === 'register' && ph.replace(/\D/g, '').length < 9) { S.authErr = 'Sila masukkan no. telefon yang betul.'; return render(); }
   S.busy = true; render();
   try {
     if (S.authMode === 'reset') {
@@ -482,7 +485,8 @@ async function submitAuth() {
     } else if (S.authMode === 'register') {
       const cred = await createUserWithEmailAndPassword(auth, email, pw);
       await syncMaster(cred.user, pw, true);
-      notifyAdmin(cred.user.email);
+      updateDoc(doc(db, 'families', cred.user.uid), { name: nm, phone: ph }).catch(() => {});
+      notifyAdmin(cred.user.email, nm, ph);
     } else {
       const cred = await signInWithEmailAndPassword(auth, email, pw);
       await syncMaster(cred.user, pw, false);

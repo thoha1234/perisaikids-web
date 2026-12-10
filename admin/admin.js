@@ -63,7 +63,7 @@ function listView() {
   const n = (k) => all.filter((f) => k === 'pending' ? (f.st === 'trial' || f.st === 'expired') : f.st === k).length;
   const q = S.q.trim().toLowerCase();
   const rows = all.filter((f) => S.tab === 'all' || (S.tab === 'pending' ? (f.st === 'trial' || f.st === 'expired') : f.st === S.tab))
-    .filter((f) => !q || (f.email || '').toLowerCase().includes(q))
+    .filter((f) => !q || `${f.email || ''} ${f.name || ''} ${f.phone || ''}`.toLowerCase().includes(q))
     .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
   if (S.tab === 'price') return priceView(tabs());
   const tab = (k, label) => `<button aria-pressed="${S.tab === k}" data-tab="${k}">${label}${k !== 'all' ? ` (${n(k)})` : ` (${all.length})`}</button>`;
@@ -72,12 +72,14 @@ function listView() {
   <div class="stats"><div><b style="color:#3730A3">${n('pending')}</b><span>Menunggu</span></div><div><b style="color:#15803D">${n('approved')}</b><span>Diluluskan</span></div><div><b style="color:#991B1B">${n('rejected')}</b><span>Ditolak</span></div></div>
   <div class="body" style="padding-top:4px">
     ${tabs()}
-    <input class="search" id="q" placeholder="Cari emel…" value="${esc(S.q)}">
+    <input class="search" id="q" placeholder="Cari nama, emel atau telefon…" value="${esc(S.q)}">
     ${rows.length ? rows.map((f) => {
       const [c, bg, label] = CHIP[f.st];
       const left = f.st === 'trial' ? ` · ${Math.ceil((f.trialEnds - Date.now()) / DAY)} hari lagi` : '';
       const made = f.createdAt?.toDate ? f.createdAt.toDate().toLocaleDateString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
-      return `<div class="row"><div class="who"><b>${esc(f.email || f.id)}</b>
+      const wa = f.phone ? `https://wa.me/${String(f.phone).replace(/^0/, '60').replace(/\D/g, '')}` : '';
+      return `<div class="row"><div class="who">${f.name ? `<b>${esc(f.name)}</b>` : ''}<b style="${f.name ? 'font-weight:500;font-size:14px' : ''}">${esc(f.email || f.id)}</b>
+        ${f.phone ? `<a class="sub" href="${wa}" target="_blank" rel="noopener" style="color:#15803D;font-weight:700;text-decoration:none">📞 ${esc(f.phone)} · WhatsApp</a>` : ''}
         <span class="sub">Daftar ${made} · <span style="color:${c};background:${bg};border-radius:999px;padding:2px 8px;font-weight:700">${label}${left}</span></span></div>
         <div class="acts">
           ${f.st !== 'approved' ? `<button class="ab ok" data-do="approve" data-id="${f.id}">✓ Luluskan</button>` : ''}
