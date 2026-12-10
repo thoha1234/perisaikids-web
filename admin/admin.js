@@ -20,7 +20,7 @@ const YEAR = 365 * 86400000;
 const paidUntil = (f) => (f?.approvedAt ? f.approvedAt + YEAR : 0);
 
 // Tell the customer by e-mail: Google Apps Script web app (firebase/mailer.gs), same URL as the dashboard's MAIL_URL.
-const MAIL_URL = '';
+const MAIL_URL = 'https://script.google.com/macros/s/AKfycbyEecI5Ha_nQgZutkMSdNKCl7FV7ZkOyn4sIfpio3lnP-Drgy_2ulkiV0CTmnaRkUFo/exec';
 async function mailCustomer(f, kind) {
   if (!MAIL_URL || !f?.email || !S.user) return;
   try {

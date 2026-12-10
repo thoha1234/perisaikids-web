@@ -259,7 +259,7 @@ const waBtn = (label) => `<a class="wa" href="${waLink()}" target="_blank" rel="
 // New sign-up: e-mail the admin (FormSubmit, no server of our own). Best effort, never blocks sign-up.
 const SITE = 'https://perisaikids.ktlabs.my';
 // Customer e-mails: Google Apps Script web app (firebase/mailer.gs) sending from the admin Gmail. Empty = off.
-const MAIL_URL = '';
+const MAIL_URL = 'https://script.google.com/macros/s/AKfycbyEecI5Ha_nQgZutkMSdNKCl7FV7ZkOyn4sIfpio3lnP-Drgy_2ulkiV0CTmnaRkUFo/exec';
 async function sendMail(user, kind, extra) {
   if (!MAIL_URL || !user) return;
   try {
