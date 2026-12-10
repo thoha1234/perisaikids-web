@@ -1142,11 +1142,16 @@ function modalView() {
     <a class="cta" style="display:flex;align-items:center;justify-content:center;text-decoration:none;background:#16A34A" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Kod PerisaiKids: ${iv[0]}\n1. Pasang app: https://perisaikids.ktlabs.my/pasang/?ok=1\n2. Pada langkah sambung, tekan "Guna kod pengaktifan"\n3. Masukkan kod ${iv[0]}`)}">Hantar melalui WhatsApp</a>
     <button class="cta" style="background:#EEF2FF;color:#3730A3" data-copyinv="${iv[0]}">Salin kod</button>
     <button class="cta" style="background:#fff;color:#B91C1C;border:1.5px solid #FECACA" data-delinv="${iv[0]}">Batal kod ini</button>`
-    : `<h2>Tambah telefon</h2><ol style="margin:0;padding-left:20px;color:#475569;font-size:14px;line-height:1.6">
-      <li>Pasang PerisaiKids di telefon anak: <b>perisaikids.ktlabs.my/pasang</b></li>
-      <li>Jana kod di bawah. Telefon di depan anda atau jauh, sama sahaja: hantar kod melalui WhatsApp.</li>
-      <li>Di telefon anak, tekan <b>Guna kod pengaktifan</b> dan masukkan kod.</li></ol>
-    <form id="inviteform" style="display:flex;flex-direction:column;gap:12px"><div class="field"><label for="ivn">Nama telefon</label><input id="ivn" placeholder="Contoh: Telefon Abbas" maxlength="30"></div><button class="cta" type="submit">Jana kod</button></form>`;
+    : `<h2>Tambah telefon</h2>
+    <div style="font-weight:700;color:#1E1B4B;font-size:15px">Telefon anak ada dengan anda</div>
+    <ol style="margin:0;padding-left:20px;color:#475569;font-size:14px;line-height:1.6">
+      <li>Di telefon anak, pasang PerisaiKids: <b>perisaikids.ktlabs.my/pasang</b></li>
+      <li>Buka app dan ikut langkah. Di skrin <b>Log masuk akaun ibu bapa</b>, masukkan <b>emel</b> dan <b>kata laluan</b> akaun ini${S.user?.email ? ` (<b>${esc(S.user.email)}</b>)` : ''}, serta <b>nama telefon</b>.</li>
+      <li>Tekan <b>Sambung</b>. Telefon akan muncul di sini.</li></ol>
+    <a class="cta" href="/pasang/?ok=1" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Buka panduan pasang</a>
+    <div style="border-top:1px solid #E2E8F0;margin:4px 0 0;padding-top:14px;font-weight:700;color:#1E1B4B;font-size:15px">Telefon anak jauh dari anda?</div>
+    <p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Jana kod 6 digit dan hantar melalui WhatsApp. Di telefon anak, tekan <b>Guna kod pengaktifan</b> dan masukkan kod. Tak perlu emel dan kata laluan anda.</p>
+    <form id="inviteform" style="display:flex;flex-direction:column;gap:12px"><div class="field"><label for="ivn">Nama telefon</label><input id="ivn" placeholder="Contoh: Telefon Abbas" maxlength="30"></div><button class="cta" type="submit" style="background:#EEF2FF;color:#3730A3">Jana kod</button></form>`;
   }
   if (m === 'pair') inner = `<h2>Sambung dengan kod</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5"><b>Telefon anak baru:</b> masa pemasangan, tekan <b>Guna kod pengaktifan</b>.<br><b>Telefon yang dah dipasang:</b> buka PerisaiKids › masukkan PIN › <b>Tetapan › Sambung ke dashboard</b>.<br>Anak boleh hantar kod kepada anda melalui WhatsApp, jadi telefon tak perlu berada dekat dengan anda.<br><b>PC Windows:</b> kod dipaparkan sendiri selepas PerisaiKids dipasang (atau klik kanan ikon PerisaiKids di bawah kanan skrin).<br>Masukkan kod 6 digit yang dipaparkan.</p><div class="info" style="font-size:13px">Selepas disambung, PIN lama pada telefon digantikan dengan <b>PIN keluarga (${esc(S.family?.pin || '')})</b>, dan tetapan app hanya dibuka dengan <b>kata laluan utama</b>.</div>
     <form id="pairform" style="display:flex;flex-direction:column;gap:12px"><div class="field"><label for="pc">Kod 6 digit</label><input id="pc" class="pin" style="width:100%" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></div>
