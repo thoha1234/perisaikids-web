@@ -1108,7 +1108,7 @@ function modalView() {
     <b class="am-h">Mod telefon</b>
     <div class="am-modes">
       ${mode('data-modal="lockall"', 'lock', '#fff', '#1E1B4B', 'Kunci', 'telefon dikunci')}
-      ${mode('data-cmdall="normal"', 'check', '#fff', '#16A34A', 'Biasa', 'ikut peraturan')}
+      ${mode('data-cmdall="normal"', 'set', '#fff', '#4F46E5', 'Ikut peraturan', 'had &amp; jadual')}
       ${mode('data-modal="pauseall"', 'unlock', '#fff', '#D97706', 'Bebas', 'kecuali Disekat')}
     </div>
     <b class="am-h">Tetapan</b>
@@ -1117,10 +1117,11 @@ function modalView() {
       ${row('data-modal="limitsall"', 'hour', '#4338CA', 'Had masa', 'Had sehari dan jadual mingguan')}
       ${row('data-modal="extraall"', 'time', '#0891B2', 'Masa hari ini', 'Beri bonus atau kurangkan masa')}
       ${row('data-sched="all"', 'cal', '#7C3AED', 'Jadual', 'Waktu tidur, sekolah, belajar')}
+      ${row('data-modal="netall"', 'web', '#DC2626', 'Internet', 'Matikan atau hidupkan internet telefon dipilih')}
     </div>
     <span class="sub" style="text-align:center">${ico('web', '#15803D', 14)} Penapis web keluarga sentiasa ON</span>`; }
   if (m === 'pause') inner = `<h2>Mod Bebas · ${esc(d?.name)}</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Penapis web keluarga kekal ON.</p>${pick}<b style="font-size:14px">Sekatan ON semula secara automatik selepas:</b>${opts('data-pause')}`;
-  const lockTxt = 'Semua app ditutup kecuali panggilan, SMS dan app "Sentiasa dibenarkan". PIN tidak boleh membukanya; hanya anda di dashboard. Kunci dibuka secara automatik selepas:';
+  const lockTxt = 'Semua app ditutup kecuali panggilan, SMS dan app Dibenarkan. Boleh dibuka dari dashboard, atau dengan PIN ibu bapa di telefon (30 minit). Kunci dibuka secara automatik selepas:';
   if (m === 'lock') inner = `<h2>Kunci ${esc(d?.name)}</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">${lockTxt}</p>${opts('data-lock')}`;
   const selNames = selected().map((x) => esc(x.name)).join(', ');
   if (m === 'lockall') inner = `<h2>Kunci ${selected().length} telefon</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5"><b>${selNames}</b>. ${lockTxt}</p>${opts('data-lockall')}`;
@@ -1129,6 +1130,11 @@ function modalView() {
     <form id="webform" style="display:flex;flex-direction:column;gap:12px"><div class="field"><label for="wp">Kata laluan utama</label><input id="wp" type="password" autocomplete="current-password" required></div>
     <div class="opts" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button type="submit" data-webmin="15">15 min</button><button type="submit" data-webmin="30">30 min</button><button type="submit" data-webmin="60">1 jam</button></div>
     <button type="submit" data-webmin="${WEB_FOREVER}" style="min-height:48px;border-radius:14px;font-weight:700;font-size:15px;background:#fff;border:1.5px solid #C7D2FE;color:#3730A3;font-family:inherit;cursor:pointer">Sehingga saya ON semula</button></form>`;
+  if (m === 'netall') inner = `<h2>Internet · ${selected().length} telefon</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.55">Semua app di telefon dipilih tiada internet, termasuk WhatsApp. Panggilan telefon &amp; SMS biasa masih boleh, dan anda masih boleh kawal telefon itu. Perlukan PerisaiKids v1.0.76.</p>
+    <b style="font-size:14px">Matikan internet selama:</b>
+    <div class="opts" style="grid-template-columns:repeat(2,minmax(0,1fr))">${[[15, '15 min'], [30, '30 min'], [60, '1 jam'], [120, '2 jam']].map(([v, l]) => `<button data-netall="${v}">${l}</button>`).join('')}</div>
+    <button data-netall="0" style="min-height:48px;border-radius:14px;font-weight:700;font-size:15px;background:#fff;border:1.5px solid #FCA5A5;color:#B91C1C;font-family:inherit;cursor:pointer">Sehingga saya ON semula</button>
+    <button data-netall="on" style="min-height:48px;border-radius:14px;font-weight:700;font-size:15px;background:#DCFCE7;border:0;color:#14532D;font-family:inherit;cursor:pointer">🌐 Hidupkan semula internet</button>`;
   if (m === 'netoff') inner = `<h2>Matikan internet</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.55">Semua app di <b>${esc(d?.name)}</b> tiada internet, termasuk WhatsApp. Panggilan telefon &amp; SMS biasa masih boleh, dan anda masih boleh kawal telefon ini.</p>
     <div class="opts" style="grid-template-columns:repeat(2,minmax(0,1fr))">${[[15, '15 min'], [30, '30 min'], [60, '1 jam'], [120, '2 jam']].map(([v, l]) => `<button data-netoff="${v}" data-id="${d?.id}">${l}</button>`).join('')}</div>
     <button data-netoff="0" data-id="${d?.id}" style="min-height:48px;border-radius:14px;font-weight:700;font-size:15px;background:#fff;border:1.5px solid #FCA5A5;color:#B91C1C;font-family:inherit;cursor:pointer">Sehingga saya ON semula</button>`;
@@ -1413,7 +1419,7 @@ document.addEventListener('click', async (e) => {
       const at = Date.now();
       try {
         await updateDoc(devRef(d.id), { 'cmd.lock': { min: 0, n: nonce(), at }, 'cmd.pause': { min: 0, n: nonce(), at } });
-        wake([d.id]); toast('✓ Kembali ke mod Biasa: ikut semua peraturan');
+        wake([d.id]); toast('✓ Ikut peraturan: had masa, jadual & app Disekat berjalan semula');
       } catch (err) { toast(errMsg(err)); }
       return;
     }
@@ -1443,6 +1449,9 @@ document.addEventListener('click', async (e) => {
   if (d.lock) { const m = +d.lock; S.modal = null; render(); return sendCmd(S.kid, 'lock', { min: m }, m < 0 ? 'Telefon dikunci sehingga anda buka' : `Telefon dikunci ${m} minit`); }
   if (d.lockall) { const m = +d.lockall; S.modal = null; render(); return sendCmdAll('lock', { min: m }, m < 0 ? 'Telefon dipilih dikunci sehingga anda buka' : `Telefon dipilih dikunci ${m} minit`); }
   if (d.cmd === 'unlock') return sendCmd(S.kid, 'lock', { min: 0 }, 'Kunci telefon dibuka');
+  if (d.netall !== undefined) { const v = d.netall; S.modal = null; render();
+    if (v === 'on') return sendCmdAll('netcut', { stop: true }, '🌐 Internet dihidupkan semula untuk telefon dipilih');
+    const m = +v; return sendCmdAll('netcut', { off: true, min: m }, m ? `🚫 Internet dimatikan ${m >= 60 ? m / 60 + ' jam' : m + ' minit'} untuk telefon dipilih` : '🚫 Internet dimatikan sehingga anda ON semula'); }
   if (d.cmdall && S.modal) { S.modal = null; render(); }
   if (d.cmdall === 'unlock') return sendCmdAll('lock', { min: 0 }, 'Kunci telefon dipilih dibuka');
   // Back to normal: lock off and app restrictions on again, in one go.
@@ -1452,7 +1461,7 @@ document.addEventListener('click', async (e) => {
       const b = writeBatch(db);
       ids.forEach((id) => b.update(devRef(id), { 'cmd.lock': { min: 0, n: nonce(), at }, 'cmd.pause': { min: 0, n: nonce(), at } }));
       await b.commit(); wake(ids);
-      toast(`✓ ${ids.length} telefon kembali ke mod Biasa: ikut semua peraturan`);
+      toast(`✓ ${ids.length} telefon kini ikut peraturan semula`);
     } catch (err) { toast(errMsg(err)); }
     return;
   }
