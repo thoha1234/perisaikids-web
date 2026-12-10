@@ -256,7 +256,7 @@ const waBtn = (label) => `<a class="wa" href="${waLink()}" target="_blank" rel="
 // New sign-up: e-mail the admin (FormSubmit, no server of our own). Best effort, never blocks sign-up.
 function notifyAdmin(email) {
   try {
-    fetch(`https://formsubmit.co/ajax/${ADMIN_MAIL}`, {
+    fetch(`https://formsubmit.co/ajax/66f564d6991d1d5837d2093ff74e88eb`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({ _subject: 'PerisaiKids: pendaftaran baru menunggu kelulusan', _template: 'table', _captcha: 'false',
         Emel: email, Masa: new Date().toLocaleString('ms-MY'), Luluskan: 'https://perisaikids.ktlabs.my/admin/' }),
