@@ -235,21 +235,24 @@ const DAY = 86400000;
 const ADMIN_WA = '60149645969'; // Mr Khairi
 const ADMIN_MAIL = 'uruspay.sistem@gmail.com';
 // Price and benefits: edited by the admin (config/public), with sensible defaults.
-const PRICE_DEF = { price: 50, oldPrice: 0, tagline: 'Sekali bayar · akses seumur hidup',
-  benefits: ['Telefon anak tanpa had', 'Penapis web keluarga (Wi-Fi & data)', 'Kunci & buka telefon dari jauh', 'Had masa hiburan & jadual', 'PIN keluarga + kata laluan utama', 'Kemas kini percuma seumur hidup', 'Sokongan terus melalui WhatsApp'] };
-const price = () => ({ ...PRICE_DEF, ...(S.price || {}) });
+const PRICE_DEF = { price: 30, oldPrice: 0, tagline: 'Langganan tahunan · telefon anak tanpa had',
+  benefits: ['Telefon anak tanpa had', 'Penapis web keluarga (Wi-Fi & data)', 'Kunci & buka telefon dari jauh', 'Had masa skrin & jadual', 'Kawal internet telefon anak', 'Lihat app yang sedang dibuka (live)', 'Kemas kini percuma', 'Sokongan terus melalui WhatsApp'] };
+const price = () => ({ ...PRICE_DEF, ...(S.price?.yearly ? S.price : {}) });
+const YEAR = 365 * 86400000;
+// Paid until: one year from approvedAt (renewing moves approvedAt). Accounts approved before approvals existed: no end.
+const paidUntil = (f) => (f?.approvedAt ? f.approvedAt + YEAR : 0);
 async function loadPrice() { try { const x = await getDoc(doc(db, 'config', 'public')); if (x.exists()) { S.price = x.data(); lastHtml = ''; render(); } } catch {} }
 function premiumCard(compact) {
   const P = price();
   return `<div class="prem">
     <div class="prem-top"><span class="prem-tag">PREMIUM</span><span class="prem-tl">${esc(P.tagline)}</span></div>
-    <div class="prem-price">${P.oldPrice ? `<s>RM${esc(P.oldPrice)}</s>` : ''}<b>RM${esc(P.price)}</b><span>sekali bayar</span></div>
+    <div class="prem-price">${P.oldPrice ? `<s>RM${esc(P.oldPrice)}</s>` : ''}<b>RM${esc(P.price)}</b><span>setahun</span></div>
     ${compact ? '' : `<ul>${(P.benefits || []).map((b) => `<li>${ico('check', '#FBBF24', 18)}<span>${esc(b)}</span></li>`).join('')}</ul>`}
     ${compact ? `<button class="wa" style="border:0;width:100%;font:inherit;font-weight:700;cursor:pointer" data-modal="pay">Bayar sekarang · RM${esc(P.price)}</button>` : ''}
   </div>`;
 }
 function waLink() {
-  const msg = `Assalamualaikum Mr Khairi, saya ingin mendapatkan akses penuh PerisaiKids (RM${price().price} seumur hidup) dan memohon kelulusan akaun.\n\nEmel akaun: ${S.user?.email || ''}\n\nTerima kasih.`;
+  const msg = `Assalamualaikum Mr Khairi, saya ingin mendapatkan langganan PerisaiKids (RM${price().price} setahun). Resit pembayaran dilampirkan.\n\nEmel akaun: ${S.user?.email || ''}\n\nTerima kasih.`;
   return `https://wa.me/${ADMIN_WA}?text=${encodeURIComponent(msg)}`;
 }
 const waBtn = (label) => `<a class="wa" href="${waLink()}" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .6l-.4.6-.3.4c.1.2.5.9 1.2 1.5.9.8 1.6 1 1.8 1.1.2.1.4.1.5-.1l.7-.9c.2-.2.4-.2.6-.1l1.9.9c.2.1.4.2.4.3.1.2.1.7-.1 1.3z"/></svg>${label}</a>`;
@@ -270,11 +273,11 @@ LANGKAH SETERUSNYA
 3. Di dashboard, tekan "+ Tambah telefon" untuk dapatkan kod 6 digit, kemudian masukkan kod di telefon anak.
 
 AKAUN PENUH
-Harga: RM${P.price} (${P.tagline}).
+Harga: RM${P.price} setahun, untuk telefon anak tanpa had.
 Cara bayar:
 1. Imbas DuitNow QR (AHMAD KHAIRI BIN MAT ALI): ${SITE}${QR_IMG}
 2. Hantar resit melalui WhatsApp: https://wa.me/${ADMIN_WA}
-3. Akaun diaktifkan dalam masa 24 jam dan anda akan terima emel pengesahan.
+3. Akaun diaktifkan untuk 1 tahun dalam masa 24 jam, dan anda akan terima emel pengesahan.
 
 Sebarang pertanyaan, hubungi kami di WhatsApp 014-964 5969.
 
@@ -295,7 +298,11 @@ function notifyAdmin(email, name = '', phone = '') {
 function acct() {
   const f = S.family || {};
   const status = f.status || 'approved';
-  if (status === 'approved') return { ok: true, status };
+  if (status === 'approved') {
+    const end = paidUntil(f);
+    if (end && end < Date.now()) return { ok: false, status: 'renew', end };
+    return { ok: true, status, end, left: end ? Math.ceil((end - Date.now()) / DAY) : 0 };
+  }
   if (status === 'rejected') return { ok: false, status };
   const left = Math.ceil(((f.trialEnds || 0) - Date.now()) / DAY);
   return left > 0 ? { ok: true, status: 'trial', left } : { ok: false, status: 'expired' };
@@ -310,7 +317,7 @@ function payCard() {
     <ol class="pay-steps">
       <li>Imbas QR dengan app bank atau e-wallet anda, dan bayar <b>RM${esc(P.price)}</b>.</li>
       <li>Hantar resit melalui WhatsApp (butang di bawah).</li>
-      <li>Akaun diaktifkan dalam masa 24 jam. Anda akan terima emel pengesahan.</li>
+      <li>Akaun diaktifkan (atau dilanjutkan 1 tahun) dalam masa 24 jam. Anda akan terima emel pengesahan.</li>
     </ol>
     <a class="cta" href="${QR_IMG}" download="PerisaiKids-DuitNow-QR.png" style="display:flex;align-items:center;justify-content:center;text-decoration:none;background:#EEF2FF;color:#3730A3">Simpan QR ke galeri</a>
     ${waBtn('Hantar resit melalui WhatsApp')}
@@ -322,13 +329,14 @@ function trialBanner() {
   const f = S.family || {};
   let seen = ''; try { seen = localStorage.getItem('pk_ok_seen') || ''; } catch {}
   if (a.status === 'approved' && f.approvedAt && seen !== String(f.approvedAt)) return `<div class="trial" style="background:#DCFCE7;color:#14532D"><b>🎉 Akaun anda telah aktif</b><span>Terima kasih atas sokongan anda. Semua fungsi PerisaiKids kini boleh digunakan sepenuhnya.</span><button class="link" style="align-self:flex-start;padding:4px 0;color:#14532D" data-okseen="${f.approvedAt}">OK, faham</button></div>`;
-  return a.status === 'trial' ? `<div class="trial"><b>Percubaan percuma · ${a.left} hari lagi</b><span>Semua fungsi boleh digunakan sepanjang percubaan. Untuk teruskan selepas ${a.left} hari, aktifkan akaun penuh (RM${esc(price().price)}).</span><button class="link" style="align-self:flex-start;padding:4px 0" data-modal="pay">Cara bayar (DuitNow QR) ›</button></div><div style="padding:6px 16px 4px">${premiumCard(true)}</div>` : '';
+  if (a.status === 'approved' && a.end && a.left <= 30) return `<div class="trial" style="background:#FEF3C7;color:#78350F"><b>Langganan tamat dalam ${a.left} hari</b><span>Aktif hingga ${new Date(a.end).toLocaleDateString('ms-MY', { day: 'numeric', month: 'long', year: 'numeric' })}. Perbaharui RM${esc(price().price)} setahun supaya kawalan dari dashboard tidak terhenti.</span><button class="link" style="align-self:flex-start;padding:4px 0;color:#78350F" data-modal="pay">Perbaharui (DuitNow QR) ›</button></div>`;
+  return a.status === 'trial' ? `<div class="trial"><b>Percubaan percuma · ${a.left} hari lagi</b><span>Semua fungsi boleh digunakan sepanjang percubaan. Untuk teruskan selepas ${a.left} hari, langgan RM${esc(price().price)} setahun (telefon anak tanpa had).</span><button class="link" style="align-self:flex-start;padding:4px 0" data-modal="pay">Cara bayar (DuitNow QR) ›</button></div><div style="padding:6px 16px 4px">${premiumCard(true)}</div>` : '';
 }
 function blockedView() {
   const a = acct();
   return `<div class="authwrap"><div class="logo"><i>${shield}</i><span>Perisai<em>Kids</em></span></div>
-    <h1 style="margin:8px 0 0;font-size:24px;font-weight:800">${a.status === 'rejected' ? 'Akaun tidak diluluskan' : 'Tempoh percubaan tamat'}</h1>
-    <div class="info">${a.status === 'rejected' ? 'Akaun ini tidak diluluskan oleh admin.' : 'Percubaan percuma 7 hari telah tamat dan akaun anda masih menunggu kelulusan admin.'}
+    <h1 style="margin:8px 0 0;font-size:24px;font-weight:800">${a.status === 'rejected' ? 'Akaun tidak diluluskan' : a.status === 'renew' ? 'Langganan telah tamat' : 'Tempoh percubaan tamat'}</h1>
+    <div class="info">${a.status === 'rejected' ? 'Akaun ini tidak diluluskan oleh admin.' : a.status === 'renew' ? `Langganan tahunan anda tamat pada ${new Date(a.end).toLocaleDateString('ms-MY', { day: 'numeric', month: 'long', year: 'numeric' })}. Perbaharui untuk terus mengawal telefon anak dari dashboard.` : 'Percubaan percuma 7 hari telah tamat dan akaun anda masih menunggu kelulusan admin.'}
     Telefon anak <b>tetap dilindungi</b> dengan tetapan terakhir, tetapi tetapan tidak boleh diubah dari dashboard buat masa ini.</div>
     ${premiumCard(false)}
     ${a.status === 'rejected' ? '' : payCard()}
@@ -1081,7 +1089,7 @@ function acc() {
   const pin = S.family?.pin;
   return `<div class="bar" style="padding:20px 16px"><div class="av" style="width:56px;height:56px;border-radius:28px;background:#E0E7FF;color:#4338CA;font-size:22px">${esc((S.user.email || '?')[0].toUpperCase())}</div><div style="margin-left:8px"><h1>Akaun saya</h1><small>${esc(S.user.email)}</small></div></div>
   <div class="body">
-    ${acct().status === 'trial' ? premiumCard(false) : acct().status === 'approved' ? '<div class="card" style="flex-direction:row;align-items:center;gap:12px"><span class="prem-tag" style="background:#15803D;color:#fff">AKTIF</span><b>Akses penuh seumur hidup</b></div>' : ''}
+    ${acct().status === 'trial' ? premiumCard(false) : acct().status === 'approved' ? `<div class="card" style="flex-direction:row;align-items:center;gap:12px"><span class="prem-tag" style="background:#15803D;color:#fff">AKTIF</span><div class="grow"><b>Langganan tahunan</b><div style="font-size:13px;color:#64748B">${acct().end ? 'Aktif hingga ' + new Date(acct().end).toLocaleDateString('ms-MY', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Akses penuh'}</div></div>${acct().end ? '<button class="link" style="padding:0" data-modal="pay">Perbaharui</button>' : ''}</div>` : ''}
     <div class="card" style="flex-direction:row;align-items:center"><div class="grow"><div class="lbl" style="margin:0">PIN KELUARGA</div><div style="font-size:26px;font-weight:800;letter-spacing:6px">${pin ? (S.showPin ? esc(pin) : '••••') : '—'}</div></div>
       <button class="sec" style="border:1px solid #E2E8F0;background:#fff;color:#4338CA;padding:0 14px" data-showpin>${S.showPin ? 'Sorok' : 'Tunjuk'}</button>
       <button class="sec" style="border:1px solid #C7D2FE;background:#EEF2FF;color:#3730A3;padding:0 14px" data-go="pin">Tukar</button></div>
@@ -1140,7 +1148,7 @@ function modalView() {
     <a href="${PC_URL}" download style="display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:14px;font-weight:700;font-size:16px;text-decoration:none;background:linear-gradient(100deg,#4F46E5,#7C6CF0);color:#fff">Muat turun pemasang PC (2 MB)</a>
     <button class="cta" style="background:#EEF2FF;color:#3730A3" data-modal="pair">Sambung dengan kod</button>
     <div class="info" style="font-size:13px">Jadual <b>Waktu tidur (10 malam – 6 pagi)</b> ON secara automatik: PC dikunci pada waktu itu. Ubah di halaman PC › Jadual. Ibu bapa boleh buka PC dengan PIN keluarga untuk 30 minit.</div>`;
-  if (m === 'pay') inner = `<h2>Aktifkan akaun penuh</h2>${payCard()}`;
+  if (m === 'pay') inner = `<h2>${acct().status === 'approved' ? 'Perbaharui langganan' : 'Langganan tahunan'}</h2>${payCard()}`;
   if (m === 'invite') {
     const iv = Object.entries(S.family?.invites || {}).filter(([, v]) => (v.exp || 0) > Date.now()).sort((a, b) => b[1].at - a[1].at)[0];
     inner = iv ? `<h2>Kod untuk telefon jauh</h2>
