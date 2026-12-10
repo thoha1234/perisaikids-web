@@ -17,6 +17,22 @@ const S = { user: undefined, fams: [], tab: 'pending', q: '', err: '', busy: fal
 const PRICE_DEF = { price: 50, oldPrice: 0, tagline: 'Sekali bayar · akses seumur hidup',
   benefits: ['Telefon anak tanpa had', 'Penapis web keluarga (Wi-Fi & data)', 'Kunci & buka telefon dari jauh', 'Had masa hiburan & jadual', 'PIN keluarga + kata laluan utama', 'Kemas kini percuma seumur hidup', 'Sokongan terus melalui WhatsApp'] };
 
+// Tell the customer by e-mail (FormSubmit auto-reply goes to `email`; the admin inbox gets a copy as a record).
+function mailCustomer(f, kind) {
+  if (!f?.email) return;
+  const SITE = 'https://perisaikids.ktlabs.my';
+  const hi = `Assalamualaikum dan salam sejahtera${f.name ? ' ' + f.name : ''},`;
+  const end = `Sebarang pertanyaan, hubungi kami di WhatsApp 014-964 5969.\n\nSalam hormat,\nPasukan PerisaiKids\n${SITE}`;
+  const text = kind === 'approve'
+    ? `${hi}\n\nTahniah! Akaun PerisaiKids anda (${f.email}) telah DIAKTIFKAN sepenuhnya. Terima kasih atas pembayaran dan sokongan anda.\n\nSemua fungsi kini boleh digunakan tanpa had masa:\n- Kunci dan buka telefon anak dari jauh\n- Had masa skrin dan jadual\n- Penapis web keluarga dan kawalan internet\n- Lihat app yang sedang dibuka secara live\n\nDashboard: ${SITE}/dashboard/\nTambah telefon anak: tekan "+ Tambah telefon" di dashboard.\n\n${end}`
+    : `${hi}\n\nTempoh percubaan percuma akaun PerisaiKids anda (${f.email}) telah dilanjutkan 7 hari lagi. Semua fungsi boleh terus digunakan.\n\nUntuk akaun penuh, sila rujuk "Cara bayar (DuitNow QR)" di dashboard: ${SITE}/dashboard/\n\n${end}`;
+  fetch('https://formsubmit.co/ajax/66f564d6991d1d5837d2093ff74e88eb', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ _subject: kind === 'approve' ? `PerisaiKids: akaun diaktifkan · ${f.email}` : `PerisaiKids: percubaan dilanjutkan · ${f.email}`,
+      _template: 'table', _captcha: 'false', _autoresponse: text, email: f.email, Nama: f.name || '-', Tindakan: kind === 'approve' ? 'Diluluskan' : 'Percubaan +7 hari' }),
+  }).catch(() => {});
+}
+
 function state(f) {
   const st = f.status || 'approved';
   if (st !== 'trial') return st;
@@ -140,7 +156,7 @@ document.addEventListener('click', async (e) => {
     const ch = d.do === 'approve' ? { status: 'approved', approvedAt: Date.now() }
       : d.do === 'reject' ? { status: 'rejected' }
       : { status: 'trial', trialEnds: Math.max(Date.now(), f?.trialEnds || 0) + 7 * DAY };
-    try { await updateDoc(doc(db, 'families', d.id), ch); toast(d.do === 'approve' ? 'Diluluskan ✓' : d.do === 'reject' ? 'Ditolak' : 'Percubaan dilanjutkan 7 hari'); }
+    try { await updateDoc(doc(db, 'families', d.id), ch); if (d.do !== 'reject') mailCustomer(f, d.do); toast(d.do === 'approve' ? 'Diluluskan ✓' : d.do === 'reject' ? 'Ditolak' : 'Percubaan dilanjutkan 7 hari'); }
     catch (err) { toast('Gagal: ' + (err.code || err.message)); }
   }
 });

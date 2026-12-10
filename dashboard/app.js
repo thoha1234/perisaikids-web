@@ -245,7 +245,7 @@ function premiumCard(compact) {
     <div class="prem-top"><span class="prem-tag">PREMIUM</span><span class="prem-tl">${esc(P.tagline)}</span></div>
     <div class="prem-price">${P.oldPrice ? `<s>RM${esc(P.oldPrice)}</s>` : ''}<b>RM${esc(P.price)}</b><span>sekali bayar</span></div>
     ${compact ? '' : `<ul>${(P.benefits || []).map((b) => `<li>${ico('check', '#FBBF24', 18)}<span>${esc(b)}</span></li>`).join('')}</ul>`}
-    ${waBtn(`Dapatkan akses penuh · RM${esc(P.price)}`)}
+    ${compact ? `<button class="wa" style="border:0;width:100%;font:inherit;font-weight:700;cursor:pointer" data-modal="pay">Bayar sekarang · RM${esc(P.price)}</button>` : ''}
   </div>`;
 }
 function waLink() {
@@ -254,12 +254,41 @@ function waLink() {
 }
 const waBtn = (label) => `<a class="wa" href="${waLink()}" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .6l-.4.6-.3.4c.1.2.5.9 1.2 1.5.9.8 1.6 1 1.8 1.1.2.1.4.1.5-.1l.7-.9c.2-.2.4-.2.6-.1l1.9.9c.2.1.4.2.4.3.1.2.1.7-.1 1.3z"/></svg>${label}</a>`;
 // New sign-up: e-mail the admin (FormSubmit, no server of our own). Best effort, never blocks sign-up.
+const SITE = 'https://perisaikids.ktlabs.my';
+function welcomeText(name) {
+  const P = price();
+  return `Assalamualaikum dan salam sejahtera${name ? ' ' + name : ''},
+
+Terima kasih kerana mendaftar PerisaiKids. Akaun anda telah berjaya dicipta.
+
+STATUS AKAUN
+Percubaan percuma 7 hari. Semua fungsi boleh digunakan sepanjang tempoh ini.
+
+LANGKAH SETERUSNYA
+1. Log masuk dashboard dan tetapkan PIN keluarga: ${SITE}/dashboard/
+2. Pasang PerisaiKids di telefon anak: ${SITE}/pasang/?ok=1
+3. Di dashboard, tekan "+ Tambah telefon" untuk dapatkan kod 6 digit, kemudian masukkan kod di telefon anak.
+
+AKAUN PENUH
+Harga: RM${P.price} (${P.tagline}).
+Cara bayar:
+1. Imbas DuitNow QR (AHMAD KHAIRI BIN MAT ALI): ${SITE}${QR_IMG}
+2. Hantar resit melalui WhatsApp: https://wa.me/${ADMIN_WA}
+3. Akaun diaktifkan dalam masa 24 jam dan anda akan terima emel pengesahan.
+
+Sebarang pertanyaan, hubungi kami di WhatsApp 014-964 5969.
+
+Salam hormat,
+Pasukan PerisaiKids
+${SITE}`;
+}
 function notifyAdmin(email, name = '', phone = '') {
   try {
     fetch(`https://formsubmit.co/ajax/66f564d6991d1d5837d2093ff74e88eb`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({ _subject: 'PerisaiKids: pendaftaran baru menunggu kelulusan', _template: 'table', _captcha: 'false',
-        Nama: name || '-', Telefon: phone || '-', WhatsApp: phone ? `https://wa.me/${phone.replace(/^0/, '60').replace(/\D/g, '')}` : '-', Emel: email, Masa: new Date().toLocaleString('ms-MY'), Luluskan: 'https://perisaikids.ktlabs.my/admin/' }),
+        _autoresponse: welcomeText(name), email,
+        Nama: name || '-', Telefon: phone || '-', WhatsApp: phone ? `https://wa.me/${phone.replace(/^0/, '60').replace(/\D/g, '')}` : '-', Masa: new Date().toLocaleString('ms-MY'), Luluskan: 'https://perisaikids.ktlabs.my/admin/' }),
     }).catch(() => {});
   } catch {}
 }
@@ -271,9 +300,29 @@ function acct() {
   const left = Math.ceil(((f.trialEnds || 0) - Date.now()) / DAY);
   return left > 0 ? { ok: true, status: 'trial', left } : { ok: false, status: 'expired' };
 }
+const QR_IMG = '/img/duitnow-qr.png';
+// How to pay: DuitNow QR (Bank Rakyat, Ahmad Khairi bin Mat Ali), then send the receipt on WhatsApp.
+function payCard() {
+  const P = price();
+  return `<div class="pay">
+    <div class="pay-h"><b>Bayar dengan DuitNow QR</b><span>RM${esc(P.price)} · ${esc(P.tagline)}</span></div>
+    <img src="${QR_IMG}" alt="DuitNow QR · AHMAD KHAIRI BIN MAT ALI" class="pay-qr">
+    <ol class="pay-steps">
+      <li>Imbas QR dengan app bank atau e-wallet anda, dan bayar <b>RM${esc(P.price)}</b>.</li>
+      <li>Hantar resit melalui WhatsApp (butang di bawah).</li>
+      <li>Akaun diaktifkan dalam masa 24 jam. Anda akan terima emel pengesahan.</li>
+    </ol>
+    <a class="cta" href="${QR_IMG}" download="PerisaiKids-DuitNow-QR.png" style="display:flex;align-items:center;justify-content:center;text-decoration:none;background:#EEF2FF;color:#3730A3">Simpan QR ke galeri</a>
+    ${waBtn('Hantar resit melalui WhatsApp')}
+    <small style="color:#64748B;text-align:center">Untuk bayar dari telefon yang sama: simpan QR, kemudian pilih gambar QR dalam app bank anda.</small>
+  </div>`;
+}
 function trialBanner() {
   const a = acct();
-  return a.status === 'trial' ? `<div class="trial"><b>Percubaan percuma · ${a.left} hari lagi</b><span>Semua fungsi boleh digunakan sepanjang percubaan.</span></div><div style="padding:6px 16px 4px">${premiumCard(true)}</div>` : '';
+  const f = S.family || {};
+  let seen = ''; try { seen = localStorage.getItem('pk_ok_seen') || ''; } catch {}
+  if (a.status === 'approved' && f.approvedAt && seen !== String(f.approvedAt)) return `<div class="trial" style="background:#DCFCE7;color:#14532D"><b>🎉 Akaun anda telah aktif</b><span>Terima kasih atas sokongan anda. Semua fungsi PerisaiKids kini boleh digunakan sepenuhnya.</span><button class="link" style="align-self:flex-start;padding:4px 0;color:#14532D" data-okseen="${f.approvedAt}">OK, faham</button></div>`;
+  return a.status === 'trial' ? `<div class="trial"><b>Percubaan percuma · ${a.left} hari lagi</b><span>Semua fungsi boleh digunakan sepanjang percubaan. Untuk teruskan selepas ${a.left} hari, aktifkan akaun penuh (RM${esc(price().price)}).</span><button class="link" style="align-self:flex-start;padding:4px 0" data-modal="pay">Cara bayar (DuitNow QR) ›</button></div><div style="padding:6px 16px 4px">${premiumCard(true)}</div>` : '';
 }
 function blockedView() {
   const a = acct();
@@ -282,6 +331,7 @@ function blockedView() {
     <div class="info">${a.status === 'rejected' ? 'Akaun ini tidak diluluskan oleh admin.' : 'Percubaan percuma 7 hari telah tamat dan akaun anda masih menunggu kelulusan admin.'}
     Telefon anak <b>tetap dilindungi</b> dengan tetapan terakhir, tetapi tetapan tidak boleh diubah dari dashboard buat masa ini.</div>
     ${premiumCard(false)}
+    ${a.status === 'rejected' ? '' : payCard()}
     <button class="cta" onclick="location.reload()">Semak semula</button><button class="link" data-logout>Log keluar</button></div>`;
 }
 const IC = {
@@ -1090,6 +1140,7 @@ function modalView() {
     <a href="${PC_URL}" download style="display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:14px;font-weight:700;font-size:16px;text-decoration:none;background:linear-gradient(100deg,#4F46E5,#7C6CF0);color:#fff">Muat turun pemasang PC (2 MB)</a>
     <button class="cta" style="background:#EEF2FF;color:#3730A3" data-modal="pair">Sambung dengan kod</button>
     <div class="info" style="font-size:13px">Jadual <b>Waktu tidur (10 malam – 6 pagi)</b> ON secara automatik: PC dikunci pada waktu itu. Ubah di halaman PC › Jadual. Ibu bapa boleh buka PC dengan PIN keluarga untuk 30 minit.</div>`;
+  if (m === 'pay') inner = `<h2>Aktifkan akaun penuh</h2>${payCard()}`;
   if (m === 'invite') {
     const iv = Object.entries(S.family?.invites || {}).filter(([, v]) => (v.exp || 0) > Date.now()).sort((a, b) => b[1].at - a[1].at)[0];
     inner = iv ? `<h2>Kod untuk telefon jauh</h2>
@@ -1498,6 +1549,7 @@ document.addEventListener('click', async (e) => {
   if (d.lock) { const m = +d.lock; S.modal = null; render(); return sendCmd(S.kid, 'lock', { min: m }, m < 0 ? 'Telefon dikunci sehingga anda buka' : `Telefon dikunci ${m} minit`); }
   if (d.lockall) { const m = +d.lockall; S.modal = null; render(); return sendCmdAll('lock', { min: m }, m < 0 ? 'Telefon dipilih dikunci sehingga anda buka' : `Telefon dipilih dikunci ${m} minit`); }
   if (d.cmd === 'unlock') return sendCmd(S.kid, 'lock', { min: 0 }, 'Kunci telefon dibuka');
+  if (d.okseen) { try { localStorage.setItem('pk_ok_seen', d.okseen); } catch {} return render(); }
   if (d.copyinv) { try { await navigator.clipboard.writeText(d.copyinv); toast('Kod disalin'); } catch { toast('Kod: ' + d.copyinv); } return; }
   if (d.delinv) { const inv = { ...(S.family?.invites || {}) }; delete inv[d.delinv]; await updateDoc(doc(db, 'families', S.user.uid), { invites: inv }); S.modal = null; render(); return toast('Kod dibatalkan'); }
   if (d.netall !== undefined) { const v = d.netall; S.modal = null; render();
