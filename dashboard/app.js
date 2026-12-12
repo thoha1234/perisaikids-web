@@ -627,7 +627,28 @@ async function rotCode(key, every, t = Date.now()) {
   return String(n % 10000).padStart(4, '0');
 }
 const rotLeftMin = (every) => { const p = every * 60000; return Math.ceil((p - (Date.now() % p)) / 60000); };
-const rotLabel = (m) => (m % 60 === 0 ? `${m / 60} jam` : `${m} minit`);
+const rotLabel = (m) => (m < 60 ? `${m} minit` : m % 60 === 0 ? `${m / 60} jam` : `${Math.floor(m / 60)} jam ${m % 60} minit`);
+const ROT_MORE = [15, 45, 90, 180, 240, 360, 480, 720, 1440];
+const hhmm = (t) => new Date(t).toLocaleTimeString('ms-MY', { hour: 'numeric', minute: '2-digit' });
+// Family PIN card: digits in tiles, and when it changes by itself a progress bar to the next change.
+function pinCard(pin, rot) {
+  const shown = rot ? S.rotPin : pin;
+  const digits = (S.showPin && shown ? String(shown) : '••••').split('');
+  const p = rot ? rot.every * 60000 : 0, done = rot ? (Date.now() % p) / p : 0;
+  const seg = [[0, 'OFF'], [30, '30 min'], [60, '1 jam'], [120, '2 jam']];
+  const custom = rot && !seg.some(([m]) => m === rot.every);
+  return `<div class="card pinc">
+    <div class="pinc-top"><span class="lbl" style="margin:0">PIN KELUARGA</span>${rot ? `<span class="pinc-chip">● Auto · setiap ${rotLabel(rot.every)}</span>` : '<span class="pinc-chip off">PIN tetap</span>'}</div>
+    <div class="pinc-row"><div class="pinc-digits${S.showPin && shown ? '' : ' hid'}">${digits.map((d) => `<span>${esc(d)}</span>`).join('')}</div>
+      <div class="pinc-act"><button class="pinc-btn" data-showpin>${S.showPin ? 'Sorok' : 'Tunjuk'}</button>${rot ? '' : '<button class="pinc-btn alt" data-go="pin">Tukar</button>'}</div></div>
+    ${rot ? `<div class="pinc-bar"><i style="width:${Math.round(done * 100)}%"></i></div>
+      <div class="pinc-meta"><span>PIN baru dalam <b>${rotLeftMin(rot.every)} min</b></span><span>Bertukar ${hhmm(Date.now() + rotLeftMin(rot.every) * 60000)}</span></div>` : ''}
+    <div class="pinc-sep"></div>
+    <div><b style="font-size:15px;color:#1E1B4B">PIN bertukar sendiri</b>
+      <p class="pinc-sub">PIN baru dijana secara rawak ikut masa, jadi PIN lama tak boleh diguna berulang kali. Telefon anak tahu PIN baru walaupun tanpa internet.</p></div>
+    <div class="pinc-seg" role="radiogroup">${seg.map(([m, l]) => `<button role="radio" aria-checked="${(rot?.every || 0) === m}" data-rot="${m}">${l}</button>`).join('')}<button role="radio" aria-checked="${custom}" data-modal="rot">${custom ? rotLabel(rot.every) : 'Lain'}</button></div>
+  </div>`;
+}
 let rotTimer = null;
 async function refreshRot() {
   const r = rotCfg();
@@ -1113,13 +1134,7 @@ function acc() {
   return `<div class="bar" style="padding:20px 16px"><div class="av" style="width:56px;height:56px;border-radius:28px;background:#E0E7FF;color:#4338CA;font-size:22px">${esc((S.user.email || '?')[0].toUpperCase())}</div><div style="margin-left:8px"><h1>Akaun saya</h1><small>${esc(S.user.email)}</small></div></div>
   <div class="body">
     ${acct().status === 'trial' ? premiumCard(false) : acct().status === 'approved' ? `<div class="card" style="flex-direction:row;align-items:center;gap:12px"><span class="prem-tag" style="background:#15803D;color:#fff">AKTIF</span><div class="grow"><b>Langganan tahunan</b><div style="font-size:13px;color:#64748B">${acct().end ? 'Aktif hingga ' + new Date(acct().end).toLocaleDateString('ms-MY', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Akses penuh'}</div></div>${acct().end ? '<button class="link" style="padding:0" data-modal="pay">Perbaharui</button>' : ''}</div>` : ''}
-    <div class="card" style="gap:12px"><div style="display:flex;align-items:center;gap:8px"><div class="grow"><div class="lbl" style="margin:0">PIN KELUARGA${rot ? ' · BERTUKAR AUTOMATIK' : ''}</div><div style="font-size:26px;font-weight:800;letter-spacing:6px">${rot ? (S.showPin ? esc(S.rotPin || '····') : '••••') : pin ? (S.showPin ? esc(pin) : '••••') : '—'}</div>
-        ${rot ? `<div style="font-size:12.5px;color:#64748B">PIN baru dalam ${rotLeftMin(rot.every)} min · setiap ${rotLabel(rot.every)}</div>` : ''}</div>
-      <button class="sec" style="border:1px solid #E2E8F0;background:#fff;color:#4338CA;padding:0 14px" data-showpin>${S.showPin ? 'Sorok' : 'Tunjuk'}</button>
-      ${rot ? '' : '<button class="sec" style="border:1px solid #C7D2FE;background:#EEF2FF;color:#3730A3;padding:0 14px" data-go="pin">Tukar</button>'}</div>
-      <div style="border-top:1px solid #EEF2F7;padding-top:12px"><b style="font-size:14.5px">Tukar PIN secara automatik</b>
-        <div style="font-size:12.5px;color:#64748B;line-height:1.5;margin:2px 0 8px">PIN baru dijana secara rawak ikut masa. Anak tak boleh guna PIN lama berulang kali. Telefon tahu PIN baru walaupun tanpa internet.</div>
-        <div class="wk-we" style="padding:0;border:0;background:none;justify-content:flex-start"><div style="flex-wrap:wrap">${[[0, 'OFF'], [30, '30 minit'], [60, '1 jam'], [120, '2 jam']].map(([m, l]) => `<button aria-pressed="${(rot?.every || 0) === m}" data-rot="${m}">${l}</button>`).join('')}<button aria-pressed="${!!rot && ![30, 60, 120].includes(rot.every)}" data-modal="rot">${rot && ![30, 60, 120].includes(rot.every) ? rotLabel(rot.every) : 'Lain…'}</button></div></div></div></div>
+    ${pinCard(pin, rot)}
     <div class="card" style="gap:10px"><b style="font-size:16px">Hujung minggu keluarga</b>
       <span style="font-size:13px;line-height:1.5;color:#475569">Digunakan untuk had masa <b>Sekolah &amp; cuti</b> semua telefon.</span>
       <div class="wk-we" style="padding:0;border:0;background:none;justify-content:flex-start"><div>${[['ss', 'Sabtu & Ahad'], ['js', 'Jumaat & Sabtu']].map(([k, l]) => `<button aria-pressed="${famWe() === k}" data-famwe="${k}">${l}</button>`).join('')}</div></div>
@@ -1175,8 +1190,13 @@ function modalView() {
     <a href="${PC_URL}" download style="display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:14px;font-weight:700;font-size:16px;text-decoration:none;background:linear-gradient(100deg,#4F46E5,#7C6CF0);color:#fff">Muat turun pemasang PC (2 MB)</a>
     <button class="cta" style="background:#EEF2FF;color:#3730A3" data-modal="pair">Sambung dengan kod</button>
     <div class="info" style="font-size:13px">Jadual <b>Waktu tidur (10 malam – 6 pagi)</b> ON secara automatik: PC dikunci pada waktu itu. Ubah di halaman PC › Jadual. Ibu bapa boleh buka PC dengan PIN keluarga untuk 30 minit.</div>`;
-  if (m === 'rot') inner = `<h2>Tukar PIN setiap…</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Masukkan berapa minit sekali PIN keluarga bertukar (15 hingga 1440 minit).</p>
-    <form id="rotform" style="display:flex;flex-direction:column;gap:12px"><div class="field"><label for="rotm">Minit</label><input id="rotm" type="number" inputmode="numeric" min="15" max="1440" value="${rotCfg()?.every || 45}" required></div><button class="cta" type="submit">Simpan</button></form>`;
+  if (m === 'rot') {
+    const cur = S.rotPick || rotCfg()?.every || 45;
+    inner = `<h2>PIN bertukar setiap…</h2><p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Pilih kekerapan PIN keluarga bertukar sendiri.</p>
+    <div class="rot-grid">${ROT_MORE.map((m) => `<button aria-pressed="${cur === m}" data-rotpick="${m}"><b>${m < 60 ? m : m % 60 ? (m / 60).toFixed(1).replace('.', ',') : m / 60}</b><span>${m < 60 ? 'minit' : 'jam'}</span></button>`).join('')}</div>
+    <div class="rot-prev">PIN seterusnya bertukar pada <b>${hhmm(Date.now() + rotLeftMin(cur) * 60000)}</b>, kemudian setiap <b>${rotLabel(cur)}</b>.</div>
+    <button class="cta" data-rot="${cur}">Guna setiap ${rotLabel(cur)}</button>`;
+  }
   if (m === 'pay') inner = `<h2>${acct().status === 'approved' ? 'Perbaharui langganan' : 'Langganan tahunan'}</h2>${payCard()}`;
   if (m === 'invite') {
     const iv = Object.entries(S.family?.invites || {}).filter(([, v]) => (v.exp || 0) > Date.now()).sort((a, b) => b[1].at - a[1].at)[0];
@@ -1356,12 +1376,6 @@ document.addEventListener('submit', async (e) => {
       const v = $('#np').value.trim();
       if (!/^\d{4,6}$/.test(v)) return toast('PIN mesti 4 hingga 6 nombor');
       await setFamilyPin(v); S.tab = S.kid ? 'kid' : 'home'; render(); toast('PIN keluarga disimpan dan dihantar ke semua telefon');
-    }
-    if (id === 'rotform') {
-      const v = Math.round(Number($('#rotm').value));
-      if (!(v >= 15 && v <= 1440)) return toast('Pilih antara 15 hingga 1440 minit');
-      await setRotation(v); S.modal = null; S.rotPin = ''; await refreshRot(); render();
-      return toast(`PIN bertukar setiap ${rotLabel(v)}`);
     }
     if (id === 'inviteform') {
       const inv = { ...(S.family?.invites || {}) };
@@ -1582,8 +1596,10 @@ document.addEventListener('click', async (e) => {
   if (d.sel) { const ids = selected().map((x) => x.id); S.sel = ids.includes(d.sel) ? ids.filter((x) => x !== d.sel) : [...ids, d.sel]; saveSel(); return render(); }
   if ('selall' in d) { S.sel = selected().length === S.devices.length ? [] : null; saveSel(); return render(); }
   if ('showpin' in d) { S.showPin = !S.showPin; return render(); }
+  if (d.rotpick) { S.rotPick = Number(d.rotpick); return render(); }
   if (d.rot !== undefined) {
     const v = Number(d.rot);
+    S.modal = null; S.rotPick = 0;
     await setRotation(v); S.rotPin = ''; await refreshRot(); render();
     return toast(v ? `PIN keluarga kini bertukar setiap ${rotLabel(v)}` : 'PIN automatik OFF · PIN tetap digunakan semula');
   }
