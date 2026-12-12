@@ -1,6 +1,6 @@
 {
-  "name": "PerisaiKids – Dashboard Ibu Bapa",
-  "short_name": "PerisaiKids",
+  "name": "PerisaiKids Ibu Bapa – Dashboard",
+  "short_name": "PK Ibu Bapa",
   "description": "Kawal telefon anak dari mana-mana: kunci, had masa skrin, jadual dan penapis web.",
   "id": "/dashboard/",
   "start_url": "/dashboard/?src=app",
@@ -11,8 +11,23 @@
   "theme_color": "#4338CA",
   "lang": "ms",
   "icons": [
-    { "src": "/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/img/icon-parent-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/img/icon-parent-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/img/icon-parent-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
