@@ -255,6 +255,33 @@ function waLink() {
   const msg = `Assalamualaikum Mr Khairi, saya ingin mendapatkan langganan PerisaiKids (RM${price().price} setahun). Resit pembayaran dilampirkan.\n\nEmel akaun: ${S.user?.email || ''}\n\nTerima kasih.`;
   return `https://wa.me/${ADMIN_WA}?text=${encodeURIComponent(msg)}`;
 }
+const WA_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .6l-.4.6-.3.4c.1.2.5.9 1.2 1.5.9.8 1.6 1 1.8 1.1.2.1.4.1.5-.1l.7-.9c.2-.2.4-.2.6-.1l1.9.9c.2.1.4.2.4.3.1.2.1.7-.1 1.3z"/></svg>';
+// "I've paid": opens WhatsApp with the receipt message, marks the account so the admin sees it first, and e-mails the admin.
+const paidBtn = (label) => `<button class="wa" style="border:0;width:100%;font:inherit;font-weight:700;cursor:pointer" data-paid>${WA_ICON}${label}</button>`;
+function welcomePayView() {
+  const P = price();
+  return `<div class="body" style="padding-top:22px">
+    <div class="card" style="align-items:center;text-align:center;gap:6px;background:linear-gradient(160deg,#EEF2FF,#fff)">
+      <div style="width:56px;height:56px;border-radius:28px;background:#DCFCE7;display:flex;align-items:center;justify-content:center;font-size:28px">✓</div>
+      <b style="font-size:20px;color:#1E1B4B">Pendaftaran berjaya</b>
+      <span style="font-size:14px;color:#475569;line-height:1.5">Akaun anda dalam <b>percubaan percuma 7 hari</b>. Langgan sekarang untuk teruskan selepas tempoh percubaan: <b>RM${esc(P.price)} setahun</b>, telefon anak tanpa had.</span>
+    </div>
+    <div class="card">${payCard()}</div>
+    <button class="cta" style="background:#fff;color:#4338CA;border:1.5px solid #C7D2FE" data-welcomedone>${S.family?.payClaimAt ? 'Teruskan ke dashboard' : 'Nanti dulu, cuba percuma 7 hari'}</button>
+  </div>`;
+}
+function notifyPaid() {
+  const f = S.family || {};
+  updateDoc(doc(db, 'families', S.user.uid), { payClaimAt: Date.now() }).catch(() => {});
+  try {
+    fetch('https://formsubmit.co/ajax/66f564d6991d1d5837d2093ff74e88eb', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ _subject: `PerisaiKids: pelanggan maklum dah bayar · ${S.user.email}`, _template: 'table', _captcha: 'false',
+        Emel: S.user.email, Nama: f.name || '-', Telefon: f.phone || '-', Jumlah: `RM${price().price} (setahun)`, Masa: new Date().toLocaleString('ms-MY'),
+        Semak: 'Semak resit di WhatsApp, kemudian luluskan: https://perisaikids.ktlabs.my/admin/' }),
+    }).catch(() => {});
+  } catch {}
+}
 const waBtn = (label) => `<a class="wa" href="${waLink()}" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .6l-.4.6-.3.4c.1.2.5.9 1.2 1.5.9.8 1.6 1 1.8 1.1.2.1.4.1.5-.1l.7-.9c.2-.2.4-.2.6-.1l1.9.9c.2.1.4.2.4.3.1.2.1.7-.1 1.3z"/></svg>${label}</a>`;
 // New sign-up: e-mail the admin (FormSubmit, no server of our own). Best effort, never blocks sign-up.
 const SITE = 'https://perisaikids.ktlabs.my';
@@ -302,7 +329,8 @@ function payCard() {
       <li>Akaun diaktifkan (atau dilanjutkan 1 tahun) dalam masa 24 jam. Anda akan terima emel pengesahan.</li>
     </ol>
     <a class="cta" href="${QR_IMG}" download="PerisaiKids-DuitNow-QR.png" style="display:flex;align-items:center;justify-content:center;text-decoration:none;background:#EEF2FF;color:#3730A3">Simpan QR ke galeri</a>
-    ${waBtn('Hantar resit melalui WhatsApp')}
+    ${paidBtn(S.family?.payClaimAt ? 'Hantar resit sekali lagi' : 'Saya dah bayar · hantar resit')}
+    ${S.family?.payClaimAt ? `<div class="rot-prev" style="background:#ECFDF5;color:#065F46">✓ Admin telah dimaklumkan pada ${new Date(S.family.payClaimAt).toLocaleString('ms-MY', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}. Akaun akan diaktifkan selepas resit disemak.</div>` : ''}
     <small style="color:#64748B;text-align:center">Untuk bayar dari telefon yang sama: simpan QR, kemudian pilih gambar QR dalam app bank anda.</small>
   </div>`;
 }
@@ -527,6 +555,7 @@ async function submitAuth() {
       await syncMaster(cred.user, pw, true);
       updateDoc(doc(db, 'families', cred.user.uid), { name: nm, phone: ph }).catch(() => {});
       notifyAdmin(cred.user.email, nm, ph);
+      S.welcomePay = true; // show how to pay (QR) straight after signing up
       sendMail(cred.user, 'welcome', { name: nm, trialEnds: Date.now() + 7 * 86400000 });
     } else {
       const cred = await signInWithEmailAndPassword(auth, email, pw);
@@ -1304,7 +1333,7 @@ function modalView() {
 
 let lastHtml = '';
 // Live data arrives while a form may be open: never wipe what the parent is typing.
-function liveRender() { if (S.modal || S.tab === 'pin' || S.tab === 'rules' || (S.family && !S.family.pin)) return; render(); }
+function liveRender() { if (S.modal || S.tab === 'pin' || S.tab === 'rules' || (S.family && !S.family.pin && !S.welcomePay)) return; render(); }
 
 function render() {
   const nav = $('#nav');
@@ -1320,6 +1349,7 @@ function render() {
   }
   if (S.user === undefined || S.family === null) return;
   if (!acct().ok) { nav.hidden = true; $('#view').innerHTML = blockedView(); lastHtml = ''; return; }
+  if (S.welcomePay) { nav.hidden = true; $('#view').innerHTML = welcomePayView(); lastHtml = ''; return; }
   if (!S.family.pin) { nav.hidden = true; $('#view').innerHTML = needPinView(); lastHtml = ''; return; }
   nav.hidden = false;
   listenEvents(S.tab === 'act');
@@ -1595,6 +1625,12 @@ document.addEventListener('click', async (e) => {
   if (d.act) { S.actKid = d.act; return render(); }
   if (d.sel) { const ids = selected().map((x) => x.id); S.sel = ids.includes(d.sel) ? ids.filter((x) => x !== d.sel) : [...ids, d.sel]; saveSel(); return render(); }
   if ('selall' in d) { S.sel = selected().length === S.devices.length ? [] : null; saveSel(); return render(); }
+  if ('paid' in d) {
+    window.open(waLink(), '_blank', 'noopener');
+    notifyPaid();
+    return toast('Terima kasih. Hantar resit di WhatsApp, admin akan aktifkan akaun anda.');
+  }
+  if ('welcomedone' in d) { S.welcomePay = false; return render(); }
   if ('showpin' in d) { S.showPin = !S.showPin; return render(); }
   if (d.rotpick) { S.rotPick = Number(d.rotpick); return render(); }
   if (d.rot !== undefined) {

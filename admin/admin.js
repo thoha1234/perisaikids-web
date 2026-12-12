@@ -31,6 +31,8 @@ async function mailCustomer(f, kind) {
   } catch {}
 }
 
+const paidWaiting = (f) => (f.payClaimAt && f.st !== 'approved' ? 1 : 0) || (f.payClaimAt && f.approvedAt && f.payClaimAt > f.approvedAt ? 1 : 0);
+
 function state(f) {
   const st = f.status || 'approved';
   if (st === 'approved') { const e = paidUntil(f); return e && e < Date.now() ? 'lapsed' : 'approved'; }
@@ -79,7 +81,8 @@ function listView() {
   const q = S.q.trim().toLowerCase();
   const rows = all.filter((f) => S.tab === 'all' || (S.tab === 'pending' ? (f.st === 'trial' || f.st === 'expired' || f.st === 'lapsed') : f.st === S.tab))
     .filter((f) => !q || `${f.email || ''} ${f.name || ''} ${f.phone || ''}`.toLowerCase().includes(q))
-    .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+    // Customers who said they paid (and aren't active yet) come first.
+    .sort((a, b) => (paidWaiting(b) - paidWaiting(a)) || ((b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0)));
   if (S.tab === 'price') return priceView(tabs());
   const tab = (k, label) => `<button aria-pressed="${S.tab === k}" data-tab="${k}">${label}${k !== 'all' ? ` (${n(k)})` : ` (${all.length})`}</button>`;
   return `<div class="v2h"><a class="iconbtn" href="/dashboard/" aria-label="Ke dashboard" title="Ke dashboard"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E1B4B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg></a>
@@ -95,6 +98,7 @@ function listView() {
       const made = f.createdAt?.toDate ? f.createdAt.toDate().toLocaleDateString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
       const wa = f.phone ? `https://wa.me/${String(f.phone).replace(/^0/, '60').replace(/\D/g, '')}` : '';
       return `<div class="row"><div class="who">${f.name ? `<b>${esc(f.name)}</b>` : ''}<b style="${f.name ? 'font-weight:500;font-size:14px' : ''}">${esc(f.email || f.id)}</b>
+        ${paidWaiting(f) ? `<span class="sub" style="color:#B45309;font-weight:800">💰 Maklum dah bayar · ${new Date(f.payClaimAt).toLocaleString('ms-MY', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })} · semak resit di WhatsApp</span>` : ''}
         ${f.phone ? `<a class="sub" href="${wa}" target="_blank" rel="noopener" style="color:#15803D;font-weight:700;text-decoration:none">📞 ${esc(f.phone)} · WhatsApp</a>` : ''}
         <span class="sub">Daftar ${made} · <span style="color:${c};background:${bg};border-radius:999px;padding:2px 8px;font-weight:700">${label}${left}</span></span></div>
         <div class="acts">
