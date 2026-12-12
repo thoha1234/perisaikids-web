@@ -592,7 +592,31 @@ async function syncMaster(user, pw, isNew) {
 let installEvt = null;
 const isApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
-window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; if (S.tab === 'home') liveRender(); });
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; if (S.tab === 'home') liveRender(); setTimeout(installSheet, 1500); });
+// Pops up by itself (login screen too): one tap on "Pasang" opens Chrome's install box. "Nanti" hides it for 3 days.
+function installSheet() {
+  let snooze = 0, done = false;
+  try { snooze = Number(localStorage.getItem('pk_app_later') || 0); done = localStorage.getItem('pk_app_done') === '1'; } catch {}
+  if (isApp() || done || snooze > Date.now() || document.getElementById('instsheet')) return;
+  if (!installEvt && !isIOS()) return;
+  const el = document.createElement('div');
+  el.id = 'instsheet';
+  el.innerHTML = `<div class="is-back"></div><div class="is-card" role="dialog" aria-label="Pasang app PerisaiKids">
+    <img src="/img/icon-maskable-512.png" alt="" width="72" height="72">
+    <b>Pasang PerisaiKids di skrin utama</b>
+    <span>Buka dashboard dengan satu tekan, skrin penuh macam app biasa.</span>
+    ${installEvt ? '<button class="cta" id="is-go">Pasang sekarang</button>'
+      : '<ol><li>Tekan butang <b>Share</b> di Safari (kotak dengan anak panah ke atas)</li><li>Pilih <b>Add to Home Screen</b>, kemudian <b>Add</b></li></ol><button class="cta" id="is-ok">Faham</button>'}
+    <button class="link" id="is-later">Nanti</button></div>`;
+  document.body.appendChild(el);
+  const close = (later) => { if (later) { try { localStorage.setItem('pk_app_later', String(Date.now() + 3 * 86400000)); } catch {} } el.remove(); };
+  el.querySelector('.is-back').onclick = () => close(true);
+  el.querySelector('#is-later').onclick = () => close(true);
+  const ok = el.querySelector('#is-ok'); if (ok) ok.onclick = () => close(true);
+  const go = el.querySelector('#is-go');
+  if (go) go.onclick = async () => { const e = installEvt; close(false); if (!e) return; e.prompt(); const c = await e.userChoice.catch(() => null); installEvt = null; if (c?.outcome !== 'accepted') { try { localStorage.setItem('pk_app_later', String(Date.now() + 3 * 86400000)); } catch {} } };
+}
+if (isIOS() && !isApp()) setTimeout(installSheet, 2500);
 window.addEventListener('appinstalled', () => { installEvt = null; try { localStorage.setItem('pk_app_done', '1'); } catch {} toast('PerisaiKids dipasang di skrin utama ✓'); render(); });
 function installCard() {
   let hide = false; try { hide = localStorage.getItem('pk_app_done') === '1'; } catch {}
