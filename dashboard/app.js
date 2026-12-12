@@ -28,8 +28,8 @@ const auth = getAuth(app);
 auth.languageCode = 'ms';
 // Local cache (IndexedDB): the dashboard opens instantly with the last data, then updates live.
 let db;
-try { db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
-catch { db = initializeFirestore(app, { localCache: memoryLocalCache() }); }
+try { db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true, localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
+catch { db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true, localCache: memoryLocalCache() }); }
 const RESET_SETTINGS = { url: location.origin + '/dashboard/' };
 
 // ---------------------------------------------------------------- helpers
@@ -588,9 +588,12 @@ async function syncMaster(user, pw, isNew) {
 }
 
 // ---------------------------------------------------------------- data
+let loadTimer = null;
 function listen(uid) {
   stopListeners();
-  unsubs.push(onSnapshot(doc(db, 'families', uid), (s) => { const first = S.family === null; S.loadErr = ''; S.family = s.data() || {}; first ? render() : liveRender(); if (first) checkInvites();
+  clearTimeout(loadTimer);
+  loadTimer = setTimeout(() => { if (S.user && S.family === null && !S.loadErr) { S.loadErr = 'Sambungan ke pelayan terlalu lambat.'; S.slowLoad = true; render(); } }, 15000);
+  unsubs.push(onSnapshot(doc(db, 'families', uid), (s) => { const first = S.family === null; clearTimeout(loadTimer); S.loadErr = ''; S.slowLoad = false; S.family = s.data() || {}; first ? render() : liveRender(); if (first) checkInvites();
     // Phones show the family PIN (behind the master password): keep a copy where they can read it.
     if (first && S.family.pin && !S.pinSynced) { S.pinSynced = true; setDoc(doc(db, 'families', uid, 'meta', 'lock'), { pinShow: S.family.pin }, { merge: true }).catch(() => {}); } },
     (e) => { S.loadErr = errMsg(e); render(); }));
@@ -1342,7 +1345,7 @@ function render() {
   if (S.loadErr && S.family === null) {
     nav.hidden = true;
     $('#view').innerHTML = `<div class="authwrap"><div class="logo"><i>${shield}</i><span>Perisai<em>Kids</em></span></div><div class="err">${esc(S.loadErr)}</div>
-      <p style="margin:0;color:#475569;font-size:14px;line-height:1.5">Data akaun tidak dapat dibaca. Jika anda pemilik sistem: pastikan peraturan Firestore (Rules) sudah diterbitkan.</p>
+      <p style="margin:0;color:#475569;font-size:14px;line-height:1.5">${S.slowLoad ? 'Semak sambungan internet anda (cuba tukar Wi-Fi ↔ data), tutup tab dashboard lain yang terbuka, kemudian tekan Cuba lagi.' : 'Data akaun tidak dapat dibaca. Jika anda pemilik sistem: pastikan peraturan Firestore (Rules) sudah diterbitkan.'}</p>
       <button class="cta" onclick="location.reload()">Cuba lagi</button><button class="link" data-logout>Log keluar</button></div>`;
     lastHtml = '';
     return;
