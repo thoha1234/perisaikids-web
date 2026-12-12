@@ -588,6 +588,19 @@ async function syncMaster(user, pw, isNew) {
 }
 
 // ---------------------------------------------------------------- data
+// "Install as app" (PWA): Android/Chrome gives an install prompt; iPhone needs Share › Add to Home Screen.
+let installEvt = null;
+const isApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; if (S.tab === 'home') liveRender(); });
+window.addEventListener('appinstalled', () => { installEvt = null; try { localStorage.setItem('pk_app_done', '1'); } catch {} toast('PerisaiKids dipasang di skrin utama ✓'); render(); });
+function installCard() {
+  let hide = false; try { hide = localStorage.getItem('pk_app_done') === '1'; } catch {}
+  if (isApp() || hide || (!installEvt && !isIOS())) return '';
+  return `<div class="card inst"><img src="/img/icon-192.png" alt="" width="44" height="44"><div class="grow"><b>Pasang dashboard sebagai app</b><span>Buka terus ke dashboard, skrin penuh, dengan ikon PerisaiKids di skrin utama.</span></div>
+    <div class="inst-act"><button class="cta" style="min-height:38px;padding:0 14px;font-size:14px" data-install>Pasang</button><button class="link" style="font-size:12.5px;padding:2px" data-installno>Nanti</button></div></div>`;
+}
+
 let loadTimer = null;
 function listen(uid) {
   stopListeners();
@@ -805,6 +818,7 @@ function home() {
     ${trialBanner()}
     ${ds.length ? `<div class="stats"><div><b style="color:#15803D">${ok}</b><span>Dilindungi</span></div><div><b style="color:${warn ? '#B45309' : '#1E1B4B'}">${warn}</b><span>Perlu perhatian</span></div><div><b>${fmt(total)}</b><span>Masa skrin hari ini</span></div></div>` : ''}
     <div class="body" style="padding-top:4px">
+    ${installCard()}
     ${ds.length ? '' : `<div class="empty" style="align-items:stretch;text-align:left;gap:14px">${stepHead(3, 'Pasang di telefon anak', '')}<b style="font-size:19px">Pasang PerisaiKids di telefon anak</b>${installSteps()}</div>`}
     ${ds.map((d, i) => {
       const { st, seen } = devState(d);
@@ -1229,6 +1243,8 @@ function modalView() {
     <div class="rot-prev">PIN seterusnya bertukar pada <b>${hhmm(Date.now() + rotLeftMin(cur) * 60000)}</b>, kemudian setiap <b>${rotLabel(cur)}</b>.</div>
     <button class="cta" data-rot="${cur}">Guna setiap ${rotLabel(cur)}</button>`;
   }
+  if (m === 'ios-install') inner = `<h2>Pasang di iPhone</h2><ol style="margin:0;padding-left:20px;color:#475569;font-size:15px;line-height:1.8">
+    <li>Buka halaman ini dalam <b>Safari</b>.</li><li>Tekan butang <b>Share</b> (kotak dengan anak panah ke atas).</li><li>Pilih <b>Add to Home Screen</b>, kemudian <b>Add</b>.</li></ol>`;
   if (m === 'pay') inner = `<h2>${acct().status === 'approved' ? 'Perbaharui langganan' : 'Langganan tahunan'}</h2>${payCard()}`;
   if (m === 'invite') {
     const iv = Object.entries(S.family?.invites || {}).filter(([, v]) => (v.exp || 0) > Date.now()).sort((a, b) => b[1].at - a[1].at)[0];
@@ -1628,6 +1644,11 @@ document.addEventListener('click', async (e) => {
   if (d.act) { S.actKid = d.act; return render(); }
   if (d.sel) { const ids = selected().map((x) => x.id); S.sel = ids.includes(d.sel) ? ids.filter((x) => x !== d.sel) : [...ids, d.sel]; saveSel(); return render(); }
   if ('selall' in d) { S.sel = selected().length === S.devices.length ? [] : null; saveSel(); return render(); }
+  if ('install' in d) {
+    if (installEvt) { installEvt.prompt(); const c = await installEvt.userChoice.catch(() => null); installEvt = null; if (c?.outcome !== 'accepted') render(); return; }
+    S.modal = 'ios-install'; return render();
+  }
+  if ('installno' in d) { try { localStorage.setItem('pk_app_done', '1'); } catch {} return render(); }
   if ('paid' in d) {
     window.open(waLink(), '_blank', 'noopener');
     notifyPaid();

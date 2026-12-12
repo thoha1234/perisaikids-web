@@ -1,4 +1,10 @@
 *{box-sizing:border-box}
+.card.inst{flex-direction:row;align-items:center;gap:12px;border:1.5px solid #C7D2FE;background:linear-gradient(135deg,#EEF2FF,#fff)}
+.inst img{border-radius:12px;flex:none}
+.inst b{display:block;font-size:14.5px;color:#1E1B4B}
+.inst span{display:block;font-size:12.5px;color:#64748B;line-height:1.45;margin-top:2px}
+.inst-act{display:flex;flex-direction:column;align-items:center;gap:2px}
+@media (display-mode: standalone){.brandbar{padding-top:max(10px,env(safe-area-inset-top))}}
 body{margin:0;font-family:Inter,system-ui,sans-serif;background:#E9E7F5;color:#1E1B4B}
 button{font-family:inherit;cursor:pointer}
 a{color:#4338CA;text-decoration:none}

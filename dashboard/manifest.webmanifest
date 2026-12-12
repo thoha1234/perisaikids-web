@@ -1,0 +1,18 @@
+{
+  "name": "PerisaiKids – Dashboard Ibu Bapa",
+  "short_name": "PerisaiKids",
+  "description": "Kawal telefon anak dari mana-mana: kunci, had masa skrin, jadual dan penapis web.",
+  "id": "/dashboard/",
+  "start_url": "/dashboard/?src=app",
+  "scope": "/dashboard/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F4F4FA",
+  "theme_color": "#4338CA",
+  "lang": "ms",
+  "icons": [
+    { "src": "/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
