@@ -602,8 +602,8 @@ function installSheet() {
   const el = document.createElement('div');
   el.id = 'instsheet';
   el.innerHTML = `<div class="is-back"></div><div class="is-card" role="dialog" aria-label="Pasang app PerisaiKids">
-    <img src="/img/icon-maskable-512.png" alt="" width="72" height="72">
-    <b>Pasang PerisaiKids di skrin utama</b>
+    <img src="/img/icon-parent-512.png" alt="" width="72" height="72">
+    <b>Pasang app PK Ibu Bapa</b>
     <span>Buka dashboard dengan satu tekan, skrin penuh macam app biasa.</span>
     ${installEvt ? '<button class="cta" id="is-go">Pasang sekarang</button>'
       : '<ol><li>Tekan butang <b>Share</b> di Safari (kotak dengan anak panah ke atas)</li><li>Pilih <b>Add to Home Screen</b>, kemudian <b>Add</b></li></ol><button class="cta" id="is-ok">Faham</button>'}
@@ -621,7 +621,7 @@ window.addEventListener('appinstalled', () => { installEvt = null; try { localSt
 function installCard() {
   let hide = false; try { hide = localStorage.getItem('pk_app_done') === '1'; } catch {}
   if (isApp() || hide || (!installEvt && !isIOS())) return '';
-  return `<div class="card inst"><img src="/img/icon-192.png" alt="" width="44" height="44"><div class="grow"><b>Pasang dashboard sebagai app</b><span>Buka terus ke dashboard, skrin penuh, dengan ikon PerisaiKids di skrin utama.</span></div>
+  return `<div class="card inst"><img src="/img/icon-parent-192.png" alt="" width="44" height="44"><div class="grow"><b>Pasang dashboard sebagai app</b><span>Buka terus ke dashboard, skrin penuh, dengan ikon PerisaiKids di skrin utama.</span></div>
     <div class="inst-act"><button class="cta" style="min-height:38px;padding:0 14px;font-size:14px" data-install>Pasang</button><button class="link" style="font-size:12.5px;padding:2px" data-installno>Nanti</button></div></div>`;
 }
 
